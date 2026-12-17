@@ -1,0 +1,232 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
+"""Recalculate the screen, or rebuild in a throwaway directory and measure."""
+
+import argparse
+import csv
+import os
+from contextlib import chdir
+from hashlib import sha256
+from pathlib import Path
+from shutil import copyfile, copytree, which
+from statistics import median, quantiles
+from subprocess import check_output, run
+from tempfile import TemporaryDirectory
+
+ROOT = Path(__file__).resolve().parent
+REGISTRY = Path.home() / ".cargo/registry/src/index.crates.io-1949cf8c6b5b557f"
+BULK = Path.home() / ".local/libexec/cpu-lanes"
+BENCH = "17b13dd2d7a5e5fdd5594e847077932f955b5e2b"
+CORPUS = {
+    "twitter.json": "a08b769f32b95f426cbc3abafcec65c1a19d3eb544d4ddf320eae142c99efc5d",
+    "citm_catalog.json": "a73e7a883f6ea8de113dff59702975e60119b4b58d451d518a929f31c92e2059",
+    "canada.json": "f83b3b354030d5dd58740c68ac4fecef64cb730a0d12a90362a7f23077f50d78",
+}
+
+
+def fetch(dest: Path, repo: str, commit: str, path: str, digest: str) -> None:
+    src = check_output(
+        [
+            "gh",
+            "api",
+            f"repos/{repo}/contents/{path}?ref={commit}",
+            "-H",
+            "Accept: application/vnd.github.raw+json",
+        ]
+    )
+    if sha256(src).hexdigest() != digest:
+        raise ValueError(f"{path}: unexpected download")
+    dest.write_bytes(src)
+
+
+def verified(path: Path, digest: str) -> bytes:
+    data = path.read_bytes()
+    if sha256(data).hexdigest() != digest:
+        raise ValueError(f"{path}: wrong source")
+    return data
+
+
+def variant(package: str, version: str, arm: str) -> Path:
+    source = REGISTRY / f"{package}-{version}"
+    dest = Path(arm)
+    copytree(source / "src", dest / "src")
+    copyfile(source / "README.md", dest / "README.md")
+    if (source / "build.rs").exists():
+        copyfile(source / "build.rs", dest / "build.rs")
+    manifest = (
+        (source / "Cargo.toml")
+        .read_text()
+        .replace(f'name = "{package}"', f'name = "{package}_{arm}"', 1)
+    )
+    (dest / "Cargo.toml").write_text(manifest)
+    return dest
+
+
+def json_arms() -> None:
+    for arm in ("portable", "veto"):
+        dest = variant("serde_json", "1.0.157", arm)
+        ser = dest / "src/ser.rs"
+        src = verified(
+            ser, "f2b8cc0b97e30c49dbc58698fa22c14a7d56ea616cdb57b067835a59af49a75f"
+        ).decode()
+        if arm == "portable":
+            fetch(
+                ser,
+                "serde-rs/json",
+                "3aaac19d42b4cc4ad6cf796bcad00a7139cfcf5c",
+                "src/ser.rs",
+                "ed8a1354479422c214732f6b9060132bc09caa276ba75964c1d0c005a98f567c",
+            )
+        else:
+            src = src.replace(
+                "let mut i = 0;\n    while i < bytes.len() {",
+                "let mut i = clean_run(bytes);\n    while i < bytes.len() {",
+            ).replace(
+                "bytes = rest;\n        i = 0;",
+                "bytes = rest;\n        i = if i >= 32 { clean_run(bytes) } else { 0 };",
+            )
+            if src.count("clean_run(bytes)") != 2:
+                raise ValueError("expected two entry points")
+            ser.write_text(src + "\n" + (ROOT / "escape.rs").read_text())
+
+
+def prost_arms() -> None:
+    for arm in ("compat", "strike"):
+        dest = variant("prost", "0.14.4", arm)
+        with (dest / "Cargo.toml").open("a") as manifest:
+            manifest.write('\n[dependencies.simdutf8]\nversion = "=0.1.5"\n')
+        enc = dest / "src/encoding.rs"
+        src = verified(
+            enc, "2262da48addaf0544bb7c1f38ae617160fc4fba1781bd9c99fdc96b0dd6288d4"
+        ).decode()
+        enc.write_text(
+            src.replace("use core::str;", "mod trial;").replace(
+                "str::from_utf8(drop_guard.0)", f"trial::{arm}(drop_guard.0)"
+            )
+        )
+        rules = (ROOT / "strike.rs").read_text()
+        if arm == "compat":
+            rules = (
+                "use std::str::{Utf8Error, from_utf8};\n\n"
+                + rules[rules.index("pub fn compat") : rules.index("unsafe extern")]
+            )
+        (dest / "src/encoding/trial.rs").write_text(rules)
+
+
+def measure(cpu: str, dest: Path) -> None:
+    if dest.exists():
+        raise FileExistsError(dest)
+    if which("cargo") != str(Path.home() / "bin/cargo"):
+        raise RuntimeError("expected the PATH Cargo wrapper")
+    flags = {"generic": "", "v3": "-Ctarget-cpu=x86-64-v3"}[cpu]
+    with (
+        TemporaryDirectory() as scratch,
+        TemporaryDirectory(dir="/data/main/cargo-target") as target,
+        chdir(scratch),
+    ):
+        for name, digest in CORPUS.items():
+            fetch(Path(name), "serde-rs/json-benchmark", BENCH, "data/" + name, digest)
+        json_arms()
+        prost_arms()
+        for name in ("bench.rs", "nibble.rs", "strike.rs", "Cargo.lock"):
+            copyfile(ROOT / name, name)
+        copyfile(ROOT / "Trial.toml", "Cargo.toml")
+        run([BULK, "gcc", "-c", ROOT / "blocks.S", "-o", "blocks.o"], check=True)
+        env = dict(os.environ, CARGO_TARGET_DIR=target, RUSTFLAGS=flags)
+        env.pop("CARGO_ENCODED_RUSTFLAGS", None)
+        run(
+            [
+                "cargo",
+                "rustc",
+                "--locked",
+                "--offline",
+                "--release",
+                "--",
+                "-C",
+                f"link-arg={scratch}/blocks.o",
+            ],
+            env=env,
+            check=True,
+        )
+        exe = Path(target) / "release/impact-trial"
+        print(
+            cpu,
+            check_output(["rustc", "-V"], text=True).strip(),
+            sha256(exe.read_bytes()).hexdigest(),
+            flush=True,
+        )
+        run([BULK, exe], check=True)
+        samples = check_output(
+            [
+                "srun",
+                "--partition=timing",
+                "--exact",
+                "--ntasks=1",
+                "--cpus-per-task=1",
+                "--cpu-bind=threads",
+                "--mem=1024M",
+                "--time=00:03:00",
+                "-J",
+                "impact",
+                exe,
+                "measure",
+            ]
+        )
+        with dest.open("xb") as output:
+            output.write(samples)
+
+
+def report(path: Path) -> None:
+    cases: dict[str, dict[int, dict[int, tuple[float, float]]]] = {}
+    sizes: dict[str, int] = {}
+    with path.open() as src:
+        rows = csv.reader(src, delimiter="\t")
+        if next(rows) != ["case", "bytes", "round", "arm", "calls", "cycles", "ns"]:
+            raise ValueError(f"{path}: wrong columns")
+        for name, *rest in rows:
+            n, j, arm, reps, cycles, ns = map(int, rest)
+            arms = cases.setdefault(name, {}).setdefault(j, {})
+            if (
+                arm in arms
+                or n != sizes.setdefault(name, n)
+                or min(n, reps, cycles, ns) <= 0
+            ):
+                raise ValueError(f"{name}: duplicate or invalid sample")
+            arms[arm] = (cycles / reps, ns / reps)
+    print(
+        f"{path.name}: per arm, cycles/call; against arm 0, median elapsed speedup and saved cycles/byte [IQR]"
+    )
+    for name, samples in cases.items():
+        count = 2 if name.startswith(("b64-", "builtin-")) else 3
+        if set(samples) != set(range(18)) or any(
+            set(v) != set(range(count)) for v in samples.values()
+        ):
+            raise ValueError(f"{name}: incomplete trial")
+        print(f"{name:20} {median(v[0][0] for v in samples.values()):10.1f}", end="")
+        for arm in range(1, count):
+            cost = median(v[arm][0] for v in samples.values())
+            diff = [(v[0][0] - v[arm][0]) / sizes[name] for v in samples.values()]
+            q1, mid, q3 = quantiles(diff, method="inclusive")
+            ratio = median(v[0][1] / v[arm][1] for v in samples.values())
+            print(
+                f"  {cost:10.1f} {ratio:5.2f}× {mid:6.3f} [{q1:6.3f},{q3:6.3f}]", end=""
+            )
+        print()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("path", type=Path, nargs="?", default=ROOT / "generic.tsv")
+    parser.add_argument("--measure", choices=("generic", "v3"))
+    args = parser.parse_args()
+    path = args.path.absolute()
+    if args.measure:
+        measure(args.measure, path)
+    report(path)
+
+
+if __name__ == "__main__":
+    main()

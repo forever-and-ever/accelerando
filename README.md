@@ -5,6 +5,8 @@ four survivors. Its [Flint](Flint.lean) price is **256 core cycles**.
 [Rebuild.optimal](Seal.lean) proves correctness and excludes every cheaper
 replacement under the [contract](semantics.md).
 
+[Next proof: ASCII validation and the electricity screen](impact/README.md)
+
 ## Why 256
 
 Flip the low bit of any one of the 16,384 input bytes. The corresponding

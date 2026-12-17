@@ -1,0 +1,24 @@
+[package]
+name = "impact-trial"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "impact-trial"
+path = "bench.rs"
+
+[dependencies]
+base64 = "=0.23.1"
+const-hex = "=1.17.0"
+serde_core = "=1.0.230"
+serde_with = { version = "=3.25.0", default-features = false, features = ["hex"] }
+hex = "=0.4.3"
+perf-event = { version = "=0.4.8", default-features = false }
+prost = { version = "=0.14.4", default-features = false, features = ["std"] }
+compat = { package = "prost_compat", path = "compat", default-features = false, features = ["std"] }
+strike = { package = "prost_strike", path = "strike", default-features = false, features = ["std"] }
+serde_json = "=1.0.157"
+portable = { package = "serde_json_portable", path = "portable" }
+veto = { package = "serde_json_veto", path = "veto" }
+simdutf8 = "=0.1.5"
