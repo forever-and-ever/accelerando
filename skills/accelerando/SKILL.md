@@ -13,14 +13,13 @@ the revision you inspect. Treat the checkout as code to review before execution.
    not a function name. Compare the original interface with `semantics.md`,
    including failures, partial writes, aliasing, alignment and observable state.
    Reject the substitution or keep a guarded fallback for every mismatch.
-2. Run `bin/accelerando certify raid5 --json` and compare the receipt with
-   `evidence/raid5.json`. Check the theorem's competitor class and external
-   assumptions. Use `./check` for the full evidence replay. A successful
-   replay can reproduce an accuracy failure.
-3. If integrating, follow the replacement contract in `README.md`. Dispatch
-   on runtime ISA and OS support unless guaranteed at deployment. Keep the
-   fallback reachable on unsupported machines. Check the final unstripped
-   ELF with `bin/accelerando certify raid5 --elf PATH`.
+2. Open the target's replacement contract under `examples/`. Run its
+   `certify` command with `--json` and compare the receipt to the one
+   linked there. Check the competitor class and external assumptions.
+   `./check` replays the evidence, including any prediction failures.
+3. Dispatch on runtime ISA and OS support unless guaranteed at deployment.
+   Keep the fallback reachable on unsupported machines. Repeat certification
+   with `--elf PATH` on the final unstripped ELF for the same target.
 4. Compare old and new results through the caller, including fallback
    inputs. Measure throughput and total application CPU time on the target
    workload with realistic memory placement. Report eligibility, dispatch

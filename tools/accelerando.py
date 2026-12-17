@@ -1,4 +1,4 @@
-"""Certify RAID-5 or audit the Zen 2 clocks."""
+"""Replay cost certificates and test processor models."""
 
 import argparse
 import json
@@ -8,6 +8,7 @@ from pathlib import Path
 from subprocess import CalledProcessError
 from tempfile import TemporaryDirectory
 
+import arm
 import validate
 from distinguish import diagnose
 from gate import EVIDENCE, ROOT, TARGET, Seal, assemble, build, certify, lean
@@ -24,6 +25,7 @@ def arguments() -> argparse.Namespace:
     )
     check.add_argument("--measure", type=Path, metavar="NEW.tsv")
     for name, description in (
+        ("probe", "build a self-contained Linux AArch64 measurement worker"),
         ("bounds", "replay the certified endpoints"),
         ("certify", "check a linked region and its axioms"),
         ("distinguish", "exhibit incompatible observations in a feature class"),
@@ -33,13 +35,18 @@ def arguments() -> argparse.Namespace:
     ):
         cmd = commands.add_parser(name, help=description)
         cmd.add_argument("result", choices=["raid5"])
-        if name == "certify":
+        if name in {"bounds", "certify", "validate"}:
+            cmd.add_argument(
+                "--target", choices=["zen2", "neoverse-v3"], default="zen2"
+            )
+        if name == "probe":
+            cmd.add_argument("--target", choices=["neoverse-v3"], required=True)
+            cmd.add_argument("output", type=Path, metavar="NEW_ELF")
+        elif name == "certify":
             cmd.add_argument("--elf", type=Path, help="unstripped object or executable")
             cmd.add_argument("--json", action="store_true")
         elif name == "validate":
-            cmd.add_argument(
-                "--model", type=Model, choices=list(Model), default=Model.V4
-            )
+            cmd.add_argument("--model", type=Model, choices=list(Model))
             cmd.add_argument("--samples", type=Path)
             cmd.add_argument("--table", action="store_true")
         elif name == "calibrate":
@@ -51,7 +58,14 @@ def arguments() -> argparse.Namespace:
             )
         elif name == "measure":
             cmd.add_argument("measure", type=Path, metavar="NEW.tsv")
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.command == "validate":
+        if args.target == "neoverse-v3":
+            if args.model not in (None, Model.V1):
+                parser.error("neoverse-v3 supports hot-v1 only")
+        else:
+            args.model = args.model or Model.V4
+    return args
 
 
 def report(seal: Seal) -> None:
@@ -64,15 +78,40 @@ def report(seal: Seal) -> None:
         )
 
 
+def neoverse(tmp: Path, args: argparse.Namespace) -> bool:
+    if args.command == "probe":
+        arm.replay(tmp, output=args.output)
+        return True
+    if args.command == "validate":
+        seal = arm.replay(tmp)
+        if args.samples is None:
+            raise ValueError("supply --samples FILE from a Graviton5 worker")
+        return arm.evaluate(seal, args.samples, table=args.table)
+    path = (
+        args.elf.absolute()
+        if getattr(args, "elf", None)
+        else arm.assemble(tmp, probe=False)
+    )
+    seal = arm.certify(tmp, path)
+    if getattr(args, "json", False):
+        print(json.dumps(seal.receipt(), indent=2))
+    else:
+        seal.report()
+    return True
+
+
 def main(tmp: Path) -> bool:
     args = arguments()
     if args.command == "list":
         print(
             f"raid5  {TARGET}/hot-v1, hot-v2, hot-v3, hot-v4  kernels/raid5/rebuild.S"
         )
+        print(f"raid5  {arm.TARGET}  kernels/raid5/aarch64/rebuild.S")
         return True
     targets = ("Historical",) if args.command == "check" else ()
     build(*targets)
+    if getattr(args, "target", None) == "neoverse-v3":
+        return neoverse(tmp, args)
     if args.command in {"bounds", "certify"}:
         path = args.elf.absolute() if getattr(args, "elf", None) else assemble(tmp)
         seal = certify(tmp, Image.read(path))
@@ -103,6 +142,7 @@ def main(tmp: Path) -> bool:
     if proof.receipt() != json.loads((EVIDENCE / "raid5.json").read_text()):
         raise ValueError("receipt does not match evidence/raid5.json")
     if args.command == "check":
+        arm.replay(tmp).report()
         lean(ROOT / "tools/Historical.lean")
         diagnose(tmp, image, cases)
         lean(ROOT / "impact/AsciiBound.lean")
@@ -115,7 +155,7 @@ def main(tmp: Path) -> bool:
     if args.measure:
         validate.measure(exe, args.measure)
         return not validate.evaluate(cases, Model.V4, new=args.measure)
-    print("Proof and evidence replay passed. The 1.2× accuracy target failed.")
+    print("Proof and evidence replay passed. Zen 2 hot-v4 missed the 1.2× target.")
     return True
 
 

@@ -1,0 +1,72 @@
+{
+  "format": "accelerando/v1",
+  "result": "raid5",
+  "isa": "aarch64",
+  "extensions": [
+    "Advanced SIMD"
+  ],
+  "abi": "AAPCS64 (little-endian)",
+  "region": {
+    "start": "rebuild",
+    "end": "rebuild_end",
+    "bytes": 120,
+    "sha256": "3eaaaf91b7d1544a60bc61644e20dab5423402bf55c78bb5bf2df5bb24fc2292"
+  },
+  "specification": "Accelerando.Raid5.answer",
+  "contract_sha256": "3f569632a4e14961fe810a6c171ee514992f3e5acb43bcd4ec42178e6d3bf4f0",
+  "implementation": "Accelerando.Raid5.Arm.Realizes",
+  "competitors": "Accelerando.Raid5.Arm.Eligible",
+  "assumptions": [
+    "The projected decoder and execution rules match AArch64 for this slice.",
+    "Every legal replacement admits replay within its charged input reads."
+  ],
+  "instructions": 1857,
+  "reads": 1024,
+  "writes": 256,
+  "models": [
+    {
+      "id": "accelerando/aarch64/neoverse-v3/hot-v1",
+      "clock_sha256": "782d2211322dd2f450d4a21cf8d89967140c77f210a3d51df4957470f62dbdfd",
+      "lower": 342,
+      "worst_case_write_bound": 128,
+      "upper": 342,
+      "span": 204,
+      "theorem": "Accelerando.Raid5.Arm.optimalV1"
+    }
+  ],
+  "axioms": {
+    "Accelerando.Raid5.Arm.optimalV1": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.Raid5.Arm.outputV1": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.Raid5.Arm.adaptive": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Accelerando.Raid5.Arm.correct": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.Raid5.accounted_iff": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.NeoverseV3.HotV1.readLaw": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Accelerando.NeoverseV3.HotV1.writeLaw": [
+      "propext",
+      "Quot.sound"
+    ]
+  },
+  "toolchain": "leanprover/lean4:v4.33.1"
+}

@@ -34,16 +34,7 @@ theorem Realizes.unique {code : List Nat} {t u : List Op}
   obtain ⟨_, g, _⟩ := right (fun _ => 0) s rfl
   rw [(h.unique g).1]
 
-theorem eligible : Eligible trace := by
-  refine ⟨fun _ => 0, List.range 16384, ?_, ?_⟩
-  · intro y same
-    funext i
-    have atByte (k : Nat) (h : k < 16384) : 0 = y k := same k (List.mem_range.mpr h)
-    unfold answer rebuild
-    rw [← atByte i.val (by omega), ← atByte (4096 + i.val) (by omega),
-        ← atByte (8192 + i.val) (by omega), ← atByte (12288 + i.val) (by omega)]
-  · rw [List.length_range]
-    decide +kernel
+theorem eligible : Eligible trace := accounted_iff.mpr (by decide +kernel)
 
 theorem adaptive {State : Type}
     (step : State → Adaptive.Action State Nat Octet Page Op 32) :
@@ -67,10 +58,8 @@ theorem outputV4 (tr : List Op) (ok : HardWrite tr) : 128 ≤ HotV4.price tr :=
 
 theorem certify {price : List Op → Nat} {rate : Nat} (law : Capacity Op.reads price rate)
     (paid : price trace = pressure 16384 (32 * rate)) (pos : 0 < 32 * rate := by decide) :
-    Optimal Realizes Eligible price image (pressure 16384 (32 * rate)) := by
-  refine ⟨⟨trace, realizes, eligible, paid⟩, ?_⟩
-  intro ops covered
-  exact readFloor law pos covered
+    Optimal Realizes Eligible price image (pressure 16384 (32 * rate)) :=
+  certifyReads realizes law pos (accounted_iff.mp eligible) paid
 
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000

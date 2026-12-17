@@ -13,13 +13,24 @@ class Image:
     sizes: dict[str, int]
 
     @classmethod
-    def read(cls, path: Path) -> Image:
+    def read(cls, path: Path, *, machine: int = 62) -> Image:
+        data = path.read_bytes()
+        if (
+            data[:7] != b"\x7fELF\x02\x01\x01"
+            or int.from_bytes(data[18:20], "little") != machine
+        ):
+            raise ValueError(
+                f"{path}: expected a little-endian ELF64 for machine {machine}"
+            )
         headers = check_output(["objdump", "-h", path], text=True)
-        text = next(
+        sections = [
             row.split() for row in headers.splitlines() if row.split()[1:2] == [".text"]
-        )
+        ]
+        if len(sections) != 1:
+            raise ValueError(f"{path}: expected one .text section")
+        text = sections[0]
         size, vma, offset = (int(text[i], 16) for i in (2, 3, 5))
-        body = path.read_bytes()[offset : offset + size]
+        body = data[offset : offset + size]
         if len(body) != size:
             raise ValueError(f"{path}: truncated .text")
         table = check_output(["nm", "-S", path], text=True)

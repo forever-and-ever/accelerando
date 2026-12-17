@@ -1,3 +1,4 @@
+import Accelerando.ISA.Loop
 import Accelerando.ISA.X86.Decode
 
 namespace Accelerando.X86
@@ -54,31 +55,14 @@ def backEdge (body : List Encoded) : Prop :=
   body.getLast? = some ⟨.jne (body.map Encoded.size).sum, 2⟩ ∧
   body.dropLast.all (fun i => match i.insn with | .jne _ => false | _ => true)
 
-inductive Loop (x : Memory) (body : List Encoded) : State → Nat → State → Prop where
-  | exit {s} : safe x s body → (run x s body).zero = true →
-      Loop x body s 1 (run x s body)
-  | taken {s n t} : safe x s body → (run x s body).zero = false →
-      Loop x body (run x s body) n t → Loop x body s (n+1) t
+abbrev Loop (x : Memory) (body : List Encoded) :=
+  ISA.Loop (fun s => safe x s body) (fun s => run x s body) State.zero
 
 def Executes (code : List Nat) (x : Memory) (s t : State) (trace : List Encoded) : Prop :=
   ∃ first body count,
     decode code = some (first::body) ∧ first.insn = .clear ∧ backEdge body ∧
     legal s first ∧ Loop x body (advance x s first) count t ∧
     trace = first :: (List.replicate count body).flatten
-
-theorem Loop.unique {x : Memory} {body : List Encoded} {s t u : State} {n m : Nat}
-    (a : Loop x body s n t) (b : Loop x body s m u) : n = m ∧ t = u := by
-  induction a generalizing u m with
-  | exit _ eq =>
-    cases b with
-    | exit => exact ⟨rfl, rfl⟩
-    | taken _ nz => simp [eq] at nz
-  | taken _ nz _ ih =>
-    cases b with
-    | exit _ eq => simp [eq] at nz
-    | taken _ _ later =>
-      obtain ⟨rfl, rfl⟩ := ih later
-      exact ⟨rfl, rfl⟩
 
 theorem Executes.unique {code : List Nat} {x : Memory} {s t u : State}
     {tr tr' : List Encoded} (a : Executes code x s t tr) (b : Executes code x s u tr') :

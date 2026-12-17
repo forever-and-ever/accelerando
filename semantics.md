@@ -8,7 +8,7 @@ pages A, B, C and D survive. For every byte index i in [0,4096), write
 This covers rebuilding parity and any one data page. Contents are arbitrary,
 including the initial output. No invariant relates the four surviving pages.
 
-## Boundary
+## x86-64 boundary
 
 The machine is a single x86-64 user thread on Zen 2, AVX2 enabled. RDI points
 to O; RSI, RDX, RCX and R8 point to A through D. The five page-aligned regions
@@ -26,6 +26,20 @@ invocation must work on an independent stripe. No reuse of observations
 between invocations. Price the entire dynamic region including setup and
 loop control, in core cycles, on the worst legal input.
 
+## AArch64 boundary
+
+One little-endian EL0 thread with Advanced SIMD enabled. X0 points to
+O; X1 through X4 point to A through D. Pass five pairwise disjoint
+4,096-byte regions aligned to 4,096, normal write-back memory, valid
+through the last byte with nonwrapping one-past addresses. Code is
+immutable and disjoint. Read only these regions, write only O. No other
+entry state encodes input contents. No external agents, timing or
+nonarchitectural channels. Fall through without fault for all inputs,
+including arbitrary old output. The region may clobber X0–X5, V0–V7,
+V16–V31 and NZCV. Preserve other caller state. The AAPCS64 call and
+`ret` are outside the region. Each invocation is independent; charge
+all setup and loop control on the worst legal input.
+
 ## What optimal means
 
 An implementation must satisfy the boundary on every input. The witness
@@ -35,10 +49,12 @@ for **every** trace t in its stated competitor class. Equality certifies
 optimality. A pointwise increase on that class preserves the lower bound;
 it preserves optimality if it leaves the witness price unchanged.
 
-The witness ISA is a projection: arguments name disjoint pages; offsets
-are natural numbers checked against the page limits. The only live flag
-at the back edge is ZF from CMP. Vector operations act pointwise on 32
-bytes. Decode the complete region, check the branch target and account
+Each witness ISA is a projection: arguments name disjoint pages; offsets
+are natural numbers checked against the page limits. x86 uses ZF from
+CMP and 32-byte vectors. AArch64 uses Z from SUBS, a positive countdown
+in X5 and pointwise XOR on 16-byte vectors. Q-register pairs transfer
+two consecutive vectors, lower address first. Decode the complete
+region, check the branch target and account
 for every taken iteration and the final fallthrough. The decoder's
 vocabulary does not restrict competitors.
 
@@ -50,11 +66,12 @@ on those keys has the same answer. A key is essential at x if changing
 only that observation can change the answer.
 
 Admit any trace for which **some** input has a determining list of at
-most 32R byte observations, where R counts charged read transfers. This
+most wR byte observations, where R counts charged read transfers and
+w is their capacity in bytes (32 on Zen 2, 16 on Neoverse V3). This
 relaxation grants arbitrary computation, extra state and even unrelated
 byte addresses within a transfer. It includes every terminating execution
 of a correct deterministic adaptive probe machine: each step finishes or
-requests a list of 32-byte probes, pays for each and continues using the
+requests a list of w-byte probes, pays for each and continues using the
 answers. Replaying on agreeing inputs gives the same observations and
 output. Short transfers may duplicate keys.
 
@@ -64,16 +81,16 @@ write floor: on zero input with the output initially all ones, all 4,096
 positions must change. It does not give a per-input store floor. Only the
 read floor is needed for optimality.
 
-For ordinary x86 execution the required refinement is that agreement on
+For ordinary x86-64 and AArch64 execution the required refinement is that agreement on
 the input bytes read reproduces the result, and those bytes fit in the
 charged transfers. Equal state and read values give equal subsequent
 addresses and state; reads of earlier writes reveal no fresh input. This
 argument and the correspondence of the witness slice to hardware are
 external assumptions, not a verified full-ISA semantics.
 
-## Events
+## x86-64 events
 
-Both models operate on a finite sequence of events in execution order.
+The Zen 2 models operate on a finite sequence of events in execution order.
 Each repeated operation contributes one event per iteration. Expand
 scattered and implicit memory accesses. For each operand count every
 naturally aligned 32-byte sector touched, separately for reads R and
@@ -210,7 +227,7 @@ finite sample the pair test is also sufficient for rational predictions:
 assign each feature class q/p times its largest observation. This is an
 in-sample feasibility test, not a generalization guarantee.
 
-## Validation
+## Zen 2 validation
 
 Target: maximum max(prediction/median, median/prediction) ≤ 1.2 on
 held-out page implementations. The measurement is steady-state user core
@@ -240,3 +257,57 @@ loops in one region.
 Do not infer an error
 bound for arbitrary programs, page placements, callers or cache levels
 from these cohorts. The 1.2 target is an empirical gate, not a theorem.
+
+## aarch64/neoverse-v3/hot-v1
+
+One event per executed A64 instruction, including setup, the final
+conditional branch and every repeated instruction. Count aligned 16-byte
+sectors touched by each memory operand separately for reads R and writes
+W, expanding implicit and scattered accesses. Charge both directions for
+a read-modify-write. A contiguous register pair is one memory operand.
+Repeated accesses pay again. No transfer can reveal more than 16 bytes.
+
+An event occupies four encoded bytes. Control transfers are branches,
+plain register and memory transfers are moves, SIMD arithmetic is vector,
+the rest integer (including MOVZ). Track true dependencies on X, V and
+flags, with address inputs separate from data. A partial write preserving
+bits also consumes the old value. Loads depend on the last writers of
+the bytes read. Entry values are ready at zero. SUBS writes NZCV; B.NE
+reads it. Single and paired Q transfers use the whole register(s);
+D loads and .8B results clear the upper half. In the supported loops
+no store feeds a load. Control flow is priced on the executed path.
+
+Use the reusable clock primitives. Pack up to ten instructions per
+group, at most four integer or branch instructions together. No fusion,
+queue gates, availability lag or exit penalty. Load and forwarding
+delays are six cycles. Pure loads need no additional execution;
+vector arithmetic and vector stores take two cycles, everything else
+one. Take the maximum of groups, span and these rounded pressures:
+
+| Demand | Per cycle |
+|---|---:|
+| R | 3 |
+| W | 2 |
+| R + W | 4 |
+| Vector arithmetic + vector write transfers | 4 |
+| Branches | 3 |
+| Sum over instructions of max(1, reads + writes) | 10 |
+
+Rates and latencies are estimates based on the
+[Neoverse V3 optimization guide](https://developer.arm.com/documentation/110079/0002)
+(``2–4). Instruction grouping and transfer-weighted dispatch are
+approximations, not an exact macro-op decomposition. All event sequences
+have a price. The read capacity is a law of this clock.
+
+## Neoverse V3 validation
+
+Target AWS Graviton5, one pinned vCPU, warmed code and TLB, the same five
+contiguous L1-resident pages. Score the witness and all frozen control
+loops: pair and single transfers, different unroll factors, XOR trees,
+staged loads, narrow vectors, pointer pressure and a carried dependency.
+No fitting to this cohort. Compare the body prediction directly to
+median user core cycles per call including the loop and call wrapper;
+do not subtract overhead. The goal is a worst symmetric factor ≤ 1.2,
+separately on each launch. Report elapsed time separately. Without an
+unmultiplexed CPU cycles event the accuracy gate is unscored. Neither
+timer ticks nor nominal frequency substitute for counted cycles.

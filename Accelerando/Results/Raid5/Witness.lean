@@ -59,21 +59,16 @@ private theorem lineStep {x : Raid5.Memory} {s : State} {n : Nat} (pre : Prefix 
 theorem allLines (x : Raid5.Memory) (s : State) (n k : Nat) (pos : k > 0)
     (eq : n + 64*k = 4096) (pre : Prefix x s n) :
     ∃ t, Loop x line s k t ∧ Prefix x t 4096 := by
-  induction k generalizing s n with
-  | zero => contradiction
-  | succ k ih =>
-    have valid := lineSafe pre (by omega) (by omega)
-    obtain ⟨next, z⟩ := lineStep pre
-    by_cases h : k = 0
-    · subst k
-      have last : n+64 = 4096 := by omega
-      exact ⟨_, .exit valid (z.mpr last), last ▸ next⟩
-    · obtain ⟨t, tail, post⟩ := ih _ (n+64) (by omega) (by omega) next
-      have nz : (run x s line).zero = false := by
-        cases e : (run x s line).zero with
-        | false => rfl
-        | true => have := z.mp e; omega
-      exact ⟨t, .taken valid nz tail, post⟩
+  let inv := fun k s => ∃ n, n + 64*k = 4096 ∧ Prefix x s n
+  have step : ∀ k s, inv (k+1) s →
+      safe x s line ∧ inv k (run x s line) ∧ ((run x s line).zero = true ↔ k = 0) := by
+    rintro k s ⟨n, last, prefixOk⟩
+    obtain ⟨next, z⟩ := lineStep prefixOk
+    exact ⟨lineSafe prefixOk (by omega) (by omega), ⟨n+64, by omega, next⟩, z.trans (by omega)⟩
+  obtain ⟨t, ran, m, last, out⟩ := ISA.Loop.countdown (done := State.zero)
+    (safe := fun s => safe x s line) (step := fun s => run x s line)
+    inv step pos (s := s) ⟨n, eq, pre⟩
+  exact ⟨t, ran, (show m = 4096 by omega) ▸ out⟩
 
 theorem correct (x : Raid5.Memory) (s : State) (entry : s.di = 0) :
     ∃ t, Executes image x s t execution ∧ ∀ i < 4096, t.out i = rebuild x i := by

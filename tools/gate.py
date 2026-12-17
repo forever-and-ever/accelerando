@@ -92,10 +92,59 @@ def assemble(tmp: Path, cases: list[str] | None = None) -> Path:
 
 
 @dataclass(frozen=True, slots=True)
-class Prices:
+class Counts:
     instructions: int
     reads: int
     writes: int
+
+
+@dataclass(frozen=True, slots=True)
+class Platform:
+    isa: str
+    extension: str
+    abi: str
+    namespace: str
+    slice_name: str
+
+
+def raid5_receipt(
+    platform: Platform,
+    region: bytes,
+    counts: Counts,
+    models: list[dict[str, object]],
+    axioms: dict[str, list[str]],
+) -> dict[str, object]:
+    return {
+        "format": "accelerando/v1",
+        "result": "raid5",
+        "isa": platform.isa,
+        "extensions": [platform.extension],
+        "abi": platform.abi,
+        "region": {
+            "start": "rebuild",
+            "end": "rebuild_end",
+            "bytes": len(region),
+            "sha256": sha256(region).hexdigest(),
+        },
+        "specification": "Accelerando.Raid5.answer",
+        "contract_sha256": sha256((ROOT / "semantics.md").read_bytes()).hexdigest(),
+        "implementation": f"{platform.namespace}.Realizes",
+        "competitors": f"{platform.namespace}.Eligible",
+        "assumptions": [
+            f"The projected decoder and execution rules match {platform.slice_name} for this slice.",
+            "Every legal replacement admits replay within its charged input reads.",
+        ],
+        "instructions": counts.instructions,
+        "reads": counts.reads,
+        "writes": counts.writes,
+        "models": models,
+        "axioms": axioms,
+        "toolchain": (ROOT / "lean-toolchain").read_text().strip(),
+    }
+
+
+@dataclass(frozen=True, slots=True)
+class Prices(Counts):
     v1: int
     span1: int
     v2: int
@@ -115,9 +164,11 @@ class Prices:
         )
 
 
-def check_axioms(lines: list[str]) -> dict[str, list[str]]:
+def check_axioms(
+    lines: list[str], theorems: tuple[str, ...] = THEOREMS
+) -> dict[str, list[str]]:
     result: dict[str, list[str]] = {}
-    for short, line in zip(THEOREMS, lines, strict=True):
+    for short, line in zip(theorems, lines, strict=True):
         name = "Accelerando." + short
         head = f"'{name}' depends on axioms: ["
         if line == f"'{name}' does not depend on any axioms":
@@ -159,30 +210,11 @@ class Seal:
 
     def receipt(self) -> dict[str, object]:
         p = self.prices
-        return {
-            "format": "accelerando/v1",
-            "result": "raid5",
-            "isa": "x86_64",
-            "extensions": ["AVX2"],
-            "abi": "System V AMD64",
-            "region": {
-                "start": "rebuild",
-                "end": "rebuild_end",
-                "bytes": len(self.region),
-                "sha256": sha256(self.region).hexdigest(),
-            },
-            "specification": "Accelerando.Raid5.answer",
-            "contract_sha256": sha256((ROOT / "semantics.md").read_bytes()).hexdigest(),
-            "implementation": "Accelerando.Raid5.Realizes",
-            "competitors": "Accelerando.Raid5.Eligible",
-            "assumptions": [
-                "The projected decoder and execution rules match x86-64 for this slice.",
-                "Every legal replacement admits replay within its charged input reads.",
-            ],
-            "instructions": p.instructions,
-            "reads": p.reads,
-            "writes": p.writes,
-            "models": [
+        return raid5_receipt(
+            Platform("x86_64", "AVX2", "System V AMD64", "Accelerando.Raid5", "x86-64"),
+            self.region,
+            p,
+            [
                 {
                     "id": f"{TARGET}/hot-v{i}",
                     "clock_sha256": clock_digest(i),
@@ -194,9 +226,8 @@ class Seal:
                 }
                 for i, (price, span) in enumerate(p.clocks, 1)
             ],
-            "axioms": self.axioms,
-            "toolchain": (ROOT / "lean-toolchain").read_text().strip(),
-        }
+            self.axioms,
+        )
 
 
 def certify(tmp: Path, image: Image) -> Seal:

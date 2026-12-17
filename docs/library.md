@@ -52,6 +52,16 @@ proves replay even when the next addresses depend on all prior answers.
 using a frame condition. Its RAID-5 floor is 128 cycles **on a hard initial
 state**; the read floor applies on every input.
 
+The [AArch64 proof](../Accelerando/Results/Raid5/Arm.lean) and
+[x86-64 proof](../Accelerando/Results/Raid5/Witness.lean) use
+[`ISA.Loop.countdown`](../Accelerando/ISA/Loop.lean). Index the invariant
+by iterations remaining. One safe step must restore the invariant at
+the predecessor and exit exactly on zero. The loop theorem supplies
+termination and the exact trip count. [`Raid5.certifyReads`](../Accelerando/Results/Raid5/Bounds.lean)
+then takes the realized trace, its read count, the target capacity law
+and equality of price and floor. Only the transfer width and rate change
+in the lower-bound calculation: 32 × 2 on Zen 2, 16 × 3 on Neoverse V3.
+
 ## Construct a target
 
 Translate the ISA trace to [operations](../Accelerando/Models/Trace.lean)

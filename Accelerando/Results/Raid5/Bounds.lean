@@ -1,3 +1,4 @@
+import Accelerando.Core.Certificate
 import Accelerando.Bounds.Read
 import Accelerando.Bounds.Write
 import Accelerando.Specs.Raid5
@@ -26,11 +27,37 @@ theorem essential (x : Memory) (n : Nat) (hn : n ∈ List.range 16384) :
 variable {Event : Type} {width rate : Nat} {charge : Event → Nat}
     {price : List Event → Nat} {trace : List Event}
 
+/-- For this specification, counting the reads exactly characterizes
+    the relaxation, independently of their width or instruction set. -/
+theorem accounted_iff :
+    Accounted (fun m : Memory => m) answer width charge trace ↔
+      16384 ≤ width * demand charge trace := by
+  constructor
+  · intro ok
+    simpa only [List.length_range] using ok.work List.nodup_range essential
+  intro enough
+  refine ⟨fun _ => 0, List.range 16384, ?_, ?_⟩
+  · intro y same
+    funext i
+    have atByte (k : Nat) (h : k < 16384) : 0 = y k := same k (List.mem_range.mpr h)
+    unfold answer rebuild
+    rw [← atByte i.val (by omega), ← atByte (4096 + i.val) (by omega),
+        ← atByte (8192 + i.val) (by omega), ← atByte (12288 + i.val) (by omega)]
+  · simpa only [List.length_range] using enough
+
 theorem readFloor (law : Capacity charge price rate) (positive : 0 < width * rate)
     (ok : Accounted (fun m : Memory => m) answer width charge trace) :
     pressure 16384 (width * rate) ≤ price trace := by
   simpa only [List.length_range] using
     observation_bound List.nodup_range essential law positive ok
+
+theorem certifyReads {Code : Type} {realizes : Code → List Event → Prop} {code : Code}
+    (run : realizes code trace) (law : Capacity charge price rate)
+    (positive : 0 < width * rate) (enough : 16384 ≤ width * demand charge trace)
+    (paid : price trace = pressure 16384 (width * rate)) :
+    Optimal realizes (Accounted (fun m : Memory => m) answer width charge)
+      price code (pressure 16384 (width * rate)) :=
+  ⟨⟨trace, run, accounted_iff.mpr enough, paid⟩, fun _ => readFloor law positive⟩
 
 theorem writeFloor (law : Capacity charge price rate) (positive : 0 < width * rate)
     (ok : Written (fun _ => 255) (answer (fun _ => 0)) width charge trace) :
