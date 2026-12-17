@@ -295,7 +295,7 @@ one. Take the maximum of groups, span and these rounded pressures:
 
 Rates and latencies are estimates based on the
 [Neoverse V3 optimization guide](https://developer.arm.com/documentation/110079/0002)
-(``2–4). Instruction grouping and transfer-weighted dispatch are
+(sections 2–4). Instruction grouping and transfer-weighted dispatch are
 approximations, not an exact macro-op decomposition. All event sequences
 have a price. The read capacity is a law of this clock.
 

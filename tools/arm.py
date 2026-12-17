@@ -244,7 +244,12 @@ def evaluate(seal: Seal, path: Path, *, table: bool) -> bool:
             result = f"{cycles:.2f}\t{errors[name]:.4f}" if counted else "-\t-"
             print(f"{name}\t{predicted}\t{ns:.2f}\t{result}")
     if not errors:
-        print(f"{path.name}: unscored (perf errno {errno} or unscheduled cycles)")
+        reason = (
+            f"perf_event_open errno {errno}"
+            if errno
+            else "missing or multiplexed CPU cycles"
+        )
+        print(f"{path.name}: unscored ({reason})")
         return False
     worst = max(errors, key=lambda name: errors[name])
     misses = sum(e > LIMIT for e in errors.values())

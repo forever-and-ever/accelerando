@@ -16,13 +16,14 @@ bin/accelerando probe raid5 --target neoverse-v3 ./worker
 qemu-aarch64 ./worker        # optional functional check, no timing
 ```
 
-On an isolated, single-vCPU Graviton5 Linux worker:
+For a single-vCPU Graviton5 worker, use a Linux `c9g.medium`. Copy
+the ELF to the guest, verify the printed SHA-256 there, then run:
 
 ```sh
 ./worker measure > run.tsv
 ```
 
-Back in the checkout:
+Retrieve the TSV and terminate the guest. Back in the checkout:
 
 ```sh
 bin/accelerando validate raid5 --target neoverse-v3 --samples run.tsv --table

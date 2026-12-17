@@ -1,5 +1,13 @@
 # Measurement sources
 
+## AArch64
+
+[Build and run the Neoverse V3 probe](../../evidence/neoverse-v3/).
+The [worker](aarch64/probe.c) and [controls](aarch64/controls.S) use
+the same [case list](aarch64/cases.h) as the Lean price replay.
+
+## x86-64
+
 `probe.c` compares every function with bytewise XOR and checks that the
 inputs survive. `controls.S` includes the [audit](audit.S), [challenge](challenge.S),
 [RMW experiments](rmw.S), [transfer](transfer.S) and [final holdout](holdout.S).
