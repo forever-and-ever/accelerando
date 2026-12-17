@@ -16,8 +16,8 @@ are pairwise disjoint ordinary WB memory. All addresses through one past
 each page are canonical without wrap. Only these pages are data operands;
 only O is writable. No other entry state carries information about their
 contents. Code is immutable and disjoint. A replacement must terminate by
-falling through the region without a fault. It may clobber RAX, RDI,
-arithmetic flags and YMM0–1. Preserve all other caller state. Use no
+falling through the region without a fault. It may clobber RAX, RDI, R9,
+arithmetic flags and YMM0–3. Preserve all other caller state. Use no
 external agents, observations of timing or nonarchitectural channels.
 
 The entry and exit are labels inside an AVX region. Function call, return,
