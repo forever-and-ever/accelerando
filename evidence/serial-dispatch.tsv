@@ -1,0 +1,9 @@
+variant	dispatch_cycles	ex_ret_cops	ls_dispatch.ld_dispatch	ls_dispatch.store_dispatch	ls_dispatch.ld_st_dispatch	ls_stlf	stall_pass_cycles	de_dis_dispatch_token_stalls0.agsq_token_stall	de_dis_dispatch_token_stalls0.alu_token_stall	de_dis_dispatch_token_stalls1.store_queue_token_stall	de_dis_dispatch_token_stalls1.load_queue_token_stall	ls_bad_status2.stli_other
+serial	14903.97	7183.52	3076.56	514.34	2556.15	3577.07	14902.33	0.02	0.77	96.03	13263.09	0.10
+patch12	1433.94	3863.79	2065.31	516.15	515.02	257.36	1434.02	7.35	0.09	0.08	548.29	0.01
+patch22	2074.69	4375.82	2062.83	515.66	1029.02	515.03	2071.42	4.07	0.12	0.16	1017.46	0.01
+patch32	2950.23	4887.88	2058.44	515.16	1540.15	795.39	2952.41	6.02	0.16	3.04	1804.68	0.05
+wave2	2765.49	4887.87	2058.66	515.19	1540.33	1012.41	2765.42	6.20	0.16	0.19	1625.20	0.01
+wave8	2055.40	4311.83	2052.31	513.16	1536.03	1536.03	2055.45	13.01	0.13	999.83	1.33	0.06
+patch64	3087.17	5655.89	2059.47	515.08	1540.59	1047.07	3087.25	5.01	0.17	0.22	1861.10	0.01
+memroll64	5785.99	5139.02	2568.39	1026.22	511.04	894.04	5785.40	0.02	4609.04	0.18	0.02	0.04

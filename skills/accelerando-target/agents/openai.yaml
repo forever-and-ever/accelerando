@@ -1,0 +1,4 @@
+interface:
+  display_name: "Accelerando Targets"
+  short_description: "Build and falsify a target cost model"
+  default_prompt: "Use $accelerando-target to port a cost model and test it against held-out implementations."

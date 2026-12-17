@@ -1,3 +1,7 @@
 /references/
 /.worktrees/
 __pycache__/
+
+/.lake/
+/.venv/
+/.ruff_cache/

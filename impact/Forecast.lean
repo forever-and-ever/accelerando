@@ -1,8 +1,8 @@
-import Flint
+import Accelerando.Models.Zen2.HotV1
 
 /- Hand translation of blocks.S, from entry through *_end.
    These are model forecasts, not verified instruction decodings. -/
-open Flint
+open Accelerando Accelerando.Zen2.HotV1
 
 def showCost (name : String) (ops : List Op) : IO Unit := do
   let c := measure ops

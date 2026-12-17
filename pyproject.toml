@@ -1,0 +1,14 @@
+[project]
+name = "accelerando"
+version = "0.1.0"
+requires-python = ">=3.14"
+dependencies = ["capstone==5.0.9"]
+
+[tool.ruff]
+src = ["tools"]
+
+[tool.ruff.lint]
+extend-select = ["UP", "I"]
+
+[tool.ty.src]
+include = ["tools"]

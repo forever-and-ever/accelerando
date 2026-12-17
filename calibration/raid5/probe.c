@@ -1,6 +1,7 @@
 #define _GNU_SOURCE
 #include <asm/unistd.h>
 #include <linux/perf_event.h>
+#include "rebuild.h"
 #include <sched.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -66,6 +67,10 @@ static void batch(kernel *f, unsigned n) {
 }
 
 int main(int argc, char **argv) {
+  if (!__builtin_cpu_supports("avx2")) {
+    fputs("AVX2 required for differential execution\n", stderr);
+    return 1;
+  }
   verify();
   if (argc == 1)
     return 0;

@@ -1,8 +1,10 @@
-Superoptimization: machine-checked x86-64 kernel bounds and silicon measurements.
+Accelerando: Lean certificates for machine-code cost bounds and measured prediction errors
 
 ## gate
-- `./check` verifies the linked kernel and its bounds; `./check --measure NEW.tsv` runs the Zen 2 comparison
+- `./check` replays proofs, linked bytes, measurements and expected counterexamples
+- `bin/accelerando validate raid5` tests prediction accuracy separately
 
 ## invariants
 - Under formalization: `semantics.md` alone defines correctness within its scope; presume conflicting code or proofs wrong
-- A new witness decoder does not narrow the set of competitors.
+- Witness decoder coverage never restricts competitors
+- Freeze clock and cohorts before scoring holdouts; preserve failed predictions under their original model identities

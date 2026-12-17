@@ -1,0 +1,15 @@
+name = "accelerando"
+version = "0.1.0"
+defaultTargets = ["Accelerando"]
+
+[leanOptions]
+warningAsError = true
+autoImplicit = false
+
+[[lean_lib]]
+name = "Accelerando"
+
+[[lean_lib]]
+name = "Historical"
+srcDir = "archive/hot-v1"
+roots = ["Flint", "Bound", "Decode", "Machine", "Seal"]

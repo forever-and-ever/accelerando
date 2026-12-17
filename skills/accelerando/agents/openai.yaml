@@ -1,0 +1,4 @@
+interface:
+  display_name: "Accelerando"
+  short_description: "Verify and adopt a certified kernel"
+  default_prompt: "Use $accelerando to find verified replacements and check their contracts in this codebase."

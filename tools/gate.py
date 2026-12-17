@@ -1,0 +1,213 @@
+"""Bind the proof to the linked region. External decoders never supply proof terms."""
+
+import re
+import sys
+from dataclasses import dataclass
+from hashlib import sha256
+from pathlib import Path
+from subprocess import check_output, run
+
+from linked import Image
+from lower import CLEANUP
+
+ROOT = Path(__file__).resolve().parents[1]
+TARGET = "accelerando/x86_64/zen2"
+KERNEL = ROOT / "kernels/raid5"
+CALIBRATION = ROOT / "calibration/raid5"
+EVIDENCE = ROOT / "evidence"
+LAUNCHER = Path.home() / ".local/libexec/cpu-lanes"
+BULK = [LAUNCHER] if LAUNCHER.is_file() else []
+THEOREMS = (
+    "Raid5.optimalV1",
+    "Raid5.optimalV2",
+    "Raid5.optimalV3",
+    "Raid5.optimalV4",
+    "Raid5.outputV1",
+    "Raid5.outputV2",
+    "Raid5.outputV3",
+    "Raid5.outputV4",
+    "Raid5.adaptive",
+    "Raid5.portable",
+    "Zen2.Pipeline.hotV2",
+    "Zen2.Pipeline.hotV3",
+    "Zen2.Pipeline.hotV4",
+    "Window.fifo",
+    "Pending.blocked",
+    "Validation.collision",
+    "Validation.feasible_iff",
+    "Validation.incompatible",
+    "Certified.excludes",
+    "Certified.addConstraint",
+)
+STANDARD = {"propext", "Quot.sound", "Classical.choice"}
+
+
+def build(*targets: str) -> None:
+    run(
+        ["lake", "build", "Accelerando", *targets],
+        cwd=ROOT,
+        check=True,
+        stdout=sys.stderr,
+    )
+
+    if "Historical" in targets:
+        run(
+            ["lake", "env", "leanchecker", "--fresh", "Accelerando"],
+            cwd=ROOT,
+            check=True,
+        )
+
+
+def lean(*args: str | Path) -> str:
+    return check_output(
+        ["lake", "env", "lean", "-DwarningAsError=true", "-DautoImplicit=false", *args],
+        text=True,
+        cwd=ROOT,
+    )
+
+
+def assemble(tmp: Path, cases: list[str] | None = None) -> Path:
+    program = tmp / ("probe" if cases else "rebuild.o")
+    command: list[Path | str] = [
+        *BULK,
+        "gcc",
+        "-Wa,--fatal-warnings",
+        "-Werror",
+        "-Wall",
+        "-Wextra",
+        "-O3",
+    ]
+    if cases:
+        if not all(re.fullmatch(r"[a-z][a-z_0-9]*", c) for c in cases):
+            raise ValueError("invalid kernel symbol")
+        (tmp / "cases.h").write_text("".join(f"X({c})\n" for c in cases))
+        command.extend(["-I", tmp, "-I", KERNEL, CALIBRATION / "probe.c"])
+    else:
+        command.append("-c")
+    command.append(KERNEL / "rebuild.S")
+    if cases:
+        command.append(CALIBRATION / "controls.S")
+    run([*command, "-o", program], check=True)
+    return program
+
+
+@dataclass(frozen=True, slots=True)
+class Prices:
+    instructions: int
+    reads: int
+    writes: int
+    v1: int
+    span1: int
+    v2: int
+    span2: int
+    v3: int
+    span3: int
+    v4: int
+    span4: int
+
+    @property
+    def clocks(self) -> tuple[tuple[int, int], ...]:
+        return (
+            (self.v1, self.span1),
+            (self.v2, self.span2),
+            (self.v3, self.span3),
+            (self.v4, self.span4),
+        )
+
+
+def check_axioms(lines: list[str]) -> dict[str, list[str]]:
+    result: dict[str, list[str]] = {}
+    for short, line in zip(THEOREMS, lines, strict=True):
+        name = "Accelerando." + short
+        head = f"'{name}' depends on axioms: ["
+        if line == f"'{name}' does not depend on any axioms":
+            result[name] = []
+        elif line.startswith(head) and line.endswith("]"):
+            axioms = line[len(head) : -1].split(", ")
+            if set(axioms) - STANDARD:
+                raise ValueError(f"unapproved axiom: {line}")
+            result[name] = axioms
+        else:
+            raise ValueError(f"expected axiom report for {name}, got {line}")
+    return result
+
+
+def clock_digest(version: int) -> str:
+    lean = ROOT / "Accelerando"
+    files = [
+        ROOT / "lean-toolchain",
+        lean / "Core/Capacity.lean",
+        lean / "Models/Trace.lean",
+        lean / "Models/Pressure.lean",
+        lean / "Models/Span.lean",
+        *(
+            lean / f"Models/Zen2/HotV{i}.lean"
+            for i in range(min(version, 2), version + 1)
+        ),
+    ]
+    return sha256(
+        b"".join(sha256(file.read_bytes()).digest() for file in files)
+    ).hexdigest()
+
+
+@dataclass(frozen=True, slots=True)
+class Seal:
+    region: bytes
+    prices: Prices
+    write_floors: tuple[int, int, int, int]
+    axioms: dict[str, list[str]]
+
+    def receipt(self) -> dict[str, object]:
+        p = self.prices
+        return {
+            "format": "accelerando/v1",
+            "result": "raid5",
+            "isa": "x86_64",
+            "extensions": ["AVX2"],
+            "abi": "System V AMD64",
+            "region": {
+                "start": "rebuild",
+                "end": "rebuild_end",
+                "bytes": len(self.region),
+                "sha256": sha256(self.region).hexdigest(),
+            },
+            "specification": "Accelerando.Raid5.answer",
+            "contract_sha256": sha256((ROOT / "semantics.md").read_bytes()).hexdigest(),
+            "implementation": "Accelerando.Raid5.Realizes",
+            "competitors": "Accelerando.Raid5.Eligible",
+            "assumptions": [
+                "The projected decoder and execution rules match x86-64 for this slice.",
+                "Every legal replacement admits replay within its charged input reads.",
+            ],
+            "instructions": p.instructions,
+            "reads": p.reads,
+            "writes": p.writes,
+            "models": [
+                {
+                    "id": f"{TARGET}/hot-v{i}",
+                    "clock_sha256": clock_digest(i),
+                    "lower": price,
+                    "worst_case_write_bound": self.write_floors[i - 1],
+                    "upper": price,
+                    "span": span,
+                    "theorem": f"Accelerando.Raid5.optimalV{i}",
+                }
+                for i, (price, span) in enumerate(p.clocks, 1)
+            ],
+            "axioms": self.axioms,
+            "toolchain": (ROOT / "lean-toolchain").read_text().strip(),
+        }
+
+
+def certify(tmp: Path, image: Image) -> Seal:
+    body = image.function("rebuild")
+    end = image.offset("rebuild", "rebuild_end")
+    if body[end:] != CLEANUP:
+        raise ValueError("expected vzeroupper and ret after rebuild_end")
+    region = body[:end]
+    source = (ROOT / "tools/Seal.lean").read_text()
+    seal = tmp / "Linked.lean"
+    seal.write_text(source + f"\nexample : Raid5.image = {list(region)} := by rfl\n")
+    *lines, row = lean(seal).splitlines()
+    *stats, w1, w2, w3, w4 = map(int, row.split())
+    return Seal(region, Prices(*stats), (w1, w2, w3, w4), check_axioms(lines))

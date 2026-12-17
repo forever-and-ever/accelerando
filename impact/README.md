@@ -1,7 +1,8 @@
-# Choosing the next proof
+# Rust workload screen
 
-**Next: prove [`fold16`](blocks.S), a 4 KiB ASCII test.**
-Use it as a fast path for Rust UTF-8 validation. On a Ryzen 9 3900XT,
+These are measurements of prototypes. The [read bound](AsciiBound.lean)
+for the 4 KiB ASCII test [`fold16`](blocks.S) is conditional on sector
+accounting and replay. On a Ryzen 9 3900XT,
 the [adapter](strike.rs) took 91–93 cycles instead of 404–413 on a
 4 KiB ASCII string. Decoding a Protobuf `StringValue` gave
 **1.80–1.88× over stock** and **1.08–1.18× over an existing SIMD option**.
@@ -93,7 +94,7 @@ late non-ASCII before enabling the extra scan.
 The function tests **a 4,096-byte block for ASCII**, on any input starting
 at a multiple of 16. Return 1 in AL iff every high bit is clear. No writes.
 Allow ordinary input reads only, no prior information about contents.
-Use worst-case Flint 1 price across contents and both alignments.
+Use worst-case hot-v1 price across contents and both alignments.
 
 1. On an all-ASCII input, any unobserved byte can become `0xff` without
    changing the execution. The predicate must change. At address 16 mod 32
@@ -112,13 +113,13 @@ Use worst-case Flint 1 price across contents and both alignments.
 
 [Direct calls](direct.tsv), median core cycles per block, including return:
 
-| Address mod 32 | Plain loop | `fold16` | Flint for `fold16` |
+| Address mod 32 | Plain loop | `fold16` | hot-v1 for `fold16` |
 |---:|---:|---:|---:|
 | 0 | 68.03 | 68.03 | 65 |
 | 16 | 103.96 | 69.27 | 65 |
 
 The plain loop reads 128 vectors relative to the input. At offset 16
-Flint predicts 128 cycles, missing the 1.2× target. The Rust harness
+hot-v1 predicts 128 cycles, missing the 1.2× target. The Rust harness
 also adds dispatch: its generic offset-zero `fold16` median was 87 cycles.
 Keep the model check separate from the caller measurement.
 
@@ -144,7 +145,7 @@ Keep the model check separate from the caller measurement.
   [`serde_with` adapter](https://github.com/jonasbb/serde_with/blob/d32ab8afca00a5cb56bf522de7340217f8661748/serde_with/src/hex.rs#L107)
   and JSON. Our [multiply and shuffle](nibble.rs) did not beat it
   through that adapter. The aligned `mul8` loop took 512 cycles against
-  Flint’s 256. Revisit vector execution costs before proving it.
+  hot-v1’s 256. Revisit vector execution costs before proving it.
 
 ## Replay
 
@@ -185,7 +186,7 @@ then builds disposable crate copies offline. Run from this directory:
 ./run --measure v3 /tmp/v3-new.tsv
 ```
 
-For the direct loop and Flint forecasts:
+For the direct loop and hot-v1 forecasts:
 
 ```sh
 set -eu
@@ -196,6 +197,5 @@ trap 'rm -rf -- "$tmp"' EXIT
 srun --partition=timing --exact --ntasks=1 --cpus-per-task=1 --cpu-bind=threads \
     --mem=512M --time=00:02:00 "$tmp/direct" > "$tmp/counts.tsv"
 ./run "$tmp/counts.tsv"
-(cd .. && "$bulk" lean +leanprover/lean4:v4.33.1 -o "$tmp/Flint.olean" Flint.lean)
-LEAN_PATH="$tmp" "$bulk" lean +leanprover/lean4:v4.33.1 --run Forecast.lean
+(cd .. && lake build && lake env lean --run impact/Forecast.lean)
 ```

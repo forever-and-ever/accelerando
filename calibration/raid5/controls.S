@@ -53,7 +53,11 @@
         vpxor \reg\()0,\reg\()0,[rdx+rax+tail]
         vpxor \reg\()0,\reg\()0,[rcx+rax+tail]
         vpxor \reg\()0,\reg\()0,[r8+rax+tail]
-        vmovdqa [rdi+tail],\reg\()0
+        .if \indexed
+            vmovdqa [rdi+rax+tail],\reg\()0
+        .else
+            vmovdqa [rdi+tail],\reg\()0
+        .endif
         .set tail,tail+\size
     .endr
     vzeroupper
@@ -101,4 +105,11 @@ vector rolling,ymm,32,2,0,rolling
 
 scalar scalar64,r9,8,0
 scalar scalar32,r9d,4,1
+
+#include "audit.S"
+
+#include "challenge.S"
+#include "rmw.S"
+#include "transfer.S"
+#include "holdout.S"
 .section .note.GNU-stack,"",@progbits

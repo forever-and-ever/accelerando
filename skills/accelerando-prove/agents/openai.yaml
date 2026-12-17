@@ -1,0 +1,4 @@
+interface:
+  display_name: "Accelerando Proofs"
+  short_description: "Prove a kernel meets its cost floor"
+  default_prompt: "Use $accelerando-prove to formalize the bound and certify a kernel against its target."

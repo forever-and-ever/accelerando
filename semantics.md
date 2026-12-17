@@ -20,73 +20,223 @@ falling through the region without a fault. It may clobber RAX, RDI, R9,
 arithmetic flags and YMM0–3. Preserve all other caller state. Use no
 external agents, observations of timing or nonarchitectural channels.
 
-The entry and exit are labels inside an AVX region. Function call, return,
-transition cleanup and feature dispatch belong to its caller. A new
-independent stripe is presented on each invocation. Code and pages are hot,
-TLB hits, one thread, perfect control prediction. Measure dynamic work for
-the entire page, in core cycles, including setup and loop control.
+The entry and exit are labels inside an AVX region. Call, return,
+transition cleanup and feature dispatch belong to the caller. Each
+invocation must work on an independent stripe. No reuse of observations
+between invocations. Price the entire dynamic region including setup and
+loop control, in core cycles, on the worst legal input.
 
-## Clock: Flint 1
+## What optimal means
 
-This is an analytical throughput estimate for hot integer kernels. Its
-inputs are dynamic architectural instructions in execution order. A fault
-or divergence is infeasible. Use the worst legal input. No implementation
-may reuse input observations across invocations.
+An implementation must satisfy the boundary on every input. The witness
+has one finite trace, independent of the data. A certificate with endpoints
+L and U exhibits such a correct witness costing U and proves L ≤ price(t)
+for **every** trace t in its stated competitor class. Equality certifies
+optimality. A pointwise increase on that class preserves the lower bound;
+it preserves optimality if it leaves the witness price unchanged.
 
-Count read and write transfers R and W separately. Each memory operand
-touches one transfer per naturally aligned 32-byte sector accessed, counted
-again at the next access. Count both directions of a read-modify-write.
-Expand repeated and scattered accesses, including implicit reads. Each
-transfer carries at most 32 bytes. Indexed stores I (base plus an index
-register) also occupy a general address pipe; base plus displacement alone
-does not. L1 access through any instruction is charged. Cache residence
-does not make a byte available to computation without a read.
+The witness ISA is a projection: arguments name disjoint pages; offsets
+are natural numbers checked against the page limits. The only live flag
+at the back edge is ZF from CMP. Vector operations act pointwise on 32
+bytes. Decode the complete region, check the branch target and account
+for every taken iteration and the final fallthrough. The decoder's
+vocabulary does not restrict competitors.
 
-One dispatch slot per instruction; count a repeated operation once per
-iteration. Charge encoded bytes B once per dynamic instruction. Each
-control transfer uses a branch slot. Each nonbranch with a vector, x87
-or MMX data register uses a vector slot, except plain data transfers;
-other nonbranches use an integer slot. Count the whole instruction once
-even when several operands participate. The pressure term in cycles is
-the ceiling of the maximum of:
+### Competitor class
 
-    (R+I)/2, W, (R+W)/3, dispatch/6, B/32, integer/4, vector/4, branches.
+Flatten A through D to offsets 0 through 16,383. Fix all non-input state.
+A list of observed keys determines an answer at x if every input agreeing
+on those keys has the same answer. A key is essential at x if changing
+only that observation can change the answer.
 
-The second term is a dataflow span. Rename register writes. Track true
-dependencies on registers (including flags) and memory bytes. Disjoint
-stores do not serialize. Instruction j, numbered from zero, is released
-no earlier than floor(j/6) or the completion of all instructions through
-j−192, whichever is later. An address waits for its operands and release.
-A load waits for the address and last writers, then takes five cycles.
-Execution waits for release, data operands and loads. A memory-to-register
-move adds no execution latency. Other operations take one cycle, including
-a store after both address and data are ready. Charge the maximum completion
-time over the page. The price is the larger of pressure and span.
+Admit any trace for which **some** input has a determining list of at
+most 32R byte observations, where R counts charged read transfers. This
+relaxation grants arbitrary computation, extra state and even unrelated
+byte addresses within a transfer. It includes every terminating execution
+of a correct deterministic adaptive probe machine: each step finishes or
+requests a list of 32-byte probes, pays for each and continues using the
+answers. Replaying on agreeing inputs gives the same observations and
+output. Short transfers may duplicate keys.
 
-These rules deliberately idealize long-latency and microcoded operations
-outside the prediction envelope. They still receive a price. Their actual
-speed is not an accuracy claim. Optimum means no correct replacement costs
-less, not uniqueness, instruction minimality or minimum physical time.
+Separately, if untouched output positions retain their initial values,
+every changed position must lie in a charged write. This gives a worst-case
+write floor: on zero input with the output initially all ones, all 4,096
+positions must change. It does not give a per-input store floor. Only the
+read floor is needed for optimality.
 
-## Challenger coverage
+For ordinary x86 execution the required refinement is that agreement on
+the input bytes read reproduces the result, and those bytes fit in the
+charged transfers. Equal state and read values give equal subsequent
+addresses and state; reads of earlier writes reveal no fresh input. This
+argument and the correspondence of the witness slice to hardware are
+external assumptions, not a verified full-ISA semantics.
 
-Fix all non-input state. Flatten A through D to offsets 0 through 16,383.
-An execution can be replayed on any input that agrees at the offsets it
-observed. Its observations fit in its read transfers. This follows by
-following the same successive architectural transitions: when the state
-and all values read agree, the next state and address choices agree. Reads
-of earlier writes carry no fresh input. The bound may grant an adversary
-arbitrary computation, extra private memory and arbitrary adaptive byte
-probes subject only to those two constraints. The instruction decoder for
-the witness is not a legality filter for challengers.
+## Events
+
+Both models operate on a finite sequence of events in execution order.
+Each repeated operation contributes one event per iteration. Expand
+scattered and implicit memory accesses. For each operand count every
+naturally aligned 32-byte sector touched, separately for reads R and
+writes W. Charge both directions of read-modify-write and count repeated
+accesses again. I counts write transfers using an index register, S the
+unindexed write transfers without a vector operand. One transfer cannot
+reveal more than 32 input bytes.
+
+Each event carries encoded length, class, register address sources, data
+sources, destinations, last store to each byte read (deduplicated),
+vector participation, comparison marker and static branch site. Use the
+following conventions for the page instruction families:
+
+- Count control transfers as branches. Plain register or memory transfers
+  (including MOVZX) are moves. Other operations with a vector register
+  are vector operations; the rest are integer operations. Count once
+  per event, even with a memory operand. LEA is integer with data sources.
+- Track true dependencies on architectural registers and flags. A GPR
+  write below 32 bits and a legacy SSE write also read the old enclosing
+  register; 32-bit GPR and VEX vector writes need no such merge. Same-source
+  XOR or SUB zero idioms do not read the cancelled source. Entry values
+  are ready at zero. An invariant base can be omitted. Each destination
+  becomes ready at completion; stores supply writer dependencies to loads.
+- Mark CMP and TEST as comparisons. Identify branches by instruction
+  address within a region. No branch prediction state carries across calls.
+
+All divisions in pressure terms round up. Span is the greatest completion
+time, initially zero. Missing history contributes zero. The models price
+every event sequence; prediction outside the measured families is untested.
+
+## Reusable clock primitives
+
+A resource charges nonnegative integral units per event and serves a
+positive number of units per cycle. Scale both counts to represent rational
+rates. Its pressure is the ceiling of total units divided by service rate.
+Independent bottlenecks combine by maximum. An additional nonnegative
+penalty may be paid after overlap.
+
+A packing rule limits total events and the subset consuming a restricted
+slot in a group. An eligible adjacent pair can share one slot. Each group
+after the first advances the earliest release by one cycle.
+
+Admission gates can act at release or at execution start. Each selects
+events by a target-defined predicate. An ordered gate with depth k
+waits for the kth previous insertion's prefix completion time. Weights
+add copies of that time **after** admission. A pooled gate waits for
+the kth largest individual completion time of selected events. Start with
+empty histories and use zero until enough events have arrived.
+
+Release cannot precede the prior release, group start or release gates.
+Address computation waits for release and address sources. A load waits
+for its address plus the load delay and each supplying store's availability
+plus the forwarding delay. Execution waits for those results, the data
+sources and the start gates. Completion adds execution time. Each defined
+value becomes available after its own result lag. Only completion enters
+the gate histories and span. The admission predicates, capacities, fusion
+pairs, delays and control penalty are parameters of a target.
+
+## x86_64/zen2/hot-v1
+
+The original clock (Flint 1). For N instructions, B encoded bytes, A
+integer operations, V vector operations and J branches, price is
+
+    max((R+I)/2, W, (R+W)/3, N/6, B/32, A/4, V/4, J, span).
+
+Release instruction j (zero based) at the later of floor(j/6) and the
+completion of everything through j−192. Wait for address operands and
+last writers, then add five cycles for a read. Wait also for data sources.
+A move from memory without a store completes then; everything else takes
+one more cycle. Prediction is perfect.
+
+## x86_64/zen2/hot-v2
+
+Price is
+
+    max((2(R+I)+S)/4, W, 10A/33, rename groups, span) + 21E.
+
+E counts static branch sites executed more than 64 times, once per
+such site. This models a long loop exit. Greedily pack consecutive
+operations into groups of at most five, at most four touching a vector
+register (moves included). A branch immediately after a comparison
+shares its slot. The first group starts at cycle zero.
+
+For each instruction, take the latest of:
+
+1. The previous release and this rename group's start cycle (group index).
+2. Completion of everything through the 224th previous instruction.
+3. For a read, completion of everything through the 44th previous reading
+   instruction; for a write, likewise the 48th previous writing instruction.
+4. For a vector execution, the 100th largest previous vector execution
+   completion time. Vector executions include vector stores and exclude
+   other vector moves. Count ties with multiplicity.
+
+This is release. The pointer waits for release and address sources.
+A read waits until five cycles after pointer readiness and until eight
+cycles after each supplying store completes (six for a scalar read).
+Start waits also for all data sources and, for vector executions, the
+20th largest previous vector execution completion time. A non-storing
+move completes at start, except a scalar load merging with its old
+destination. All other operations take one cycle from start.
+
+## x86_64/zen2/hot-v3
+
+Price the trace twice. Keep the greater of hot-v2 and the following
+variant. Change only the read history: after a reading instruction that
+also writes memory, append its prefix completion time **three times**
+instead of once. A read still waits for the 44th previous insertion before
+making its own insertions. The weight is empirical. It models queue
+pressure without extending forwarding latency on a serial chain.
+
+Taking the maximum preserves every hot-v2 lower bound. A trace without
+read-modify-write instructions has exactly its hot-v2 price.
+
+## x86_64/zen2/hot-v4
+
+Take the maximum of hot-v3 and a second constraint. Run the weighted
+history variant of hot-v3 with two changes:
+
+- Definitions produced by a read-modify-write become available to
+  dependent operations one cycle after its completion. Keep its own
+  completion time for retirement, history insertion and span.
+- Let K count branch sites visited at least twice. Replace E by
+  max(E, K−1), allowing at most one short loop to exit without a penalty.
+
+## Distinguishability
+
+A predictor restricted to features F must give identical predictions at
+identical F. For measured costs a ≤ b in common units and a factor p/q
+with p ≥ q > 0, any single prediction within tolerance of both requires
+q² b ≤ p² a. A strict violation rules out the entire feature family on
+that pair of samples. This tests the supplied observations, not all
+future measurement noise or the physical cause of a difference. For a
+finite sample the pair test is also sufficient for rational predictions:
+assign each feature class q/p times its largest observation. This is an
+in-sample feasibility test, not a generalization guarantee.
 
 ## Validation
 
-Target maximum multiplicative error 1.2 on held-out implementations of
-this page operation on the Ryzen 9 3900XT. For prediction p and median
-observed cycles m, use max(p/m,m/p); take the maximum across variants.
-The timed loop includes the common call wrapper. Retain that overhead.
-The envelope is ordinary aligned temporal integer loads, XORs, stores
-and loop control. Calibration: GCC 16 vectorization, power-of-two unroll
-factors, addressing modes, and pure AVX2 traffic. Hold out odd unroll
-factors, explicit register-only XOR trees and scalar implementations.
+Target: maximum max(prediction/median, median/prediction) ≤ 1.2 on
+held-out page implementations. The measurement is steady-state user core
+cycles on a Ryzen 9 3900XT, one thread, warm TLB and code, five contiguous
+pages hot in L1, temporal operations. Repeat a stripe for measurement;
+the algorithm must still handle fresh contents. The call harness includes
+cleanup and return. Compare v1 as originally published (body alone); v2
+through v4 add four cycles for this harness only. Neither certificate prices it.
+
+Keep the original nine measurements and the expanded 65-case audit.
+The v1 audit comprises the 56 additions. For v2, 51 cases were used
+in fitting; 13 later cases share generators with the fit. Report the
+clean-entry legacy SSE control separately from dirty-entry SSE: they
+have identical bodies but different entry state.
+
+Test the frozen clocks on eight additional schedules: indexed with a
+tail, descending traversal, staged input loads, interleaved page halves,
+mixed vector widths, scalar/vector mixing, software pipelining and scalar
+read-modify-write accumulation. Score these separately. Include every
+schedule in the maximum. Fit the v3 queue weight on those results and
+15 further variations of accumulation through memory, keeping the older
+controls. Validate v3 separately on eight previously unmeasured schedules
+varying width, grouping, order and distance between updates. Use that
+run to calibrate v4, then hold out eight more schedules, including several
+loops in one region.
+
+Do not infer an error
+bound for arbitrary programs, page placements, callers or cache levels
+from these cohorts. The 1.2 target is an empirical gate, not a theorem.
