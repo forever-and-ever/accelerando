@@ -480,3 +480,49 @@ of the same base, both reading its old value. Count one retired instruction
 for that pair. Count setup, padding on the executed path, and all loop
 trips; omit the final return as for the witnesses. Check the byte countdown,
 back edge, alignment, stream roles and per-iteration pointer increments.
+
+### Width and recurrence diagnostics
+
+`pulse.h` separates the effects of narrow transfers, unrolling and
+loop-carried data. Vary loop size with contiguous D and Q moves. Vary
+the branch period without changing total carried work, then break a
+recurrence or take the store off its critical path. These are calibration
+rows for explaining misses in `reserve.h`.
+
+## aarch64/neoverse-v3/hot-v4 and aarch64/neoverse-v2/hot-v3
+
+Use the locality clocks with a different vector issue row. A single
+scale for both 64- and 128-bit forms overcharges D-width work. A
+recurrent chain ending in just one lane of a paired store costs more
+than the same chain off the store path. Test two hypotheses:
+
+* Count a D-width vector operation as four issue credits rather than
+  five. Let F count the 8-byte forms among N (loads, stores and EOR).
+* At a multi-source store, read the last-ready time of each data
+  register on the packet timeline, with entry values ready at zero.
+  Floor each time at the store's release. If the latest exceeds the
+  earliest by more than two load latencies (12 cycles), charge one extra store execution delay (2).
+  Let B sum these delays. Use pre-store times; do not add B to depth.
+
+    issue: ceil((5N − F)/(4c) + A/12) + B
+
+Use natural subtraction. The 12-cycle tolerance separates short
+feed-forward differences from sustained imbalance; it is fitted, not a
+measured queue size. No trace is exempted from the accuracy test. Free
+choice of F and both histories still cannot escape the shared row.
+
+### Final holdout
+
+Use `trial.h` on two launches per target. Include the two witness
+anchors. Score the distinct GCC 16.2 schedules for `compiler.c` with
+and without unrolling separately from the new hand schedules. The latter
+test paired versus split stores, changes of operand order, balanced and
+asymmetric recurrences, mixed widths and staggered addressing. Keep every
+case. Apply the same per-launch threshold to all three groups.
+
+GCC's indexed loops use the AAPCS64 scratch set. A register-offset
+access depends on both address registers; charge one aligned Q transfer.
+Check the zero initial index, derived indices, stride, compare to
+4096 and branch target. MOV, ADD, CMP and executed padding each take
+one integer operation. CMP sets the flags for B.NE. The control
+adapters model the executed path, not the full ISA.

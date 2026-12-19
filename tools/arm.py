@@ -5,7 +5,6 @@ import re
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
-from statistics import median
 from subprocess import run
 
 from gate import (
@@ -21,7 +20,7 @@ from gate import (
     raid5_receipt,
 )
 from linked import Image
-from validate import LIMIT, factor
+from series import read
 
 TARGET = "accelerando/aarch64/neoverse-v3/hot-v1"
 SOURCE = KERNEL / "aarch64/rebuild.S"
@@ -71,10 +70,12 @@ def suite_id(suite: str) -> str:
         LAB / f"{suite}.h",
         LAB / f"{suite}.S",
     ]
-    if suite in {"blind", "reserve"}:
+    if suite in {"blind", "reserve", "trial"}:
         inputs.append(SOURCE.with_name("rebuild256.S"))
     if suite == "reserve":
         inputs.extend([LAB / "compiler.c", LAB / "compiler.S"])
+    if suite == "trial":
+        inputs.extend([LAB / "compiler.c", LAB / "gcc.S"])
     files = {
         str(f.relative_to(ROOT)): sha256(f.read_bytes()).hexdigest() for f in inputs
     }
@@ -226,56 +227,12 @@ def replay(tmp: Path, *, output: Path | None = None) -> Seal:
 
 
 def evaluate(seal: Seal, path: Path, *, table: bool) -> bool:
-    identity, meta, header, *rows = path.read_text().splitlines()
-    if identity != f"cohort\t{cohort()}":
-        raise ValueError(f"{path}: wrong AArch64 cohort")
-    info = re.fullmatch(r"cpu\t(\d+)\tperf_errno\t(\d+)", meta)
-    if not info or header != "round\tvariant\tcalls\tns\tcycles\tenabled\trunning":
-        raise ValueError(f"{path}: invalid counter header")
-    errno = int(info[2])
-    samples: dict[str, dict[int, tuple[int, int]]] = {name: {} for name in seal.prices}
-    counted = not errno
-    for row in rows:
-        trial, name, *values = row.split("\t")
-        j = int(trial)
-        calls, ns, cycles, enabled, running = map(int, values)
-        if (
-            name not in samples
-            or j in samples[name]
-            or calls != 10000
-            or ns <= 0
-            or not 0 <= running <= enabled
-            or cycles < 0
-            or (errno and (cycles or enabled))
-        ):
-            raise ValueError(f"{path}: invalid sample {row}")
-        counted &= cycles > 0 and running == enabled and running > 0
-        samples[name][j] = ns, cycles
-    if any(batch.keys() != set(range(27)) for batch in samples.values()):
-        raise ValueError(f"{path}: incomplete rounds")
-    errors: dict[str, float] = {}
-    if table:
-        print("variant\tmodel\tmedian_ns\tmedian_cycles\tfactor")
-    for name, batch in samples.items():
-        ns = median(pair[0] for pair in batch.values()) / 10000
-        cycles = median(pair[1] for pair in batch.values()) / 10000
-        predicted = seal.prices[name].cycles
-        if counted:
-            errors[name] = factor(predicted, cycles)
-        if table:
-            result = f"{cycles:.2f}\t{errors[name]:.4f}" if counted else "-\t-"
-            print(f"{name}\t{predicted}\t{ns:.2f}\t{result}")
-    if not errors:
-        reason = (
-            f"perf_event_open errno {errno}"
-            if errno
-            else "missing or multiplexed CPU cycles"
-        )
-        print(f"{path.name}: unscored ({reason})")
-        return False
-    worst = max(errors, key=lambda name: errors[name])
-    misses = sum(e > LIMIT for e in errors.values())
-    print(
-        f"{path.name}: {misses}/{len(errors)} above {LIMIT}×, worst {errors[worst]:.4f}× ({worst})"
+    launch = read(
+        path,
+        cohort(),
+        {name: p.instructions for name, p in seal.prices.items()},
+        audited=False,
     )
-    return not misses
+    return not launch.score(
+        {name: p.cycles for name, p in seal.prices.items()}, path.name, table=table
+    )

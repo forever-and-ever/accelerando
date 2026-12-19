@@ -13,7 +13,7 @@
     "sha256": "004b2ae3d370bee8e12fc5173b51420cd2383c77c5c4c8b868a9921e6da7a6a9"
   },
   "specification": "Accelerando.Raid5.answer",
-  "contract_sha256": "b7b366b741c850034d429cd3fde4617eef8d063e99733e78da2c891729ecc754",
+  "contract_sha256": "e4d49a62cf7d394a4e5f175aadcd6b6ce7814adaa1d49d711f4bef306a4cba00",
   "implementation": "Accelerando.Raid5.Arm.Wide.Realizes",
   "competitors": "Accelerando.Raid5.Arm.Wide.Eligible",
   "assumptions": [
@@ -92,16 +92,6 @@
     "Accelerando.Validation.incompatible": [
       "propext"
     ],
-    "Accelerando.Raid5.Arm.Wide.Local.optimalV3": [
-      "propext",
-      "Classical.choice",
-      "Quot.sound"
-    ],
-    "Accelerando.Raid5.Arm.Wide.Local.optimalV2": [
-      "propext",
-      "Classical.choice",
-      "Quot.sound"
-    ],
     "Accelerando.Raid5.Arm.Wide.hardTraffic": [
       "propext",
       "Quot.sound"
@@ -119,6 +109,19 @@
     ],
     "Accelerando.Neoverse.previous": [
       "propext"
+    ],
+    "Accelerando.Flow.Profile.observed": [
+      "propext"
+    ],
+    "Accelerando.Neoverse.Locality.original": [
+      "propext"
+    ],
+    "Accelerando.Neoverse.Locality.covers": [
+      "propext"
+    ],
+    "Accelerando.Shared.optimal": [
+      "propext",
+      "Quot.sound"
     ]
   },
   "toolchain": "leanprover/lean4:v4.33.1",

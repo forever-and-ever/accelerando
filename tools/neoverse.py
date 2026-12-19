@@ -2,6 +2,7 @@
 
 import re
 from dataclasses import dataclass
+from enum import IntEnum
 from hashlib import sha256
 from pathlib import Path
 from subprocess import run
@@ -23,9 +24,32 @@ RECORD = EVIDENCE / "aarch64"
 WITNESS = "rebuild256"
 WIDE = arm.SOURCE.with_name("rebuild256.S")
 CORES = ("neoverse-v3", "neoverse-v2")
-MODELS = (("hot-v2", "hot-v1"), ("hot-v3", "hot-v2"))
-FIRST = ("fit", "order", "blind")
-SUITES = (*FIRST, "address", "phase", "reserve")
+SUITES = ("fit", "order", "blind", "address", "phase", "reserve", "pulse", "trial")
+
+
+class Revision(IntEnum):
+    SHARED = 0
+    LOCALITY = 1
+    RENDEZVOUS = 2
+
+    def version(self, index: int) -> str:
+        return f"hot-v{self + 2 - index}"
+
+    @property
+    def suites(self) -> tuple[str, ...]:
+        return SUITES[: (3, 6, 8)[self]]
+
+    @property
+    def receipt(self) -> Path:
+        return RECORD / ("raid5.json", "locality.json", "rendezvous.json")[self]
+
+    @property
+    def namespace(self) -> str:
+        return "Accelerando.Raid5.Arm.Wide" + ("", ".Local", ".Join")[self]
+
+
+LATEST = Revision.RENDEZVOUS
+
 THEOREMS = (
     "Raid5.Arm.Wide.optimalV3",
     "Raid5.Arm.Wide.optimalV2",
@@ -45,14 +69,20 @@ THEOREMS = (
     "Recent.step",
     "Flow.Profile.blend_covers",
     "Neoverse.previous",
+    "Raid5.Arm.Wide.Join.optimalV3",
+    "Raid5.Arm.Wide.Join.optimalV2",
+    "Flow.Profile.observed",
+    "Neoverse.Locality.original",
+    "Neoverse.Locality.covers",
+    "Shared.optimal",
 )
 
 
-def model_id(index: int, *, locality: bool) -> str:
-    return f"accelerando/aarch64/{CORES[index]}/{MODELS[locality][index]}"
+def model_id(index: int, revision: Revision) -> str:
+    return f"accelerando/aarch64/{CORES[index]}/{revision.version(index)}"
 
 
-def clock_digest(*, locality: bool) -> str:
+def clock_digest(revision: Revision) -> str:
     files = [
         "ISA/AArch64/Execution",
         "Models/AArch64",
@@ -61,8 +91,10 @@ def clock_digest(*, locality: bool) -> str:
         "Models/Overlap",
         "Models/Neoverse",
     ]
-    if locality:
+    if revision >= Revision.LOCALITY:
         files.extend(["Models/Contention", "Models/Footprint", "Models/Counted"])
+    if revision >= Revision.RENDEZVOUS:
+        files.extend(["Models/Rendezvous", "Models/Indexed"])
     digest = sha256(bytes.fromhex(arm.clock_digest()))
     for stem in files:
         digest.update(
@@ -87,10 +119,17 @@ class Price(Counts):
     locality_v3: int
     locality_v2: int
 
-    def cycles(self, index: int, *, locality: bool) -> int:
-        if locality:
-            return (self.locality_v3, self.locality_v2)[index]
-        return (self.cycles_v3, self.cycles_v2)[index]
+    narrow: int
+    debt: int
+    final_v3: int
+    final_v2: int
+
+    def cycles(self, index: int, revision: Revision) -> int:
+        return (
+            (self.cycles_v3, self.cycles_v2),
+            (self.locality_v3, self.locality_v2),
+            (self.final_v3, self.final_v2),
+        )[revision][index]
 
 
 def names(suite: str) -> list[str]:
@@ -119,12 +158,12 @@ def body(image: Image, name: str) -> bytes:
 @dataclass(frozen=True, slots=True)
 class Certificate:
     region: bytes
-    endpoints: tuple[tuple[int, int], tuple[int, int]]
+    endpoints: tuple[tuple[int, int], ...]
     prices: dict[str, Price]
     axioms: dict[str, list[str]]
 
-    def receipt(self, *, locality: bool) -> dict[str, object]:
-        namespace = "Accelerando.Raid5.Arm.Wide" + (".Local" if locality else "")
+    def receipt(self, revision: Revision) -> dict[str, object]:
+        namespace = revision.namespace
         p = self.prices[WITNESS]
         result = raid5_receipt(
             Platform(
@@ -138,16 +177,20 @@ class Certificate:
             p,
             [
                 {
-                    "id": model_id(i, locality=locality),
-                    "clock_sha256": clock_digest(locality=locality),
+                    "id": model_id(i, revision),
+                    "clock_sha256": clock_digest(revision),
                     "lower": bound,
-                    "upper": p.cycles(i, locality=locality),
+                    "upper": p.cycles(i, revision),
                     "span": p.span,
                     "theorem": f"{namespace}.optimalV{3 - i}",
                 }
-                for i, bound in enumerate(self.endpoints[locality])
+                for i, bound in enumerate(self.endpoints[revision])
             ],
-            self.axioms,
+            {
+                key: value
+                for key, value in self.axioms.items()
+                if ".optimalV" not in key or key.startswith(namespace + ".optimalV")
+            },
             symbol=WITNESS,
         )
         result["assumptions"] = [
@@ -160,7 +203,7 @@ class Certificate:
         )
         return result
 
-    def report(self, index: int, *, locality: bool) -> None:
+    def report(self, index: int, revision: Revision) -> None:
         print(
             f"raid5  {len(self.region)} bytes  SHA-256 {sha256(self.region).hexdigest()}"
         )
@@ -168,7 +211,7 @@ class Certificate:
             "Adaptive reads and output coverage on the hard input; full AArch64 refinement assumed"
         )
         print(
-            f"{model_id(index, locality=locality)}  lower = upper = {self.endpoints[locality][index]} cycles"
+            f"{model_id(index, revision)}  lower = upper = {self.endpoints[revision][index]} cycles"
         )
 
 
@@ -204,33 +247,34 @@ def certify(
     lines = lean(linked).splitlines()
     n = len(THEOREMS)
     axioms = check_axioms(lines[:n], THEOREMS)
-    first, second, latest, other = map(int, lines[n].split())
+    numbers = iter(map(int, lines[n].split()))
+    endpoints = tuple(zip(numbers, numbers, strict=True))
     prices = {
         key: Price(*map(int, line.split()))
         for key, line in zip(regions, lines[n + 1 :], strict=True)
     }
     p = prices[WITNESS]
-    if (p.cycles_v3, p.cycles_v2) != (first, second) or (
-        p.locality_v3,
-        p.locality_v2,
-    ) != (latest, other):
+    if endpoints != tuple((p.cycles(0, r), p.cycles(1, r)) for r in Revision):
         raise ValueError("linked and certified costs differ")
-    return Certificate(region, ((first, second), (latest, other)), prices, axioms)
+    return Certificate(region, endpoints, prices, axioms)
 
 
-def prediction_file(suite: str, *, locality: bool) -> Path:
-    ext = ".locality.tsv" if locality and suite in FIRST else ".tsv"
-    return RECORD / (suite + ext)
+def prediction_file(suite: str, revision: Revision) -> Path:
+    base = next(r for r in Revision if suite in r.suites)
+    suffix = "" if base == revision else f".{revision.name.lower()}"
+    return RECORD / f"{suite}{suffix}.tsv"
 
 
-def forecast(tmp: Path, cert: Certificate, suite: str, *, locality: bool) -> str:
+def forecast(tmp: Path, cert: Certificate, suite: str, revision: Revision) -> str:
     img = Image.read(tmp / suite, machine=183)
     detail = (
-        "immediate\tnear\taliases\tvectors" if locality else "service_v3\tservice_v2"
-    )
+        "service_v3\tservice_v2",
+        "immediate\tnear\taliases\tvectors",
+        "immediate\tnear\taliases\tvectors\tnarrow\tdebt",
+    )[revision]
     lines = [
         f"cohort\t{arm.suite_id(suite)}",
-        f"clock\t{clock_digest(locality=locality)}",
+        f"clock\t{clock_digest(revision)}",
         (
             "variant\tinstructions\treads\twrites\thits\tdepth\tspan\t"
             f"{detail}\tcycles_v3\tcycles_v2\tsha256"
@@ -239,11 +283,12 @@ def forecast(tmp: Path, cert: Certificate, suite: str, *, locality: bool) -> str
     for name in names(suite):
         p = cert.prices[name]
         digest = sha256(img.function(name)).hexdigest()
+        history = (p.immediate, p.near, p.aliases, p.vectors)
         details = (
-            (p.immediate, p.near, p.aliases, p.vectors)
-            if locality
-            else (p.service_v3, p.service_v2)
-        )
+            (p.service_v3, p.service_v2),
+            history,
+            (*history, p.narrow, p.debt),
+        )[revision]
         fields = [
             name,
             p.instructions,
@@ -253,8 +298,8 @@ def forecast(tmp: Path, cert: Certificate, suite: str, *, locality: bool) -> str
             p.depth,
             p.span,
             *details,
-            p.cycles(0, locality=locality),
-            p.cycles(1, locality=locality),
+            p.cycles(0, revision),
+            p.cycles(1, revision),
             digest,
         ]
         lines.append("\t".join(map(str, fields)))
