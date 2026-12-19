@@ -151,15 +151,16 @@ class Price(Counts):
     final_v3: int
     final_v2: int
     ablated: tuple[tuple[int, ...], tuple[int, ...]]
+    axes: tuple[int, ...]
 
     @classmethod
     def parse(cls, line: str) -> Price:
-        fields, v3, v2 = [tuple(map(int, col.split())) for col in line.split("|")]
+        fields, v3, v2, axes = [tuple(map(int, col.split())) for col in line.split("|")]
         if len(v3) != 1 + len(INTERVENTIONS) or len(v2) != len(v3):
             raise ValueError("missing intervention columns")
         if fields[-2:] != (v3[0], v2[0]):
             raise ValueError("recomposed and certified prices differ")
-        return cls(*fields, ablated=(v3[1:], v2[1:]))
+        return cls(*fields, ablated=(v3[1:], v2[1:]), axes=axes)
 
     def cycles(self, index: int, revision: Revision) -> int:
         return (

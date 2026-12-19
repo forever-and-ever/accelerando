@@ -586,3 +586,97 @@ Check the zero initial index, derived indices, stride, compare to
 4096 and branch target. MOV, ADD, CMP and executed padding each take
 one integer operation. CMP sets the flags for B.NE. The control
 adapters model the executed path, not the full ISA.
+
+## Comparing work and time
+
+A work profile assigns a nonnegative count to each named coordinate.
+A uses no more than B if every count is at most B's. This is equivalent
+to ordering A before B under every nondecreasing tariff. Include the
+input in the coordinate for a pointwise comparison. Separate worst
+cases can hide a reversal on a particular input. A least profile attains
+all coordinate minima on the same witness. A Pareto-efficient profile
+merely lacks a competitor that improves a coordinate without worsening
+any. For a finite list, keep all such undominated contenders (the
+frontier), including exact ties. Every discarded contender has a
+replacement on the frontier that uses no more.
+
+A comparison fixes the target, workload, measurement boundary and
+statistic. Let T be the observed time for equal work in common units.
+An order is a reflexive, transitive relation on contenders. A score
+respects an order if a required comparison a ≼ b implies score(a) ≤
+score(b). With p/q ≥ 1, a ranking is acceptable when
+
+    score(a) ≤ score(b)  implies  q T(a) ≤ p T(b).
+
+Ties require both directions. For a finite cohort such a score exists
+exactly when q T(a) ≤ p T(b) on all required comparisons. Otherwise
+each violating pair is an obligation for a refinement: at least one
+additional coordinate must cost strictly more on a than on b. The
+criterion concerns the supplied observations, not future executions.
+
+For archive diagnostics compare medians of equal-size batches within
+each launch only. Report the worst forced ratio, with one as the
+minimum. Test ties within the cheapest predicted class, any choice
+from that class against all contenders, and any choice from its
+undominated frontier against all contenders. Also test the full
+predicted order, reads and writes, and a diagnostic profile used
+to compute the frontier. Use the latest replayed clocks. Omit the
+clean-entry Zen 2 diagnostic and separate V3 pilot.
+
+A tariff exposes a fixed vector of counts and a price nondecreasing
+in those counts. Combining two tariffs by any nondecreasing binary
+operation concatenates their vectors. Scaling a price or converting
+demand to whole cycles retains the underlying count. A profile may
+add coordinates without changing its price.
+
+The archive profiles include reads, writes, instruction count and
+the following tariff inputs, before rounding and maxima:
+
+* Zen 2: each component pipeline's resource demands, packet count,
+  span and exit penalty.
+* Neoverse: span, packet count, resource demands, writes, both
+  non-immediate reuse counts (H₄ − H₁ and H₆ − H₁), width-adjusted
+  vector work (5N − F), address conflicts, store imbalance and depth.
+
+Componentwise comparison must imply the corresponding price comparison
+on every trace. It need not imply a time comparison. Both Neoverse
+cores use the same work vector with different rates.
+
+A floor on model price is a floor on elapsed time only with a separate
+one-sided comparison to that time. Model accuracy within a factor e
+on every competitor bounds the loss of choosing a model minimum by
+e² for the same objective. Neither a finite validation set nor the
+duration of an incomplete implementation establishes a capacity law.
+
+To transfer a certified lower bound L in units of work, show that every
+correct competitor has an eligible execution whose work is at most
+r times its elapsed time, with r positive. If the witness takes time T
+and q r T ≤ p L, it takes at most p/q times any competitor's time.
+Use one objective throughout, including the caller and input policy.
+
+## Combining independent outputs
+
+Singleton tokens naming one output group are free, including repeated
+sources. With fan-in bound d, an event may pool up to d blocks
+of tokens into one, retaining multiplicity. The entire resulting block
+is available to all later users, including users of earlier values.
+Distinct groups may share a block. To satisfy a group requiring n
+raw operands, some block must contain at least n tokens of its label.
+
+In this relaxation the exact event budget is the sum over distinct
+groups of max(0, n − 1) at fan-in two or floor(n/2) at fan-in three.
+Each expression is superadditive in n, vanishes on singletons and
+increases by at most one per permitted merge.
+
+A fixed acyclic circuit has free source wires for observations and
+one result per gate. A gate computes any deterministic function of
+at most d earlier wires. All wires remain reusable. If each required
+output appears on a wire, count any disjoint sets of essential source
+keys for those outputs. Essentiality may be witnessed on a different
+input for each key because the wiring is fixed. Every such circuit
+admits a pool plan within its gate count.
+
+To apply this to instructions, justify the circuit projection, including
+implicit dataflow, and the number of gates charged per instruction.
+An adaptive execution need not be a fixed circuit. Token coverage by
+itself establishes neither functional correctness nor execution time.

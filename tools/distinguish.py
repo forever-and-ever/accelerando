@@ -1,16 +1,17 @@
-"""Find pairs that no predictor on the selected features can fit."""
+"""Diagnose incompatible predictions and forced ranking errors."""
 
+import json
 from collections import defaultdict
 from collections.abc import Hashable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from fractions import Fraction
 from math import sqrt
 from pathlib import Path
 
-from gate import EVIDENCE, lean
+from gate import EVIDENCE, ROOT, Counts, lean
 from linked import Image
 from lower import Event, linked_trace
-from validate import Cases, batch_cycles
+from validate import Cases, Model, batch_cycles
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,7 +49,53 @@ def traffic(trace: tuple[Event, ...]) -> tuple[int, ...]:
     )
 
 
-def diagnose(tmp: Path, image: Image, cases: Cases) -> None:
+@dataclass(frozen=True, slots=True)
+class Entry:
+    name: str
+    ticks: int
+    price: int
+    work: tuple[int, ...]
+
+    @classmethod
+    def measured(
+        cls, name: str, ticks: int, price: int, counts: Counts, axes: tuple[int, ...]
+    ) -> Entry:
+        if not axes:
+            raise ValueError(f"{name}: missing tariff inputs")
+        return cls(
+            name,
+            ticks,
+            price,
+            (counts.reads, counts.writes, counts.instructions, *axes),
+        )
+
+
+def ranking(tmp: Path, launches: dict[str, list[Entry]]) -> str:
+    """Keep a witness per launch. Print only the worst per CPU and order."""
+    path = tmp / "ranking.jsonl"
+    with path.open("w") as out:
+        for label, entries in launches.items():
+            cases = [asdict(x) for x in sorted(entries, key=lambda x: x.name)]
+            print(json.dumps({"label": label, "entries": cases}), file=out)
+    rows = [
+        "launch\torder\twork\tslower\tfaster\tslow_batch_cycles\tfast_batch_cycles\tfactor"
+    ]
+    worst: dict[tuple[str, str], tuple[Fraction, str]] = {}
+    for line in lean("--run", ROOT / "tools/Rank.lean", path).splitlines():
+        label, order, _, _, _, slow, fast = line.split("\t")
+        ratio = Fraction(1) if slow == "-" else Fraction(int(slow), int(fast))
+        row = f"{line}\t{float(ratio):.6f}"
+        rows.append(row)
+        key = label.split("-")[0], order
+        if key not in worst or ratio > worst[key][0]:
+            worst[key] = ratio, row
+    print(rows[0])
+    for _, row in worst.values():
+        print(row)
+    return "\n".join(rows) + "\n"
+
+
+def diagnose(tmp: Path, image: Image, cases: Cases, axes: dict[str, list[int]]) -> str:
     counts = batch_cycles(EVIDENCE / "holdout.tsv", set(cases))
     traces = {n: tuple(linked_trace(image, n)) for n in cases}
     ledger = {
@@ -72,3 +119,10 @@ def diagnose(tmp: Path, image: Image, cases: Cases) -> None:
     source = tmp / "Conflicts.lean"
     source.write_text("\n".join(proofs) + "\n")
     lean(source)
+    entries = []
+    for n in ledger:
+        p = cases[n].predicted
+        entries.append(
+            Entry.measured(n, counts[n], Model.V4.predict(p), p, tuple(axes[n]))
+        )
+    return ranking(tmp, {"zen2": entries})

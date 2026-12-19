@@ -9,6 +9,7 @@ from pathlib import Path
 
 import arm
 import neoverse as nv
+from distinguish import Entry, ranking
 from gate import lean
 from linked import Image
 from series import Launch, contents, read
@@ -208,6 +209,25 @@ def collision(tmp: Path, launches: dict[str, Launch]) -> None:
     lean(src)
 
 
+def rankings(tmp: Path, cert: nv.Certificate, launches: dict[str, Launch]) -> str:
+    groups: dict[str, list[Entry]] = {}
+    for label, launch in launches.items():
+        chip, suite, *_ = label.split("-")
+        if suite == PILOT:
+            continue
+        core = next(i for i, (host, _, _) in enumerate(CHIPS) if chip == host)
+        entries = []
+        for name, sample in launch.samples.items():
+            p = cert.prices[name]
+            entries.append(
+                Entry.measured(
+                    name, sample.cycles, p.cycles(core, nv.LATEST), p, p.axes
+                )
+            )
+        groups[label] = entries
+    return ranking(tmp, groups)
+
+
 def ablations(cert: nv.Certificate, launches: dict[str, Launch]) -> str:
     """Price each intervention on the same launches, with no refitting."""
     counts = Counter()
@@ -259,6 +279,8 @@ def check(tmp: Path) -> None:
     }:
         raise ValueError("Graviton5 pilot falsification did not reproduce")
     collision(tmp, launches)
+    if rankings(tmp, cert, launches) != (nv.RECORD / "ranking.tsv").read_text():
+        raise ValueError("Neoverse ranking results differ")
     if ablations(cert, launches) != (nv.RECORD / "ablation.tsv").read_text():
         raise ValueError("Neoverse ablation results differ")
     for rev in nv.Revision:

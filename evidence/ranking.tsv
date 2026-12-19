@@ -1,0 +1,7 @@
+launch	order	work	slower	faster	slow_batch_cycles	fast_batch_cycles	factor
+zen2	ties	lower	staged	odd	2610979	2600933	1.003862
+zen2	choice	lower	staged	odd	2610979	2600933	1.003862
+zen2	frontier	lower	odd7	odd	2601002	2600933	1.000027
+zen2	clock	higher	crossed	uneven	29811706	21411464	1.392325
+zen2	transfers	mixed	memroll	passes2	16662504	3487458	4.777836
+zen2	profile	lower	patch2	reverse64	25431868	20688981	1.229247

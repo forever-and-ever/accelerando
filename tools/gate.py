@@ -185,6 +185,36 @@ def check_axioms(
     return result
 
 
+def check_laws(tmp: Path) -> None:
+    facts = (
+        "Certified.competitive",
+        "FanIn.Circuit.feasible",
+        "FanIn.Feasible.bound",
+        "FanIn.binary_iff",
+        "FanIn.ternary_iff",
+        "Neoverse.Rendezvous.shared_inputs",
+        "Neoverse.Rendezvous.tariff_price",
+        "NoMore.extend",
+        "NoMore.iff_all",
+        "NoMore.optimal",
+        "Tariff.blend_price",
+        "Tariff.pipeline_price",
+        "Validation.Ranked.ofFits",
+        "Validation.clean_iff",
+        "Validation.rankable_iff",
+        "Validation.repair_iff",
+        "Validation.worst_spec",
+        "Zen2.Pipeline.tariff_price",
+        "frontier.covers",
+    )
+    source = tmp / "Laws.lean"
+    source.write_text(
+        "import Accelerando\n"
+        + "".join(f"#print axioms Accelerando.{fact}\n" for fact in facts)
+    )
+    check_axioms(lean(source).splitlines(), facts)
+
+
 def clock_digest(version: int) -> str:
     lean = ROOT / "Accelerando"
     files = [

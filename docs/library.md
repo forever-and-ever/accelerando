@@ -80,6 +80,34 @@ and a witness hitting it. This is enough even if the rest of the clock
 changes and neither revision dominates the other. See the
 [Neoverse certificate](../Accelerando/Results/Raid5/Rendezvous.lean).
 
+## Count combining operations
+
+For a fixed acyclic computation, use [`FanIn.Circuit`](../Accelerando/Bounds/Circuit.lean).
+A gate can compute any function of up to d earlier wires. Wires can
+feed many gates, including gates for other outputs. For each output
+identify distinct essential source keys. Tag each counted key with
+its output so it cannot be charged twice.
+
+`Circuit.feasible` reduces this to [pooling](../Accelerando/Bounds/Combine.lean).
+With n essential keys per output, sum n − 1 (truncated at zero) for
+binary gates or ⌊n/2⌋ for ternary gates. The two bounds are exact
+for pooling. A concrete circuit still has to compute the answer.
+For example, with four keys per group:
+
+```lean
+import Accelerando
+
+open Accelerando FanIn
+
+example {groups : List Nat} {budget : Nat} (distinct : groups.Nodup)
+    (plan : Feasible 3 groups (fun _ => 4) budget) :
+    groups.length * 2 ≤ budget := by
+  simpa [demand, List.map_const'] using (ternary_iff distinct).mp plan
+```
+
+Do not count machine instructions until the source width, implicit
+operands, control dependencies and gates per instruction are justified.
+
 ## Construct a target
 
 Translate the ISA trace to [operations](../Accelerando/Models/Trace.lean)
@@ -139,6 +167,23 @@ additional bottleneck use `Certified.addConstraint`; show it fits the
 witness budget. These transfer v2 → v3 → v4. The v1 → v2 change removed
 constraints, so it required a fresh price calculation and read law.
 
+## Keep the inputs to the price
+
+[`Tariff`](../Accelerando/Models/Tariff.lean) carries an executable
+price, a work vector and a proof that using no more of every coordinate
+cannot increase the price. Start with `count`. Compose with `add`,
+`peak` or `joint`; `atRate` retains demand before rounding.
+`Tariff.pipeline` and `Tariff.blend` expose existing clocks this way.
+The [adapters](../Accelerando/Validation/Profiles.lean) prove price
+equality on all traces. Both Neoverse cores share one work vector.
+
+[`NoMore.iff_all`](../Accelerando/Bounds/Order.lean) characterizes
+exactly which comparisons every monotone price must respect. To
+include input sensitivity use (input, resource) as the coordinate.
+`frontier.covers` lets a search discard dominated candidates without
+losing the best attainable monotone price. Keep the raw measurements:
+a discarded candidate can still win on silicon.
+
 ## Decide which features to add
 
 Run `bin/accelerando distinguish raid5`. [Validation.feasible_iff](../Accelerando/Validation/Collision.lean)
@@ -155,3 +200,50 @@ resulting pairs. The Neoverse replay also verifies equality of the
 address-blind operation sequences in Lean. Run `bin/accelerando distinguish
 raid5 --target neoverse-v3` for both chips and the
 [no-refit interventions](../evidence/aarch64/ablation.tsv).
+
+## Audit the choice of implementation
+
+The same commands report worst slowdowns per target. See every launch
+for [Zen 2](../evidence/ranking.tsv) and [Neoverse](../evidence/aarch64/ranking.tsv).
+The factor is slower/faster in median cycles for equal-size batches.
+Each row maximizes time(a)/time(b) within one launch:
+
+| Order | Compare a against b when |
+|---|---|
+| `ties` | Both have the lowest predicted price in the launch |
+| `choice` | a has the lowest predicted price |
+| `frontier` | a is an undominated member of that cheapest class |
+| `clock` | a costs no more under the clock |
+| `transfers` | a has no more reads and no more writes |
+| `profile` | a uses no more of any recorded work coordinate |
+
+[Ranking](../Accelerando/Validation/Ranking.lean) uses exact ratios.
+`worst_spec` proves the pair returned by `worst` attains the maximum.
+A dash means no slowdown. The `work` column compares the
+slower member's full profile to the faster one's:
+
+- **Higher** or **mixed**: changing the price can separate this pair.
+- **Lower** or **equal**: no monotone repricing of these coordinates
+  can rank this pair correctly. For example, `quartlong` and `adjacent`
+  have equal profiles on `g4-address` but differ by a factor of 1.1124.
+
+For a tolerance p/q, `rankable_iff` tells whether a monotone score
+exists on the sample. Use `inversions` for the full list
+of obstructions. By `repair_iff`, an added count must be strictly
+higher on the slower member of every obstruction. Recheck the price
+on fresh data: feasibility gives no forecast.
+
+To audit another target, run `lake env lean --run tools/Rank.lean FILE`
+after `lake build`. Supply one JSON object per line with a launch
+`label` and a nonempty array of `entries`. Each entry needs a unique
+`name`, positive measured `ticks`, predicted `price` and a same-width
+`work` array beginning with reads and writes. Use natural numbers
+and one workload per launch. The tool checks that the price respects
+the work order on those entries. It emits the first seven columns of
+the linked tables. Use single-line, tab-free names and labels.
+
+Even uniform time estimates within a factor e allow a loss of e²
+when choosing the minimum (`Ranked.ofFits`). To transfer a work
+certificate to elapsed time instead, [`Certified.competitive`](../Accelerando/Core/Refinement.lean)
+requires a service bound for every correct competitor and a separate
+upper bound on the witness, under the same workload and statistic.

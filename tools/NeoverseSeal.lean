@@ -84,7 +84,8 @@ def score (s : Schedule) (instructions : Nat) : IO Unit := do
     Recent.count 1 t.stores, Recent.count 6 t.stores, Locality.aliases t,
     Locality.vectors t, Locality.price v3 t, Locality.price v2 t,
     s.narrow, Rendezvous.debt s, Rendezvous.price v3 s, Rendezvous.price v2 s]
-  let columns := [fields, ablate v3 s, ablate v2 s]
+  let axes := ((Rendezvous.tariff v3).read s).toList
+  let columns := [fields, ablate v3 s, ablate v2 s, axes]
   IO.println (String.intercalate "|" (columns.map fun xs =>
     String.intercalate " " (xs.map toString)))
 

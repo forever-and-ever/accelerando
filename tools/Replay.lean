@@ -36,8 +36,9 @@ def replay (s : Sample) (sweep : List String) : IO Unit := do
     | "hot-v4" =>
       pure ((List.range 3).map fun lag => max third ((Pipeline.profile 2 lag (some 1)).price tr))
     | _ => throw (IO.userError "unknown clock")
+  let detail := if sweep.isEmpty then (Pipeline.tariff.read tr).toList else trials.flatten
   let fields := [a.issued, a.loads, a.stores, a.cycles, a.span, b.cycles, b.span,
-    third, max b.span c.span, max third d.cycles, max (max b.span c.span) d.span] ++ trials.flatten
+    third, max b.span c.span, max third d.cycles, max (max b.span c.span) d.span] ++ detail
   IO.println (String.intercalate " " (s.name :: fields.map toString))
 
 def main (args : List String) : IO Unit := do

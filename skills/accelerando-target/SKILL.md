@@ -18,10 +18,20 @@ before choosing a representation.
   gates, completion and availability delays. Reuse `Window.fifo` and
   `Pending.blocked`. Infer the constants locally. Use `Profile.covers` and
   `Resource.unscale` to prove capacity for every trace.
+- Expose unrounded demands with `Tariff`. Prove the composed price
+  agrees with the evaluator on all traces. Measure transfers alone,
+  then vary arithmetic at fixed traffic and traffic at fixed arithmetic.
+  Incomplete controls can refute universal rate limits that cover
+  them. Keep them out of the competition among correct programs.
 - Before fitting, group measurements by proposed features. Apply
   `Validation.feasible_iff` to find pairs that no tuning can reconcile.
   `bin/accelerando distinguish raid5` illustrates the method. Vary one
   dependency, competing resource or entry condition at a time.
+- Freeze a ranking tolerance separately from prediction accuracy.
+  Within each launch compare the cheapest ties, the undominated choices
+  and the fastest observed case. Run `Validation.inversions` on both
+  price and work order. A reversal forced by the work order needs a
+  changed observable, not retuned weights. Check `repair_iff` before fitting.
 - Freeze the model identity. Calibrate on fit cases only. Check fresh
   families on a scheduled measurement worker, preserve failed predictions
   and separate diagnostic controls. Use `evidence/README.md` for the file

@@ -13,7 +13,17 @@ import graviton
 import neoverse as nv
 import validate
 from distinguish import diagnose
-from gate import EVIDENCE, ROOT, TARGET, Seal, assemble, build, certify, lean
+from gate import (
+    EVIDENCE,
+    ROOT,
+    TARGET,
+    Seal,
+    assemble,
+    build,
+    certify,
+    check_laws,
+    lean,
+)
 from linked import Image
 from validate import Model
 
@@ -30,7 +40,7 @@ def arguments() -> argparse.Namespace:
         ("probe", "build a self-contained Linux AArch64 measurement worker"),
         ("bounds", "replay the certified endpoints"),
         ("certify", "check a linked region and its axioms"),
-        ("distinguish", "exhibit incompatible observations in a feature class"),
+        ("distinguish", "find incompatible predictions and ranking errors"),
         ("validate", "score recorded or new measurements"),
         ("calibrate", "sweep a clock parameter on its fit set"),
         ("measure", "measure on a Slurm timing worker"),
@@ -97,6 +107,7 @@ def neoverse(tmp: Path, args: argparse.Namespace) -> bool:
         cert = nv.replay(tmp)
         launches = graviton.archive(pilot, cert)
         graviton.collision(tmp, launches)
+        graviton.rankings(tmp, cert, launches)
         print(graviton.ablations(cert, launches), end="")
         return True
     selected = args.model
@@ -161,12 +172,11 @@ def main(tmp: Path) -> bool:
         return True
     exe = assemble(tmp, list(cases))
     image = Image.read(exe)
+    axes = validate.replay(tmp, image, cases)
     if args.command == "distinguish":
-        validate.identify(image, cases)
-        diagnose(tmp, image, cases)
+        diagnose(tmp, image, cases, axes)
         return True
     proof = certify(tmp, image)
-    validate.replay(tmp, image, cases)
     if proof.prices != cases["rebuild"].predicted:
         raise ValueError("linked profile differs from certificate")
     if args.command == "validate":
@@ -179,7 +189,9 @@ def main(tmp: Path) -> bool:
     if args.command == "check":
         graviton.check(tmp)
         lean(ROOT / "tools/Historical.lean")
-        diagnose(tmp, image, cases)
+        check_laws(tmp)
+        if diagnose(tmp, image, cases, axes) != (EVIDENCE / "ranking.tsv").read_text():
+            raise ValueError("Zen 2 ranking results differ")
         lean(ROOT / "impact/AsciiBound.lean")
         lean(ROOT / "impact/Forecast.lean")
         validate.history(cases)

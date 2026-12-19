@@ -82,6 +82,7 @@ def identify(image: Image, cases: Cases) -> None:
 def replay(
     tmp: Path, image: Image, cases: Cases, sweep: Model | None = None
 ) -> dict[str, list[int]]:
+    """Return each clock's work coordinates, or sweep prices when calibrating."""
     identify(image, cases)
     traces = tmp / "traces.jsonl"
     with traces.open("w") as dest:
@@ -90,13 +91,13 @@ def replay(
     modes = [] if sweep is None else [sweep]
     rows = lean("--run", ROOT / "tools/Replay.lean", traces, *modes).splitlines()
     width = len(fields(Prices))
-    trials: dict[str, list[int]] = {}
+    detail: dict[str, list[int]] = {}
     for line, (case, b) in zip(rows, cases.items(), strict=True):
         name, *values = line.split()
         if name != case or Prices(*map(int, values[:width])) != b.predicted:
             raise ValueError(f"{case}: expected {b.predicted}, got {line}")
-        trials[name] = list(map(int, values[width:]))
-    return trials
+        detail[name] = list(map(int, values[width:]))
+    return detail
 
 
 def batch_cycles(path: Path, cases: set[str]) -> dict[str, int]:
