@@ -134,6 +134,8 @@ Keep the model check separate from the caller measurement.
   this gave 1.22 / 1.16× versus 1.45 / 1.33× for
   [portable PR #1366](https://github.com/serde-rs/json/pull/1366).
   On the text fields alone it won, but dense escaping regressed.
+  See the separate [EPYC trials](../evidence/json/) for the certified
+  AVX-512 scanner and private output buffer.
 * **Base64.** In [0.23.1](https://github.com/marshallpierce/rust-base64/blob/069bf7067b949f5c0a92b6ceb82492920502f2c2/src/engine/simd.rs#L502),
   cache `Simd::standard(PAD)` instead of `STANDARD` for the same alphabet
   and padding. Valid 4 KiB decodes gained 4.76 / 4.83×. The 32-byte case

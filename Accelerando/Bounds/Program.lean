@@ -61,7 +61,7 @@ theorem Port.graph {p : Port I T S K V E} {out : I → I} {log : I → T}
   have unique (s t tr) (ran : p.behavior.returns s t tr) : t = out s ∧ tr = log s := by
     obtain ⟨u,y,es,h,rfl,rfl⟩ := ran
     exact (run s).2 u y es h
-  unfold behavior Behavior.graph
+  unfold behavior framed Behavior.graph
   congr 1
   · funext s t tr
     apply propext

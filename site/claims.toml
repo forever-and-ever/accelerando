@@ -2,6 +2,32 @@
 # The measured controls and validation errors have a separate, frozen scope.
 
 [[challenge]]
+slug = "json-prefix"
+kernel = "JSON escape scan"
+gist = "Find the first byte that a JSON serializer must escape."
+header = "kernels/json/scan.h"
+prototype = "accelerando_json_prefix"
+specification = "Accelerando/Specs/Scan.lean"
+semantics = "semantics.md#json-escape-prefix"
+example = "examples/json/"
+replacement = "In serde_json 1.0.157, skip only bytes the escape table would pass through. A hit is ASCII, so each split is on a UTF-8 boundary. Keep the original escape kinds, fragments and first writer error. For compact output, the private buffer appends each write in full."
+
+[[challenge.claim]]
+slug = "avx512bw"
+target = ["Linux x86-64", "AVX2 + BMI2", "AVX-512BW + VL", "0 ≤ n < 2⁶³"]
+receipt = "evidence/json-prefix.json"
+model = "accelerando/x86_64/read-window32-v1"
+floor = "Accelerando/Results/Json/Bound.lean"
+transfer = "Accelerando/ISA/X86/Slice.lean"
+argument = "Fix a length and a first escape position. Changing any earlier byte to a quote, or the hit itself to a letter, changes the answer. Each read reveals at most 32 bytes. Choose a caller whose return slot lies too far away to share a window with the input. Distinguishing two continuations costs one more read. The scanner builds its table in registers. A masked load reads short inputs exactly. The last full window can overlap earlier clean bytes."
+evidence = "evidence/json/"
+replay = [
+  "bin/accelerando certify json-prefix --elf UNSTRIPPED_ELF --json",
+  "bin/accelerando bounds json-prefix",
+  "python3 tools/serializer.py",
+]
+
+[[challenge]]
 slug = "sad16"
 kernel = "16×16 video SAD"
 gist = "Score a motion candidate by the sum of absolute differences (SAD) between two video blocks."

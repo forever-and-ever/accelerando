@@ -1,0 +1,21 @@
+[package]
+name = "json-trial"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "race"
+path = "race.rs"
+
+[[bin]]
+name = "verify"
+path = "verify.rs"
+
+[dependencies]
+perf-event = { version = "=0.4.8", default-features = false }
+serde_core = "=1.0.230"
+serde_json = "=1.0.157"
+portable = { package = "serde_json_portable", path = "portable" }
+sink = { package = "serde_json_sink", path = "sink" }
+candidate = { package = "serde_json_candidate", path = "candidate" }

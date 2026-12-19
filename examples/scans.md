@@ -23,11 +23,12 @@ for a particular 4 KiB alignment and service rate.
 
 - JSON: skip only the clean prefix. Resume at the matching byte with the
   original fragment and escape callbacks, preserving writer errors. Compare
-  on whole documents. The [prototype](../impact/README.md#other-routes)
-  beat a portable competitor on isolated text but lost on the full document.
+  on whole documents. The [x86-64 function and inline region](json/)
+  use AVX-512 byte masks. Both have a read-window minimum for each
+  length and first hit in their contracts.
 - UTF-8: an ASCII prefix ends on a scalar boundary. Pass the entire
   unconfirmed suffix to the normal validator and preserve error offsets
   relative to the original slice. Non-ASCII is not itself an error.
 
-These are input-probe results. Neither prototype has a linked-symbol
-or processor-cycle certificate.
+Unit probes, aligned sectors and unaligned read windows are different
+objectives. None establishes a cycle optimum.

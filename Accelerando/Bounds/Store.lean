@@ -83,33 +83,58 @@ def Pays (m : Machine S K V E) (read write : E → Nat) :=
 
 variable {read write : E → Nat}
 
-/-- Eliminate mutable memory: this run is a patch over the initial store.
-    Reads of previously overwritten cells need no initial observation. -/
-theorem Returns.replay (run : m.Returns s x t y tr) (paid : m.Pays read write) :
-    ∃ seen : List K, ∃ edits : List (K × V),
+/-- One observation may cover several cells, and different observations
+    may overlap. Writes still update individual cells. -/
+def Funds {J : Type} (m : Machine S K V E) (covers : J → K → Prop) (read write : E → Nat) :=
+  ∀ s e ks edits, m.permit s e ks edits → ∃ probes : List J,
+    probes.length ≤ read e ∧ edits.length ≤ write e ∧
+    ∀ k ∈ ks, ∃ j ∈ probes, covers j k
+
+omit [DecidableEq K] in
+theorem Pays.singleton (paid : m.Pays read write) : m.Funds Eq read write := by
+  intro s e ks edits legal
+  obtain ⟨rd,wr⟩ := paid s e ks edits legal
+  exact ⟨ks,rd,wr,fun k hk => ⟨k,hk,rfl⟩⟩
+
+/-- Replay the same choices and edits. A write updates the store
+    underneath all later observations, regardless of overlap. -/
+theorem Returns.covered {J : Type} {covers : J → K → Prop} (run : m.Returns s x t y tr)
+    (paid : m.Funds covers read write) :
+    ∃ seen : List J, ∃ edits : List (K × V),
       seen.length ≤ demand read tr ∧ edits.length ≤ demand write tr ∧
-      y = overlay x edits ∧ ∀ z : K → V, (∀ k ∈ seen, x k = z k) →
+      y = overlay x edits ∧ ∀ z : K → V, (∀ j ∈ seen, ∀ k, covers j k → x k = z k) →
         m.Returns s z t (overlay z edits) tr := by
   induction run with
   | stop halt => exact ⟨[],[],Nat.zero_le _,Nat.zero_le _,rfl,fun _ _ => .stop halt⟩
   | @issue s x e ks f edits u t y tr choice effect legal _ ih =>
     obtain ⟨seen,rest,rd,wr,out,again⟩ := ih
-    obtain ⟨reads,writes⟩ := paid _ _ _ _ legal
-    let fresh := seen.filter (fun k => decide (k ∉ edits.map Prod.fst))
-    refine ⟨ks ++ fresh, edits ++ rest, ?_, ?_, ?_, ?_⟩
+    obtain ⟨probes,reads,writes,cover⟩ := paid _ _ _ _ legal
+    refine ⟨probes ++ seen, edits ++ rest, ?_, ?_, ?_, ?_⟩
     · rw [List.length_append]
-      exact Nat.add_le_add reads (Nat.le_trans (List.length_filter_le ..) rd)
+      exact Nat.add_le_add reads rd
     · rw [List.length_append]
       exact Nat.add_le_add writes wr
     · simpa [overlay] using out
     intro z same
-    have eq : ks.map z = ks.map x :=
-      List.map_congr_left fun k hk => (same k (List.mem_append_left _ hk)).symm
+    have eq : ks.map z = ks.map x := by
+      apply List.map_congr_left
+      intro k hk
+      obtain ⟨j,hj,inside⟩ := cover k hk
+      exact (same j (List.mem_append_left _ hj) k inside).symm
     rw [show overlay z (edits ++ rest) = overlay (overlay z edits) rest from List.foldl_append]
     refine .issue choice (by rw [eq]; exact effect) legal (again _ ?_)
-    intro k hk
-    exact agree edits fun miss =>
-      same k (List.mem_append_right _ (List.mem_filter.mpr ⟨hk,decide_eq_true miss⟩))
+    intro j hj k inside
+    exact agree edits fun _ => same j (List.mem_append_right _ hj) k inside
+
+theorem Returns.replay (run : m.Returns s x t y tr) (paid : m.Pays read write) :
+    ∃ seen : List K, ∃ edits : List (K × V),
+      seen.length ≤ demand read tr ∧ edits.length ≤ demand write tr ∧
+      y = overlay x edits ∧ ∀ z : K → V, (∀ k ∈ seen, x k = z k) →
+        m.Returns s z t (overlay z edits) tr := by
+  obtain ⟨seen,edits,rd,wr,out,again⟩ := run.covered paid.singleton
+  refine ⟨seen,edits,rd,wr,out,fun z same => again z ?_⟩
+  rintro k hk _ rfl
+  exact same k hk
 
 theorem scale (f : E → Nat) (width : Nat) (tr : List E) :
     demand (fun e => width * f e) tr = width * demand f tr := by

@@ -1,0 +1,25 @@
+{
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "symbol": "26dd3a3cae61b8885b95a3590f5879c0e8aeb892a7c986596266f080ff0c7865",
+  "inline": "10f9c71dd85f8cb4ee60b562844d264be294a5571593c9c45aa714c8ede9ea59",
+  "primary": {
+    "generic": {
+      "rustflags": "",
+      "race": "3f7aeed313f4e9210ba7db9dd8c57f6502c3f802e393ca35bbb43ca23d88107e",
+      "verify": "65f6cd0f4ad4e4a187c7835bbab3c5f359ba2e455f332f77937af253e2fea0f4",
+      "sites": {
+        "race": 1,
+        "verify": 3
+      }
+    },
+    "v3": {
+      "rustflags": "-Ctarget-cpu=x86-64-v3",
+      "race": "68685a5c266cd35e709a5d73c9cabcbead451b7b8524abbdfc60ec1ce44ae1fd",
+      "verify": "d3c65800391ab5442bf491217d87fa50b2fdbe69110983ae15e18befbbb348eb",
+      "sites": {
+        "race": 1,
+        "verify": 3
+      }
+    }
+  }
+}

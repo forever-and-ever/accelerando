@@ -73,4 +73,25 @@ theorem WorstCertified.lex_iff [LE C] {price : T → Nat} {cost : T → C}
   intro t r
   exact Nat.le_of_not_lt fun gt => lost ⟨t,r,Nat.le_of_lt gt,fun eq => absurd eq (Nat.ne_of_lt gt)⟩
 
+/-- Condition the cost, never correctness. Each feasible class has its
+    own worst case. Rivals must still implement the entire contract. -/
+structure ProfileOptimal {I : Type} [LE C] (c : Contract S)
+    (admit : Behavior S T → Prop) (price : T → C) (p : Behavior S T)
+    (index : S → I) (cost : I → C) : Prop where
+  correct : Implements p c
+  admitted : admit p
+  ceiling : ∀ {s t tr}, c.pre s → p.returns s t tr → price tr ≤ cost (index s)
+  floor : ∀ q, admit q → Implements q c → ∀ s, c.pre s →
+    ∃ u t tr, c.pre u ∧ index u = index s ∧ q.returns u t tr ∧ cost (index s) ≤ price tr
+
+theorem ProfileOptimal.excludes {I : Type} [LE C] [Std.IsPreorder C]
+    {price : T → C} {index : S → I} {cost : I → C}
+    (claim : ProfileOptimal c admit price p index cost)
+    {q : Behavior S T} (allowed : admit q) (ok : Implements q c)
+    {s : S} (h : c.pre s) {rival : C}
+    (cap : ∀ u t tr, c.pre u → index u = index s → q.returns u t tr → price tr ≤ rival) :
+    cost (index s) ≤ rival := by
+  obtain ⟨u,t,tr,pre,eq,ran,bound⟩ := claim.floor q allowed ok s h
+  exact Std.le_trans bound (cap u t tr pre eq ran)
+
 end Accelerando

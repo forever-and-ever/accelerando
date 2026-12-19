@@ -32,7 +32,7 @@ def clauses(source: str, title: str, required: tuple[str, ...]) -> list[dict[str
 
 def rules(title: str, abi: str) -> dict[str, list[dict[str, str]]]:
     source = (Path(__file__).resolve().parents[1] / "semantics.md").read_text()
-    return {
+    result = {
         "function": clauses(source, title, ("Inputs", "Result", "Charge")),
         "common": clauses(
             source,
@@ -46,3 +46,10 @@ def rules(title: str, abi: str) -> dict[str, list[dict[str, str]]]:
             ("Arguments", "Projection"),
         ),
     }
+    if title == "JSON prefix function":
+        result["inline"] = clauses(
+            source,
+            "JSON prefix inline region on x86-64",
+            ("Inputs", "Result", "Charge"),
+        )
+    return result

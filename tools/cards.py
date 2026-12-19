@@ -22,6 +22,7 @@ from typing import Any
 
 import graviton
 import neoverse as nv
+import serializer
 import series
 import validate
 from contract import rules
@@ -59,7 +60,7 @@ class Witness:
     size: int
     sha256: str
     listing: tuple[str, ...]
-    instructions: int
+    instructions: int | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,7 +79,7 @@ class Claim:
     target: tuple[str, ...]
     model: str
     unit: str
-    optimum: int
+    optimum: int | str
     theorem: Theorem
     witness: Witness
     rules: dict[str, list[dict[str, str]]]
@@ -87,7 +88,7 @@ class Claim:
     receipt: Path
     links: tuple[tuple[str, str], ...]
     replay: tuple[str, ...]
-    archive: Archive | None
+    trials: Archive | list[serializer.Build] | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -220,10 +221,13 @@ def claim(entry: Record, slug: str) -> Claim:
     path = ROOT / entry["receipt"]
     receipt = json.loads(path.read_text())
     measured = "region" in entry
+    profile = receipt["format"] == "accelerando/function-profile/v1"
+    if profile and (measured or slug != "json-prefix" or "instructions" in receipt):
+        raise ValueError(f"{path}: incompatible cost profile")
     if "bar" in entry or entry.get("bet") not in (None, "withdrawn", "paused"):
         raise ValueError("a live bet needs a separate measurement contract")
     if (
-        receipt["format"] != "accelerando/function/v1"
+        (not profile and receipt["format"] != "accelerando/function/v1")
         or receipt["result"] != slug
         or receipt["contract_sha256"]
         != sha256((ROOT / "semantics.md").read_bytes()).hexdigest()
@@ -245,17 +249,30 @@ def claim(entry: Record, slug: str) -> Claim:
         raise ValueError(f"{path}: no checked optimum")
     name = model["theorem"].rpartition(".")[2]
     proof = receipt["proof"]
+    kind = "ProfileOptimal" if profile else "WorstOptimal"
     line, statement = next(
         (number, text.partition(" :=")[0])
         for number, text in enumerate((ROOT / proof).read_text().splitlines(), 1)
-        if text.startswith(f"theorem {name} : WorstOptimal ")
+        if text.startswith(f"theorem {name} : {kind} ")
     )
     symbol = receipt["symbol"]
     source = symbol["source"]
     links = [("Source", source), ("Lower bound", entry["floor"])]
     if entry["transfer"] != entry["floor"]:
         links.append(("Transfer", entry["transfer"]))
+    trials: Archive | list[serializer.Build] | None = None
+    if profile:
+        inline = receipt["inline"]
+        if not all(
+            inline[k] in receipt["axioms"]
+            for k in ("optimal", "exact_cost", "transfer", "substitution")
+        ):
+            raise ValueError(f"{path}: missing inline proof")
+        trials = serializer.replay(symbol["sha256"], inline["sha256"])
+        links.extend([("Inline", inline["source"]), ("Inline proof", inline["proof"])])
+        links.extend([("Rust", "kernels/json/scan.rs"), ("Data", entry["evidence"])])
     if measured:
+        trials = archive(entry, receipt, model)
         links.extend([("Region", entry["region"]), ("Data", entry["evidence"])])
     return Claim(
         slug=entry["slug"],
@@ -269,7 +286,7 @@ def claim(entry: Record, slug: str) -> Claim:
             size=symbol["bytes"],
             sha256=symbol["sha256"],
             listing=tuple((ROOT / source).read_text().splitlines()),
-            instructions=receipt["instructions"],
+            instructions=receipt.get("instructions"),
         ),
         abi=receipt["abi"],
         rules=receipt["rules"],
@@ -277,13 +294,13 @@ def claim(entry: Record, slug: str) -> Claim:
         receipt=path,
         links=tuple(links),
         replay=tuple(entry["replay"]),
-        archive=archive(entry, receipt, model) if measured else None,
+        trials=trials,
     )
 
 
 def challenge(entry: Record) -> Challenge:
     declaration = re.search(
-        rf"^(?:int|void) {re.escape(entry['prototype'])}\([^;]*;",
+        rf"^(?:int|void|size_t) {re.escape(entry['prototype'])}\([^;]*;",
         (ROOT / entry["header"]).read_text(),
         re.MULTILINE,
     )
@@ -381,13 +398,53 @@ def figure(label: str, value: str | int, unit: str, style: str = "") -> str:
     return f'<div class="{style}"><dt>{label}</dt><dd>{value}</dd><dd>{unit}</dd></div>'
 
 
+def throughput(builds: list[serializer.Build]) -> str:
+    text = (
+        "<p>Patch throughput relative to each control. Above 1× favors the patch. "
+        "Sink uses the same private buffer with the stock scanner.</p>"
+    )
+    for build in builds:
+        label = "x86-64-v3" if build.target == "v3" else "Generic x86-64"
+        rows = []
+        for case in serializer.SIZES:
+            scores = [launch[case] for launch in build.primary]
+            name = {"citm_catalog": "CITM", "texts": "Tweet texts"}.get(
+                case, case.capitalize()
+            )
+            cells = [
+                span([v.stock for v in scores], ".3f"),
+                span([v.control for v in scores], ".3f"),
+                span([v.sink for v in scores], ".3f"),
+            ]
+            values = "".join(
+                f"<td>{cell.replace('–', '–<wbr>')}</td>" for cell in cells
+            )
+            rows.append(f'<tr><th scope="row">{name}</th>{values}</tr>')
+        text += (
+            f'<table class="samples"><caption>{label}</caption>'
+            "<thead><tr><th>Input</th><th>1.0.157</th><th>PR #1366</th><th>Sink</th></tr></thead>"
+            f"<tbody>{''.join(rows)}</tbody></table>"
+        )
+    return text + (
+        "<p>Twitter, CITM and Canada are whole documents. Numbers are clean string lengths in bytes. "
+        "Dispatch, allocation and writes count.</p>"
+        "<p>Ranges span six launches on two m8a.medium instances. Each launch reports the median "
+        "of 24 paired time ratios. The v3 sink control slowed sharply in one launch.</p>"
+    )
+
+
 def card(claim: Claim) -> str:
-    witness, theorem, archive = claim.witness, claim.theorem, claim.archive
+    witness, theorem, trials = claim.witness, claim.theorem, claim.trials
+    archive = trials if isinstance(trials, Archive) else None
     chip, *rest = claim.target
     rest.append(claim.model.split("/")[-1])
     chips = " ".join(f"<span>{escape(part)}</span>" for part in rest)
-    stamp = plot = ""
-    cells = [figure("Function min", claim.optimum, claim.unit, "optimum")]
+    stamp = plot = definition = ""
+    cells = [
+        figure(
+            "Function min", escape(str(claim.optimum)), escape(claim.unit), "optimum"
+        )
+    ]
     folds = [
         fold(
             "Rules",
@@ -416,7 +473,7 @@ def card(claim: Claim) -> str:
                 [
                     *(
                         [("Executed", f"{witness.instructions:,} instructions")]
-                        if archive
+                        if archive and witness.instructions is not None
                         else []
                     ),
                     ("SHA-256", witness.sha256),
@@ -455,7 +512,49 @@ def card(claim: Claim) -> str:
                 "The error test uses the archived region forecasts and harness, not the function certificate.</p>",
             ),
         )
+    elif isinstance(trials, list):
+        definition = "<p>d counts bytes through the first escape, or the entire input on a miss. Timings: EPYC 9R45.</p>"
+        twitter = [t["twitter"] for b in trials for t in b.primary]
+        cells.extend(
+            [
+                figure("Inline min", "0 / 1", "empty / 1–31 B"),
+                figure(
+                    "Twitter JSON",
+                    span([r.stock for r in twitter], ".2f") + "×",
+                    "vs stock",
+                ),
+                figure(
+                    "Twitter JSON",
+                    span([r.control for r in twitter], ".3f") + "×",
+                    "vs PR #1366",
+                ),
+            ]
+        )
+        folds.insert(
+            1,
+            fold(
+                "Inline",
+                "Short slices · no return load",
+                "<p>At most one window is needed. Changing the first byte can change the answer on every nonempty input. The mask suppresses all reads outside the slice. On a miss, the first inactive lane supplies a zero byte at the slice length.</p>"
+                + obligations(claim.rules["inline"]),
+            ),
+        )
+        folds.insert(
+            0,
+            fold("Throughput", "serde_json::to_vec · EPYC 9R45", throughput(trials)),
+        )
+        folds.insert(
+            1,
+            fold(
+                "Replace",
+                "serde_json 1.0.157",
+                f'<p><a href="{blob("examples/json/")}">Patch serde_json</a> for AVX-512 hosts. Only ASCII triggers a split. The writer preserves fragments, escape kinds and errors. The private Vec sink assumes serialization is independent of the writer type.</p>'
+                "<p>The stock scan remains available, but the AVX2-only fallback regressed on some inputs.</p>",
+            ),
+        )
     else:
+        if witness.instructions is None:
+            raise ValueError("missing fixed instruction count")
         cells.extend(
             [
                 figure("Code", witness.size, "bytes"),
@@ -469,7 +568,7 @@ def card(claim: Claim) -> str:
     ]
     return (
         f'<article class="gauntlet" id="{claim.slug}"><header><div><h2>{escape(chip)}</h2>'
-        f"<p>{chips}</p></div>{stamp}</header>"
+        f"<p>{chips}</p>{definition}</div>{stamp}</header>"
         f'<dl class="cells">{"".join(cells)}</dl>{plot}<div class="folds">{"".join(folds)}</div>'
         f'<footer class="keys">{keys(links)}</footer></article>'
     )

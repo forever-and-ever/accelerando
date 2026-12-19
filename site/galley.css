@@ -108,6 +108,12 @@ h1 { margin: 0; font-size: 28px; line-height: 1.15; letter-spacing: .3em; text-t
 .field > .axis { position: relative; grid-column: 3; height: 15px; color: var(--muted); font-size: var(--lbl); line-height: 1; }
 .field > .axis > i { position: absolute; top: 4px; left: var(--at); translate: -50% 0; font-style: normal; }
 
+.samples { width: 100%; max-width: var(--measure); table-layout: fixed; border-collapse: collapse; margin-bottom: 1em; }
+.samples caption { text-align: left; }
+.samples :is(th, td) { font: inherit; padding: 2px 0; text-align: right; border-bottom: 1px solid var(--rule); overflow-wrap: normal; }
+.samples tr > :first-child { text-align: left; }
+.samples tr > * + * { padding-inline-start: 1.5ch; }
+
 .folds > details + details { border-top: 1px solid var(--rule); }
 .folds summary { display: grid; grid-template-columns: 2ch 11ch minmax(0, 1fr); align-items: baseline; padding: 5px 12px; cursor: pointer; list-style: none; }
 .folds summary::-webkit-details-marker { display: none; }

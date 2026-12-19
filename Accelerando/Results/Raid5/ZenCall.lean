@@ -54,18 +54,6 @@ theorem replacement {T : Type} {p : Behavior Entry T} (ok : Implements p contrac
     Agree contract.pre (fun s => (abi.observe s.regs, observe s.data)) (run symbol) p :=
   correct.toImplements.agree ok (abi.observes task visible)
 
-def continuation (branch : Bool) : Word := if branch then 0x400080 else 0x400000
-
-def returnBasis : Basis (fun b : Bool => fun _ : Unit => b) continuation false where
-  keys := [()]
-  distinct := by simp
-  essential := by
-    intro k _
-    exact ⟨true,fun i ne => absurd (Subsingleton.elim i k) ne,by decide +kernel⟩
-  sufficient := by
-    intro y eq
-    exact congrArg continuation (eq () (by simp))
-
 /-- Two ordinary call sites. No register or other stack data changes
     when we switch continuation. No requirement to use a RET instruction. -/
 def trial : Experiment contract (Prod.map answer continuation) where

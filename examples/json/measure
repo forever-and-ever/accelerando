@@ -1,0 +1,14 @@
+#!/bin/bash
+# Run on a dedicated single-vCPU guest, from the unpacked bundle.
+set -euo pipefail
+test "$(getconf _NPROCESSORS_ONLN)" = 1
+out=$1
+mkdir "$out"
+cp builds.json "$out/"
+./guard --require
+for target in generic v3; do
+    "./primary-$target-verify"
+    for i in 1 2 3; do
+        "./primary-$target-race" > "$out/$target-$i.tsv"
+    done
+done

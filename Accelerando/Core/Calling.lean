@@ -81,13 +81,34 @@ theorem observes {see : M → V} (h : spec.Determines see) :
     (abi.function spec).Determines (fun s => (abi.observe s.regs,see s.data)) :=
   abi.preserves Call.regs (fun a b => h a b)
 
-def body : Contract (Call R M) where
-  pre := (abi.function spec).pre
-  post s t := abi.ready t.regs ∧ abi.expect t.regs = abi.expect s.regs ∧ spec.post s.data t.data
+/-- A body may choose a different path on each input. Keep only the
+    return obligations live across the seam, not every register. -/
+def prepare (regs : S → R) (task : Contract S) : Contract S where
+  pre := (abi.protect regs task).pre
+  post s t := abi.ready (regs t) ∧ abi.expect (regs t) = abi.expect (regs s) ∧ task.post s t
 
-def epilogue : Contract (Call R M) where
-  pre s := abi.ready s.regs
-  post s t := abi.observe t.regs = abi.expect s.regs ∧ t.data = s.data
+def release (regs : S → R) (see : S → V) : Contract S where
+  pre s := abi.ready (regs s)
+  post s t := abi.observe (regs t) = abi.expect (regs s) ∧ see t = see s
+
+theorem compose {W : Type} {regs : S → R} {see : S → W}
+    (core : Implements p (abi.prepare regs c))
+    (ret : Implements q (abi.release regs see)) (join : T → U → V)
+    (keep : ∀ s m t, c.post s m → see t = see m → c.post s t) :
+    Implements (p.seq q join) (abi.protect regs c) := by
+  apply core.seq (goal := abi.protect regs c) ret join (fun _ h => h) (fun _ _ _ h => h.1)
+  exact fun s m t _ mid last => ⟨last.1.trans mid.2.1,keep s m t mid.2.2 last.2⟩
+
+theorem returning {W : Type} {regs : S → R} {want see : S → W} {legal : S → Prop}
+    (core : Implements p (abi.prepare regs (.observing legal want see)))
+    (ret : Implements q (abi.release regs see)) (join : T → U → V) :
+    Implements (p.seq q join) (abi.protect regs (.observing legal want see)) :=
+  abi.compose core ret join (fun _ _ _ result keep => keep.trans result)
+
+def body : Contract (Call R M) := abi.prepare Call.regs
+  ⟨fun s => spec.pre s.data, fun s t => spec.post s.data t.data⟩
+
+def epilogue : Contract (Call R M) := abi.release Call.regs Call.data
 
 variable {abi spec} {region : Behavior (Call R M) T} {suffix : Behavior (Call R M) U}
 
@@ -105,12 +126,18 @@ theorem lift (core : Uniform region (abi.body spec) a)
 def tail (bytes encoding : List Nat) (step : R → R) : Behavior (Call R M) Unit :=
   .graph fun s t _ => bytes = encoding ∧ t = {s with regs := step s.regs}
 
-theorem tail_correct (abi : ABI R H) (encoding : List Nat) (step : R → R)
-    (resume : ∀ r, abi.ready r → abi.observe (step r) = abi.expect r) :
-    Uniform (tail encoding encoding step) (abi.epilogue (M := M)) () := by
+theorem tail_release {W : Type} (abi : ABI R H) (encoding : List Nat) (step : R → R)
+    (resume : ∀ r, abi.ready r → abi.observe (step r) = abi.expect r)
+    (see : Call R M → W) (keep : ∀ s, see {s with regs := step s.regs} = see s) :
+    Uniform (tail encoding encoding step) (abi.release Call.regs see) () := by
   apply Uniform.graph
   intro s ok
-  exact ⟨_,⟨rfl,rfl⟩,⟨resume _ ok,rfl⟩,fun _ _ h => ⟨h.2.symm,rfl⟩⟩
+  exact ⟨_,⟨rfl,rfl⟩,⟨resume _ ok,keep s⟩,fun _ _ h => ⟨h.2.symm,rfl⟩⟩
+
+theorem tail_correct (abi : ABI R H) (encoding : List Nat) (step : R → R)
+    (resume : ∀ r, abi.ready r → abi.observe (step r) = abi.expect r) :
+    Uniform (tail encoding encoding step) (abi.epilogue (M := M)) () :=
+  abi.tail_release encoding step resume Call.data (fun _ => rfl)
 
 end ABI
 end Accelerando

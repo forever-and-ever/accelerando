@@ -1,3 +1,4 @@
+import Accelerando.Bounds.Basis
 import Accelerando.Core.Calling
 import Accelerando.ISA.X86.Execution
 
@@ -43,15 +44,35 @@ def cleanup : List Nat := [0xc5, 0xf8, 0x77, 0xc3]
 
 def resume (r : Registers) : Registers :=
   {r with
-    ymm := fun i j => if j < 16 then r.ymm i j else 0
+    ymm := fun i j => if i < 16 ∧ 16 ≤ j then 0 else r.ymm i j
     pc := r.slot
     gpr := fun i => if i = 4 then sp r + 8 else r.gpr i}
 
+theorem resumed (r : Registers) (_ : abi.ready r) :
+    abi.observe (resume r) = abi.expect r := by
+  have high (i : Fin 4) : 12 + i.val ≠ 4 := by omega
+  simp [abi, resume, view, sp, high]
+
 theorem epilogue {M : Type} :
     Uniform (ABI.tail cleanup cleanup resume) (abi.epilogue (M := M)) () :=
-  abi.tail_correct cleanup resume (by
-    intro r _
-    have high (i : Fin 4) : 12 + i.val ≠ 4 := by omega
-    simp [abi, resume, view, sp, high])
+  abi.tail_correct cleanup resume resumed
+
+theorem returning {M V : Type} (see : Call Registers M → V)
+    (keep : ∀ s, see {s with regs := resume s.regs} = see s) :
+    Implements (ABI.tail cleanup cleanup resume) (abi.release Call.regs see) :=
+  (abi.tail_release cleanup resume resumed see keep).toImplements
+
+/-- Distinguish two ordinary callers that differ only in the return slot. -/
+def continuation (branch : Bool) : Word := if branch then 0x400080 else 0x400000
+
+def returnBasis : Basis (fun b : Bool => fun _ : Unit => b) continuation false where
+  keys := [()]
+  distinct := by simp
+  essential := by
+    intro k _
+    exact ⟨true,fun i ne => absurd (Subsingleton.elim i k) ne,by decide +kernel⟩
+  sufficient := by
+    intro y eq
+    exact congrArg continuation (eq () (by simp))
 
 end Accelerando.X86.SysV

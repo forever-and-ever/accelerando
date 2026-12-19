@@ -48,9 +48,13 @@ def arguments() -> argparse.Namespace:
     ):
         cmd = commands.add_parser(name, help=description)
         proof = name in {"bounds", "certify"}
-        cmd.add_argument("result", choices=["raid5", "sad16"] if proof else ["raid5"])
+        cmd.add_argument(
+            "result", choices=["raid5", "sad16", "json-prefix"] if proof else ["raid5"]
+        )
         if proof:
-            cmd.add_argument("--target", choices=["zen2", *nv.CORES, "aarch64"])
+            cmd.add_argument(
+                "--target", choices=["zen2", *nv.CORES, "aarch64", "x86_64"]
+            )
         elif name in {"validate", "distinguish"}:
             cmd.add_argument("--target", choices=["zen2", *nv.CORES], default="zen2")
         if name in {"bounds", "certify", "validate"}:
@@ -84,17 +88,18 @@ def arguments() -> argparse.Namespace:
             cmd.add_argument("measure", type=Path, metavar="NEW.tsv")
     args = parser.parse_args()
     if args.command in {"bounds", "certify"}:
-        if args.result == "sad16":
-            if args.target not in (None, "aarch64") or args.scope == "region":
-                parser.error("sad16 certifies the AArch64 function only")
-            args.scope, args.target = "function", "aarch64"
+        if args.result in {"sad16", "json-prefix"}:
+            target = "aarch64" if args.result == "sad16" else "x86_64"
+            if args.target not in (None, target) or args.scope == "region":
+                parser.error(f"use --scope function for {args.result} on {target}")
+            args.scope, args.target = "function", target
         else:
-            if args.target == "aarch64":
-                parser.error("select neoverse-v2 or neoverse-v3 for raid5")
+            if args.target in {"aarch64", "x86_64"}:
+                parser.error("select zen2, neoverse-v2 or neoverse-v3 for raid5")
             args.scope = args.scope or "region"
             args.target = args.target or "zen2"
     if getattr(args, "scope", None) == "function" and args.model:
-        parser.error("function receipts use the current clock; omit --model")
+        parser.error("function receipts fix the objective; omit --model")
     if getattr(args, "target", None) in nv.CORES:
         if (
             args.command == "probe"
@@ -169,9 +174,12 @@ def main(tmp: Path) -> bool:
     args = arguments()
     if args.command == "list":
         print("Function (--scope function)")
-        for call in (calls.sad(), calls.zen(), calls.arm()):
+        for call in (calls.scanner(), calls.sad(), calls.zen(), calls.arm()):
             for clock in call.models:
-                print(f"{call.result}  {clock.id}  {call.source.relative_to(ROOT)}")
+                sources = str(call.source.relative_to(ROOT))
+                if call.result == "json-prefix":
+                    sources += " + kernels/json/short.S"
+                print(f"{call.result}  {clock.id}  {sources}")
         print("Region (--scope region)")
         print(
             f"raid5  {TARGET}/hot-v1, hot-v2, hot-v3, hot-v4  kernels/raid5/rebuild.S"

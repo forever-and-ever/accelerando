@@ -143,6 +143,107 @@ The probe trace counts input reads only. The witness issues no writes
 and leaves memory intact. A program may use a different path for each
 input; it must meet the bound on all of them.
 
+# JSON escape prefix
+
+Use the [ordinary function rules](#ordinary-functions). Return the
+length of the maximal prefix that needs no escaping when writing the
+contents of a JSON string. This is a byte operation, not a UTF-8 test.
+
+### JSON prefix function
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Inputs | A readable slice of 0 ≤ n < 2⁶³ arbitrary bytes at any alignment. No wrapping or padding reads. At zero length, no pointer dereference. | Rust slices fit in isize and need no readable tail. |
+| Result | Return the first offset of a byte below 32, a double quote (34) or a backslash (92), or n on a miss. Leave caller memory intact. | The serializer needs the exact first position to preserve fragment boundaries and escape callbacks. |
+| Charge | Minimize the number of 32-byte read windows for each length and first-match position. Include every data read from entry through return. | Count demand for operand data, independently of alignment, latency or cache residency. |
+
+### JSON prefix function on System V AMD64
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Arguments | Enable AVX2, BMI2, AVX-512BW and AVX-512VL, including OS state. RDI points to the slice, RSI holds its length. Return the unsigned offset in RAX. Keep the input disjoint from the return slot and the 128-byte red zone. | Byte masking permits an exact short read. The stack reservation admits nonleaf implementations. |
+| Projection | Map every data read to paid contiguous windows, including constants, spills, helpers and implicit reads. Two callers may differ only in the entry return slot. | The function cannot infer the continuation or unread input from other entry state. |
+
+### JSON prefix inline region on x86-64
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Inputs | RDX points to a slice of RCX bytes (0 ≤ RCX < 32), at any alignment. Same CPU features as the function. No padding or wrap. | The caller provides a slice, no stack or continuation. |
+| Result | Fall through with the same escape offset in RAX. Preserve memory and every register except RAX, vector registers 16–19, K1 and arithmetic flags. | These are exactly the clobbers of the Rust assembly block. |
+| Charge | Minimize 32-byte read windows from entry to fall-through for every length and answer. Apply the common projection rule to any implementation of the region. | No return-address observation is necessary. |
+
+The region optimum is zero for an empty input and one otherwise.
+An all-zero mask suppresses the memory access. The projection tracks
+64-bit integer registers, 32 byte lanes per vector, the low 32 mask
+bits and consumed flags. Untouched registers, wider lanes and effects
+outside the projection require faithful instruction semantics. The
+region is self-contained, with no alignment or address constants.
+
+## Window accounting
+
+A width-w window pays for at most w consecutive bytes at any address.
+Charge each read operand separately. Split wider reads, noncontiguous
+lanes and repetitions into windows covering the accessed bytes. An
+unaligned contiguous 32-byte read costs one at width 32, even if the
+physical transfer crosses a boundary. A repeated read pays again.
+Charge return-address loads like any other data access. Exclude code
+fetch and register-only computation. For a lower bound, grant even an
+entire window per observation without licensing an out-of-bounds read.
+This is a separate objective from aligned sectors and model cycles.
+
+For an answer i, let d = min(n, i + 1). A correct scanner must determine
+all d prefix bytes as far as the escape predicate is concerned. Every
+one can change the answer on its own. Offsets 0, w, 2w, … below d
+are pairwise too far apart to share a window. In particular, at least
+⌈d / w⌉ windows are necessary. For each n and i take a legal caller
+with the input far enough from the return slot that no one window
+covers both. One additional window is necessary to distinguish the
+two continuations. The optimum is 1 + ⌈d / 32⌉ for width 32. This is a
+maximum over caller placements. Competitors must implement the whole
+function, not just one length or answer. A saving in another class
+cannot offset an expensive run.
+
+The 128 bytes are a minimum reservation, not a maximum frame. Both
+programs get the larger declared stack extent. Restrict to callers
+providing it, without changing the result or the objective. For every
+length in scope, require a placement in that domain with all input
+values and two independent continuations. No 32-byte window on that
+placement can intersect both the slot and input. On this family,
+agreement on the paid windows must permit the same return value and
+continuation. All input-independent state is free for the lower bound.
+
+An empty input costs just the return load. For 1–31 bytes, a
+zero-masked load reads the contiguous active prefix in one window.
+The first inactive byte is zero, so the same classifier finds the
+length on a miss. Inactive bytes must not be read. For longer inputs
+the witness loads consecutive full blocks until a hit or the last
+block. If fewer than 32 untested bytes remain, end a full load at the
+end of the slice. Only bytes already known clean are repeated.
+The loop stops at the lowest matching lane and uses no lookup loads.
+
+## Caller policy
+
+The Rust caller accepts arbitrary lengths. Dispatch only when all
+required features are available; otherwise use the stock scan.
+On a valid UTF-8 string only ASCII can trigger a split. Retain the
+original sequence of nonempty fragments, escape kinds and writer calls,
+stopping at the first error. For each native scan use the inline region
+below 32 bytes and the full function otherwise. Empty fragments need
+no scan. A scalar loop may finish a run after the first hit.
+The ELF check binds the full symbol and each live inline range. The
+assembly operands, dispatch, control flow outside the ranges, and
+formatter are caller obligations. Include them in serializer time.
+
+For compact `to_vec` and its `to_string` caller, a private in-memory
+sink must append each write to the prior output in order. A successful
+write accepts the full slice; flushing has no effect. Return the same
+bytes or propagate the same serialization error. This comparison is
+for serializers whose output does not depend on the private Rust writer
+type, allocation pattern or addresses. Keep user-supplied writers and
+pretty-print sinks unchanged. The region certificate covers no copies
+made by the sink. Compare with the same sink and the original scan to
+separate the two effects.
+
 # Motion estimation
 
 Use the [ordinary function rules](#ordinary-functions). The payload

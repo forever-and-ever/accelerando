@@ -1,8 +1,9 @@
 """Read a linked function and its label offsets using GNU binutils."""
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
+from struct import iter_unpack
 from subprocess import check_output
 
 
@@ -11,6 +12,8 @@ class Image:
     text: bytes
     symbols: dict[str, int]
     sizes: dict[str, int]
+    vma: int = 0
+    marks: dict[str, bytes] = field(default_factory=dict)
 
     @classmethod
     def read(cls, path: Path, *, machine: int = 62) -> Image:
@@ -61,7 +64,38 @@ class Image:
         for name in ambiguous:
             symbols.pop(name)
             sizes.pop(name, None)
-        return cls(body, symbols, sizes)
+        marks: dict[str, bytes] = {}
+        for name, pos_hex, length_hex in re.findall(
+            r"^\s*\[\s*\d+\] \.accelerando\.(\w+) +PROGBITS +\w+ +(\w+) +(\w+) ",
+            table,
+            re.MULTILINE,
+        ):
+            pos, count = int(pos_hex, 16), int(length_hex, 16)
+            if name in marks or count % 16 or pos + count > len(data):
+                raise ValueError(f"{path}: malformed inline table: {name}")
+            marks[name] = data[pos : pos + count]
+        return cls(body, symbols, sizes, vma, marks)
+
+    def inline(self, name: str) -> tuple[bytes, int]:
+        """Require one byte sequence at every live site and no unmarked copies."""
+        ranges = list(iter_unpack("<QQ", self.marks.get(name, b"")))
+        sites = [(a - self.vma, b - self.vma) for a, b in ranges if b >= self.vma]
+        if not sites:
+            raise ValueError(f"{name}: no live inline region")
+        first, last = sites[0]
+        code = self.text[first:last]
+        for lo, hi in sites:
+            if not 0 <= lo < hi <= len(self.text) or self.text[lo:hi] != code:
+                raise ValueError(
+                    f"{name}: inconsistent inline bytes at {lo + self.vma:#x}"
+                )
+        # With --gc-sections a discarded input section has address
+        # zero. LLD leaves just the two section-relative offsets.
+        if any(b < self.vma and b - a not in (0, len(code)) for a, b in ranges):
+            raise ValueError(f"{name}: invalid discarded region")
+        if len(set(sites)) != len(sites) or self.text.count(code) != len(sites):
+            raise ValueError(f"{name}: duplicate or unmarked inline region")
+        return code, len(sites)
 
     def function(self, name: str) -> bytes:
         if name not in self.sizes:

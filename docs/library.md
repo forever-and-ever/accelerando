@@ -26,7 +26,10 @@ rev = "<verified commit>"
    return, compare the result bits and frame, then use
    [`ABI.protect`](../Accelerando/Core/Calling.lean) to add preserved
    registers, stack and continuation. If only memory holds the result,
-   `abi.function` lifts the payload contract.
+   `abi.function` lifts the payload contract. For a register return,
+   `abi.prepare` carries the result and return obligations to the epilogue.
+   `abi.release` preserves the result projection; `abi.returning` joins
+   the traces without requiring a fixed path.
 2. Give the full behavior, including failure on any unsafe, missing or
    divergent path. `Implements` requires a return, rules out every failure
    and checks **all** returns. Use `Behavior.graph` only for a deterministic
@@ -71,6 +74,32 @@ local access and projection laws. An ISA adapter still owes a complete,
 faithful execution, including all permitted instructions, helpers, implicit
 operands, permissions and unmodeled state. A checked witness decoder
 does not discharge those obligations for arbitrary competitors.
+
+## Variable paths
+
+[`ProfileOptimal`](../Accelerando/Core/Worst.lean) minimizes the worst
+cost separately at each realized index. Its floor supplies a caller
+with that index for every admitted rival. Correctness remains universal:
+never put the answer in a rival’s precondition.
+
+The [JSON certificate](../Accelerando/Results/Json/Optimal.lean) indexes
+by length and first hit. The [sweep](../Accelerando/Specs/Sweep.lean)
+proves coverage and a tight window count for any width and predicate.
+The [decoder](../Accelerando/ISA/X86/Block.lean) resolves operands and PC
+targets. [Execution](../Accelerando/ISA/X86/Vector.lean) emits addresses
+at the loads. [`ISA.traced`](../Accelerando/ISA/Symbol.lean) binds
+the result and the log to the same path. A different ISA can reuse
+the sweep; an aligned-transfer model needs a different attainment proof.
+
+For a [scan region](../Accelerando/Specs/ScanRegion.lean), specify the
+registers carrying a slice and the projection that must survive it.
+`Region.certify` turns a decoded tight covering of the determining prefix
+into optimality against arbitrary paid readers. The [inline JSON
+proof](../Accelerando/Results/Json/Inline.lean) uses this rule without an
+ABI return. Both x86 witnesses instantiate the same `maskedPrefix` lemma
+with different registers. The linker records the inline ranges in a
+non-allocated section so a verifier can compare every live copy with the
+proved bytes.
 
 ## Certify a region
 
