@@ -1,0 +1,22 @@
+#!/bin/sh
+# Publish the site: commit a build of clean, pushed main to gh-pages, which GitHub Pages serves.
+set -eu
+cd "$(git -C "$(dirname -- "$0")" rev-parse --show-toplevel)"
+fail() { printf 'deploy: %s\n' "$1" >&2; exit 1; }
+[ "$(git branch --show-current)" = main ] && [ -z "$(git status --porcelain)" ] || fail 'requires a clean main'
+git fetch -q github main
+[ "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)" ] || fail 'main differs from github/main'
+
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+site/build "$work/site"
+export GIT_INDEX_FILE="$work/index"
+git --work-tree="$work/site" add -A
+tree=$(git write-tree)
+parent=$(git ls-remote github refs/heads/gh-pages | cut -f1)
+if [ -n "$parent" ]; then
+    git fetch -q github gh-pages
+    [ "$(git rev-parse "$parent^{tree}")" != "$tree" ] || exit 0
+fi
+commit=$(git commit-tree -S "$tree" ${parent:+-p "$parent"} -m "Publish $(git rev-parse --short HEAD)")
+git push -q github "$commit:refs/heads/gh-pages"

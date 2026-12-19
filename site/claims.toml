@@ -1,0 +1,84 @@
+# One entry per card. Paths are relative to the repository root.
+# clock: the model in the receipt whose optimum the card states.
+# error: the clock's worst held-out factor, as evidence states it.
+# launches: raw rounds; the card takes each variant's median cycles per call.
+# bar: set where a challenge is open; the throughput against ours an entry must exceed.
+
+[[claim]]
+slug = "raid5/graviton5"
+kernel = "RAID-5 page reconstruction"
+target = ["Graviton5", "c9g.medium", "Neoverse V3", "Armv9.2-A"]
+receipt = "evidence/aarch64/rendezvous.json"
+clock = "accelerando/aarch64/neoverse-v3/hot-v4"
+proof = "Accelerando/Results/Raid5/Rendezvous.lean"
+floor = "Accelerando/Results/Raid5/Least.lean"
+specification = "Accelerando/Specs/Raid5.lean"
+source = "kernels/raid5/aarch64/rebuild256.S"
+evidence = "evidence/aarch64/README.md"
+error = "1.1779"
+bar = 1.1
+launches = [
+  "evidence/aarch64/g5-reserve-a.tsv.gz",
+  "evidence/aarch64/g5-reserve-b.tsv.gz",
+  "evidence/aarch64/g5-trial-a.tsv.gz",
+  "evidence/aarch64/g5-trial-r.tsv.gz",
+]
+replay = [
+  "bin/accelerando certify raid5 --target neoverse-v3 --elf UNSTRIPPED_ELF --json",
+  "bin/accelerando bounds raid5 --target neoverse-v3",
+]
+contenders = [
+  { variant = "native3", name = "Clang", flags = "matched" },
+  { variant = "generic", name = "Clang", flags = "generic" },
+  { variant = "gcc_native", name = "GCC", flags = "matched" },
+  { variant = "unrolled_native", name = "GCC", flags = "matched, unrolled" },
+]
+
+[[claim]]
+slug = "raid5/graviton4"
+kernel = "RAID-5 page reconstruction"
+target = ["Graviton4", "c8g.medium", "Neoverse V2", "Armv9.0-A"]
+receipt = "evidence/aarch64/rendezvous.json"
+clock = "accelerando/aarch64/neoverse-v2/hot-v3"
+proof = "Accelerando/Results/Raid5/Rendezvous.lean"
+floor = "Accelerando/Results/Raid5/Least.lean"
+specification = "Accelerando/Specs/Raid5.lean"
+source = "kernels/raid5/aarch64/rebuild256.S"
+evidence = "evidence/aarch64/README.md"
+error = "1.1764"
+bar = 1.1
+launches = [
+  "evidence/aarch64/g4-reserve-a.tsv.gz",
+  "evidence/aarch64/g4-reserve-b.tsv.gz",
+  "evidence/aarch64/g4-trial-a.tsv.gz",
+  "evidence/aarch64/g4-trial-b.tsv.gz",
+]
+replay = [
+  "bin/accelerando certify raid5 --target neoverse-v2 --elf UNSTRIPPED_ELF --json",
+  "bin/accelerando bounds raid5 --target neoverse-v2",
+]
+contenders = [
+  { variant = "native2", name = "Clang", flags = "matched" },
+  { variant = "generic", name = "Clang", flags = "generic" },
+  { variant = "gcc_native", name = "GCC", flags = "matched" },
+  { variant = "unrolled_native", name = "GCC", flags = "matched, unrolled" },
+]
+
+[[claim]]
+slug = "raid5/zen2"
+kernel = "RAID-5 page reconstruction"
+target = ["Zen 2", "Ryzen 9 3900XT", "x86-64 AVX2"]
+receipt = "evidence/raid5.json"
+clock = "accelerando/x86_64/zen2/hot-v4"
+proof = "Accelerando/Results/Raid5/Zen2.lean"
+floor = "Accelerando/Results/Raid5/Bounds.lean"
+specification = "Accelerando/Specs/Raid5.lean"
+source = "kernels/raid5/rebuild.S"
+evidence = "evidence/README.md"
+error = "1.3055"
+launches = ["evidence/zen2.tsv"]
+replay = [
+  "bin/accelerando certify raid5 --elf UNSTRIPPED_ELF --json",
+  "bin/accelerando validate raid5 --table",
+]
+contenders = [{ variant = "indexed", name = "Indexed stores", flags = "" }]

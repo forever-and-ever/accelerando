@@ -1,0 +1,17 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: accelerando.eternalist.moe, served by GitHub Pages
+
+Parameters:
+  HostedZoneId:
+    Type: AWS::Route53::HostedZone::Id
+
+Resources:
+  Pages:
+    Type: AWS::Route53::RecordSet
+    Properties:
+      HostedZoneId: !Ref HostedZoneId
+      Name: accelerando.eternalist.moe.
+      Type: CNAME
+      TTL: 300
+      ResourceRecords:
+        - forever-and-ever.github.io.
