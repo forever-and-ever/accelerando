@@ -1,0 +1,97 @@
+{
+  "format": "accelerando/v1",
+  "result": "raid5",
+  "isa": "aarch64",
+  "extensions": [
+    "Advanced SIMD"
+  ],
+  "abi": "AAPCS64 (little-endian)",
+  "region": {
+    "start": "rebuild256",
+    "end": "rebuild256_end",
+    "bytes": 384,
+    "sha256": "004b2ae3d370bee8e12fc5173b51420cd2383c77c5c4c8b868a9921e6da7a6a9"
+  },
+  "specification": "Accelerando.Raid5.answer",
+  "contract_sha256": "560ef3626e0662a18990b4883de7c3c1a8d3c83ee9e5a1afb60d590bb76115ae",
+  "implementation": "Accelerando.Raid5.Arm.Wide.Realizes",
+  "competitors": "Accelerando.Raid5.Arm.Wide.Eligible",
+  "assumptions": [
+    "The projected decoder and execution rules match AArch64 for this slice.",
+    "Every correct replacement admits replay within its charged input reads.",
+    "On zero inputs with output initially 0xff, changed bytes are covered by charged writes."
+  ],
+  "instructions": 1521,
+  "reads": 1024,
+  "writes": 256,
+  "models": [
+    {
+      "id": "accelerando/aarch64/neoverse-v3/hot-v2",
+      "clock_sha256": "286711553f187293253e7e11cbe993176351f8c16f6a4cdb22b85c2ffa6aae3a",
+      "lower": 427,
+      "upper": 427,
+      "span": 172,
+      "theorem": "Accelerando.Raid5.Arm.Wide.optimalV3"
+    },
+    {
+      "id": "accelerando/aarch64/neoverse-v2/hot-v1",
+      "clock_sha256": "286711553f187293253e7e11cbe993176351f8c16f6a4cdb22b85c2ffa6aae3a",
+      "lower": 534,
+      "upper": 534,
+      "span": 172,
+      "theorem": "Accelerando.Raid5.Arm.Wide.optimalV2"
+    }
+  ],
+  "axioms": {
+    "Accelerando.Raid5.Arm.Wide.optimalV3": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.Raid5.Arm.Wide.optimalV2": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.Raid5.Arm.Wide.correct": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.Raid5.Arm.Wide.checked": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Accelerando.Raid5.Arm.Wide.hardRun": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.Raid5.traffic_iff": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.Shared.bound": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Accelerando.Recent.next": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Accelerando.overlap_le": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Accelerando.AArch64.lower_safe": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.Validation.incompatible": [
+      "propext"
+    ]
+  },
+  "toolchain": "leanprover/lean4:v4.33.1"
+}

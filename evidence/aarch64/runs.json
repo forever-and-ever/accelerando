@@ -1,0 +1,72 @@
+{
+  "g4-fit": {
+    "cohort": "e8ac4bde51084e436ca5594d1acd1ce944a9b03b652b53589a1f8d7f63e6a326",
+    "image": "al2023-ami-2023.12.20261218.1-kernel-6.18-arm64",
+    "instance_type": "c8g.medium",
+    "kernel": "6.18.65-135.195.amzn2023.aarch64",
+    "l1": "64K",
+    "midr": "0x410fd4f1",
+    "page_bytes": 4096,
+    "perf_event_paranoid": 2,
+    "samples_sha256": "b68a0e59435107e05a20d082a8f575f23af6704fe5f9de76ef4ad89f6f7b77df",
+    "started_utc": "2026-12-19T01:15:13.237086+00:00",
+    "vcpus": 1,
+    "worker_sha256": "5f5ca071e444d21c3a1484080d94001ecaa16c079483eb92d79facefd80a256f"
+  },
+  "g4-order": {
+    "cohort": "97efb01d97257d5acbd22f6d8e18aec476a15af34f4b5519f3676014c451d3ca",
+    "image": "al2023-ami-2023.12.20261218.1-kernel-6.18-arm64",
+    "instance_type": "c8g.medium",
+    "kernel": "6.18.65-135.195.amzn2023.aarch64",
+    "l1": "64K",
+    "midr": "0x410fd4f1",
+    "page_bytes": 4096,
+    "perf_event_paranoid": 2,
+    "samples_sha256": "7f19897be1f42af64d0abdf8afca01b5adaf14cb328d493298f435564f1fd498",
+    "started_utc": "2026-12-19T01:19:50.580271+00:00",
+    "vcpus": 1,
+    "worker_sha256": "8f90def985ab7c34e0376efda770069f1d37f633a76857815399256f54819e84"
+  },
+  "g5-fit": {
+    "cohort": "e8ac4bde51084e436ca5594d1acd1ce944a9b03b652b53589a1f8d7f63e6a326",
+    "image": "al2023-ami-2023.12.20261218.1-kernel-6.18-arm64",
+    "instance_type": "c9g.medium",
+    "kernel": "6.18.65-135.195.amzn2023.aarch64",
+    "l1": "64K",
+    "midr": "0x410fd841",
+    "page_bytes": 4096,
+    "perf_event_paranoid": 2,
+    "samples_sha256": "1284e292cb71492591d8246332385202e50cca39580386181f7493dc2ceb4e85",
+    "started_utc": "2026-12-19T01:13:29.873395+00:00",
+    "vcpus": 1,
+    "worker_sha256": "5f5ca071e444d21c3a1484080d94001ecaa16c079483eb92d79facefd80a256f"
+  },
+  "g5-order": {
+    "cohort": "97efb01d97257d5acbd22f6d8e18aec476a15af34f4b5519f3676014c451d3ca",
+    "image": "al2023-ami-2023.12.20261218.1-kernel-6.18-arm64",
+    "instance_type": "c9g.medium",
+    "kernel": "6.18.65-135.195.amzn2023.aarch64",
+    "l1": "64K",
+    "midr": "0x410fd841",
+    "page_bytes": 4096,
+    "perf_event_paranoid": 2,
+    "samples_sha256": "824c5f52bcf2b7bdb4eeb68999cb6f9f5b2fa272f82f27f6aeee25614e7c2681",
+    "started_utc": "2026-12-19T01:18:35.752847+00:00",
+    "vcpus": 1,
+    "worker_sha256": "8f90def985ab7c34e0376efda770069f1d37f633a76857815399256f54819e84"
+  },
+  "g5-v1": {
+    "cohort": "a2870df3a1a84a450160051365c7ce1af2d7f789ca6e2c1b80c84a6fb00d5264",
+    "image": "al2023-ami-2023.12.20261218.1-kernel-6.18-arm64",
+    "instance_type": "c9g.medium",
+    "kernel": "6.18.65-135.195.amzn2023.aarch64",
+    "l1": "64K",
+    "midr": "0x410fd841",
+    "page_bytes": 4096,
+    "perf_event_paranoid": 2,
+    "samples_sha256": "78c34852d27c0dee10e0afd6b69bb114017127f68252afb6613052b5ff6475a8",
+    "started_utc": "2026-12-19T01:08:40.483619+00:00",
+    "vcpus": 1,
+    "worker_sha256": "7c9457d604257e12da677155446f0566b37cfbdedcba547d6d7f69b1065a7e1f"
+  }
+}

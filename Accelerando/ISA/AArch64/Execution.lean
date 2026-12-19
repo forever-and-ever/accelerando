@@ -64,6 +64,15 @@ def safe (x : Memory) (s : State) : List Insn → Prop
 
 def run (x : Memory) (body : List Insn) (s : State) := body.foldl (advance x) s
 
+theorem run_append (x : Memory) (a b : List Insn) (s : State) :
+    run x (a ++ b) s = run x b (run x a s) := List.foldl_append
+
+theorem safe_append (x : Memory) (s : State) (a b : List Insn) :
+    safe x s (a ++ b) ↔ safe x s a ∧ safe x (run x a s) b := by
+  induction a generalizing s with
+  | nil => simp [safe, run]
+  | cons i is ih => simp [safe, ih, run, and_assoc]
+
 /-- Only Z from the final SUBS is live at the branch. -/
 def done (s : State) := s.left == 0
 

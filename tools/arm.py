@@ -43,36 +43,56 @@ def cohort() -> str:
     return sha256((RECORD / "baseline.tsv").read_bytes()).hexdigest()
 
 
-def assemble(tmp: Path, *, probe: bool) -> Path:
-    path = tmp / ("graviton" if probe else "rebuild-arm.o")
-    command: list[str | Path] = [
-        *BULK,
-        "clang",
-        "--target=aarch64-linux-gnu",
-        "-Werror",
-        "-Wall",
-        "-Wextra",
+PROBE_FLAGS = (
+    "--target=aarch64-linux-gnu",
+    "-Werror",
+    "-Wall",
+    "-Wextra",
+    "-O3",
+    "-nostdlib",
+    "-static",
+    "-fuse-ld=lld",
+    "-ffreestanding",
+    "-fno-builtin",
+    "-fno-stack-protector",
+    "-Wl,--build-id=none",
+)
+
+
+def suite_id(suite: str) -> str:
+    if not re.fullmatch("[a-z][a-z0-9]*", suite):
+        raise ValueError("invalid cohort name")
+    inputs = [
+        SOURCE,
+        KERNEL / "rebuild.h",
+        LAB / "probe.c",
+        LAB / "cases.h",
+        LAB / "controls.S",
+        LAB / f"{suite}.h",
+        LAB / f"{suite}.S",
     ]
+    if suite == "blind":
+        inputs.append(SOURCE.with_name("rebuild256.S"))
+    files = {
+        str(f.relative_to(ROOT)): sha256(f.read_bytes()).hexdigest() for f in inputs
+    }
+    contract = ["group-v1", *PROBE_FLAGS, "-DAUDIT", suite, files]
+    return sha256(json.dumps(contract, separators=(",", ":")).encode()).hexdigest()
+
+
+def assemble(tmp: Path, *, probe: bool, suite: str | None = None) -> Path:
+    path = tmp / (suite or ("graviton" if probe else "rebuild-arm.o"))
+    command: list[str | Path] = [*BULK, "clang"]
     if probe:
+        identity = suite_id(suite) if suite else cohort()
+        command.extend([*PROBE_FLAGS, f'-DCOHORT="{identity}"'])
+        if suite:
+            command.extend(["-DAUDIT", f'-DFLEET="{suite}.h"'])
         command.extend(
-            [
-                "-O3",
-                f'-DCOHORT="{cohort()}"',
-                "-nostdlib",
-                "-static",
-                "-fuse-ld=lld",
-                "-ffreestanding",
-                "-fno-builtin",
-                "-fno-stack-protector",
-                "-Wl,--build-id=none",
-                "-I",
-                KERNEL,
-                LAB / "probe.c",
-                LAB / "controls.S",
-            ]
+            ["-I", KERNEL, LAB / "probe.c", LAB / f"{suite or 'controls'}.S"]
         )
     else:
-        command.append("-c")
+        command.extend(["--target=aarch64-linux-gnu", "-c"])
     run([*command, SOURCE, "-o", path], check=True)
     return path
 

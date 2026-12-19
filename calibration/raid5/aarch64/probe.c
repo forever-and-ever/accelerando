@@ -4,8 +4,11 @@
 typedef unsigned char byte;
 typedef unsigned long u64;
 typedef __typeof__(rebuild) kernel;
+#ifndef FLEET
+#define FLEET "cases.h"
+#endif
 #define X(name) extern kernel name;
-#include "cases.h"
+#include FLEET
 #undef X
 
 static const struct {
@@ -13,7 +16,7 @@ static const struct {
   kernel *call;
 } cases[] = {
 #define X(name) {#name, name},
-#include "cases.h"
+#include FLEET
 #undef X
 };
 enum {
@@ -124,35 +127,50 @@ static u64 now(void) {
   return t.sec * 1000000000 + t.ns;
 }
 
-static long open_cycles(void) {
+static long open_event(unsigned event, long leader) {
   /* Linux perf_event_attr v0. Type/config zero select hardware CPU cycles. */
-  static const struct {
+  const struct {
     unsigned type, size;
     u64 config, period, sample, format, flags, wakeup, bp_addr;
   } attr = {
       .size = sizeof attr,
-      .format = 3, /* time enabled and running */
-      .flags =
-          (1 << 2) | (1 << 5) | (1 << 6), /* pinned, exclude kernel and HV */
+      .config = event,
+#ifdef AUDIT
+      .format = 11, /* group, time enabled and running */
+#else
+      .format = 3,
+#endif
+      .flags = ((leader < 0) << 2) | (1 << 5) | (1 << 6), /* pin group, exclude kernel and HV */
   };
   _Static_assert(sizeof attr == 64, "perf ABI");
-  return syscall5(sys_perf_event_open, (long)&attr, 0, -1, -1, 0);
+  return syscall5(sys_perf_event_open, (long)&attr, 0, -1, leader, 0);
 }
 
 struct counter {
+#ifdef AUDIT
+  u64 members, enabled, running, value, instructions;
+#else
   u64 value, enabled, running;
+#endif
 };
 
 static struct counter read_cycles(long fd) {
   struct counter c = {0};
   if (fd >= 0 && syscall5(sys_read, fd, (long)&c, sizeof c, 0, 0) != sizeof c)
     quit(7);
+#ifdef AUDIT
+  if (fd >= 0 && c.members != 2)
+    quit(10);
+#endif
   return c;
 }
 
 static void measure(void) {
   static struct {
     u64 ns, cycles, enabled, running;
+#ifdef AUDIT
+    u64 instructions;
+#endif
   } samples[rounds][count];
   const unsigned id = cpu();
   static u64 mask[128];
@@ -162,7 +180,11 @@ static void measure(void) {
   for (unsigned k = 0; k < sizeof mask / sizeof *mask; ++k)
     if (mask[k] != (k == id / 64 ? 1ul << (id % 64) : 0))
       quit(8);
-  const long fd = open_cycles();
+  const long fd = open_event(0, -1);
+#ifdef AUDIT
+  if (fd >= 0 && open_event(1, fd) < 0)
+    quit(11);
+#endif
   for (unsigned j = 0; j < rounds; ++j)
     for (unsigned slot = 0; slot < count; ++slot) {
       unsigned k = (slot + j) % count;
@@ -176,6 +198,9 @@ static void measure(void) {
       samples[j][k].cycles = b.value - a.value;
       samples[j][k].enabled = b.enabled - a.enabled;
       samples[j][k].running = b.running - a.running;
+#ifdef AUDIT
+      samples[j][k].instructions = b.instructions - a.instructions;
+#endif
       if (cpu() != id)
         quit(9);
     }
@@ -184,7 +209,11 @@ static void measure(void) {
   field(id, '\t');
   print("perf_errno\t");
   field(fd < 0 ? -fd : 0, '\n');
-  print("round\tvariant\tcalls\tns\tcycles\tenabled\trunning\n");
+  print("round\tvariant\tcalls\tns\tcycles\tenabled\trunning"
+#ifdef AUDIT
+        "\tinstructions"
+#endif
+        "\n");
   for (unsigned j = 0; j < rounds; ++j)
     for (unsigned k = 0; k < count; ++k) {
       field(j, '\t');
@@ -194,7 +223,12 @@ static void measure(void) {
       field(samples[j][k].ns, '\t');
       field(samples[j][k].cycles, '\t');
       field(samples[j][k].enabled, '\t');
+#ifdef AUDIT
+      field(samples[j][k].running, '\t');
+      field(samples[j][k].instructions, '\n');
+#else
       field(samples[j][k].running, '\n');
+#endif
     }
 }
 

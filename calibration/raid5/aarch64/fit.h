@@ -1,0 +1,13 @@
+#include "cases.h"
+X(pair256)
+X(pair512)
+X(pair1024)
+X(load2)
+X(store2)
+X(store4)
+X(store8)
+X(fan8)
+X(fan24)
+X(chain8)
+X(chain24)
+X(serialptr)

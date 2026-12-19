@@ -113,6 +113,8 @@ def raid5_receipt(
     counts: Counts,
     models: list[dict[str, object]],
     axioms: dict[str, list[str]],
+    *,
+    symbol: str = "rebuild",
 ) -> dict[str, object]:
     return {
         "format": "accelerando/v1",
@@ -121,8 +123,8 @@ def raid5_receipt(
         "extensions": [platform.extension],
         "abi": platform.abi,
         "region": {
-            "start": "rebuild",
-            "end": "rebuild_end",
+            "start": symbol,
+            "end": symbol + "_end",
             "bytes": len(region),
             "sha256": sha256(region).hexdigest(),
         },

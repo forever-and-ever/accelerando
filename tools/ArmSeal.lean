@@ -1,4 +1,5 @@
 import Accelerando
+import Accelerando.Models.AArch64
 
 open Accelerando AArch64 NeoverseV3 Raid5.Arm
 
@@ -19,7 +20,8 @@ def writeMinimum {cycles : Nat} (_ : ∀ tr, HardWrite tr → cycles ≤ HotV1.p
 def prices (regions : List (List Nat)) : IO Unit := do
   for bytes in regions do
     let some p := program bytes | throw (IO.userError "unrecognized AArch64 loop")
-    let ops := p.path.map service
+    let some checked := lower p.path | throw (IO.userError "unsafe AArch64 control")
+    let ops := checked.ops
     let model := HotV1.profile.forecast ops
     let fields := [ops.length, demand Op.reads ops, demand Op.writes ops, model.cycles, model.span]
     IO.println (String.intercalate " " (fields.map toString))

@@ -311,3 +311,105 @@ do not subtract overhead. The goal is a worst symmetric factor ≤ 1.2,
 separately on each launch. Report elapsed time separately. Without an
 unmultiplexed CPU cycles event the accuracy gate is unscored. Neither
 timer ticks nor nominal frequency substitute for counted cycles.
+
+## AArch64 transfer experiment
+
+Fix the same instruction and calling boundary on two independent targets:
+AWS Graviton5 (Neoverse V3, c9g.medium) and Graviton4 (Neoverse V2,
+c8g.medium). Each launch uses one guest vCPU on Nitro. The observation
+is user-mode CPU cycles, not exclusive ownership of a metal server.
+
+Keep the original eleven V3 predictions and first measurement intact.
+The expanded fit cohort varies loop size, read and write redundancy,
+integer and vector work and recurrence length. These are calibration
+data. A second calibration cohort varies store bursts and address order,
+pairing on one side only, pointer splitting and short carried chains.
+Reserve different schedules for validation: lane-width mixtures,
+reordered page segments and multi-chain dataflow. Freeze prices and
+linked function digests before collecting those measurements. Score
+all cases separately per launch using the same symmetric factor and
+1.2 threshold. Do not exclude outliers by timing.
+
+For controls, accept a decoded loop only when its expanded path has
+in-bounds accesses, the required alignments, disjoint input and output
+roles, legal destinations and valid counter and pointer updates. Reject
+other paths instead of silently pricing them without forwarding or splits.
+This check limits measurement tooling, not the competitors of a proof.
+
+Keep the same rounds, warmup and trip counts. For new cohorts, group
+user instructions with user cycles. Count the body plus the five pointer
+moves, indirect call, return, counter decrement and branch per call.
+A successful sample must have an unmultiplexed counter group; its
+retired-instruction count must agree with the decoded path plus those
+nine instructions to within one percent. Record the raw counts, time,
+MIDR, kernel and instance type. Identify each cohort by its sources,
+flags and ordered list of cases. Bind the executable separately to the
+actual linked functions; include the return in each function digest.
+
+## Shared service and worst-case traffic
+
+For a stream of events, let R and W count two kinds of work. A shared
+resource spends a credits on each first-kind unit and b on each
+second-kind unit and supplies s > 0 credits per cycle. Charge
+⌈(aR + bW)/s⌉, rounding **after** combining the work. A trace needing
+at least r and w units therefore costs at least ⌈(ar + bw)/s⌉.
+The individual lower bounds must apply to the *same* trace.
+
+For the two calibrated AArch64 models use a worst-case trace:
+A through D are zero and every old output byte is 255. Allow arbitrary
+computation. Require an accounting of the determining reads and a
+frame for the output (each byte outside the charged writes retains its
+entry value). Even at this input changing a single input byte changes
+the answer. Thus R ≥ 1024 and W ≥ 256 at 16 bytes per transfer. A
+competitor may use fewer writes on an easier input. Its worst case
+includes the hard one. The model need not predict a physical minimum.
+
+A reuse history records one key per write transfer, in operand order
+and increasing address order within an operand. A key is charged again
+for contention if it occurs among the last d insertions, including
+multiplicity, before its own insertion. Start with an empty history.
+Use the aligned sector address as the key. Every additional charge is
+nonnegative; the traffic lower bound is independent of the history.
+
+## aarch64/neoverse-v3/hot-v2 and aarch64/neoverse-v2/hot-v1
+
+Use the V3 v1 instruction facts, packet rule and latencies on both
+targets. The extra history sees output sector numbers; a D store to
+either half names the same 16-byte sector. Use d = 4. Let H count reuse
+hits, V vector arithmetic, T vector write transfers, J branches, and
+M the sum of max(1, reads + writes) over instructions.
+
+Set c = 5 on V3 and c = 4 on V2. The parameter scales the three
+sustained service rates together. It is not the number of physical ports.
+Compute P as the largest of these individually rounded-up pressures:
+
+    5(R+W)/(3c)      shared memory service
+    4M/(5c)          transfer-weighted dispatch
+    5(V+2T)/(4c)     vector execution and store data
+    J/3              branch service
+    3(W+H)/4         repeated-sector store pressure
+
+S is the packet-constrained span. D is the dependency depth with all
+instructions released at time zero and the same operation delays. Price:
+
+    max(P, S, groups, D, ceil(2(P+D)/3)).
+
+The last term allows at most 1½ units of combined progress per cycle on
+two timelines of lengths P and D, each individually limited to one. Use
+D rather than S so packet release is not also counted as dependent work.
+This overlap rule is an empirical hypothesis. The rates, overlap and
+reuse distance are fitted to the calibration cohorts, not documented
+limits of the physical cores. Apply the formula to all finite traces
+without consulting function identity, loop unroll, page size or answer.
+
+### First holdout
+
+In `blind.h`, `rebuild` and `rebuild256` are previously seen anchors,
+not new tests. Score the other fourteen independently per launch:
+backward offsets, a zipper tree, interleaved halves and columns, mixed
+D/Q widths, a cross-lane dependency, two and four recurrent chains,
+three- and five-sector write stripes, intermediate parity stores, and
+a shifted fetch phase. Also report the maximum including both anchors.
+All of these are legal page implementations. None relies on results
+of a prior call. Use two independent launches per target with the same
+binary; the gate must pass on each launch, not a pooled median.
