@@ -2,9 +2,10 @@
 
 ## AArch64
 
-[Build and run the Neoverse V3 probe](../../evidence/neoverse-v3/).
-The [worker](aarch64/probe.c) and [controls](aarch64/controls.S) use
-the same [case list](aarch64/cases.h) as the Lean price replay.
+[Build and run the Graviton cohorts](../../evidence/aarch64/).
+Each `aarch64/NAME.h` is the ordered roster for `NAME.S` and the
+[Linux worker](aarch64/probe.c). The [pilot](../../evidence/neoverse-v3/)
+uses `cases.h` and `controls.S`.
 
 ## x86-64
 

@@ -50,6 +50,13 @@ class Launch:
     samples: dict[str, Sample]
     unscored: str | None = None
 
+    def misses(self, predictions: dict[str, int]) -> set[str]:
+        return {
+            name
+            for name, n in predictions.items()
+            if self.unscored or not self.samples[name].fits(n)
+        }
+
     def score(
         self, predictions: dict[str, int], label: str, *, table: bool
     ) -> set[str]:
@@ -69,9 +76,7 @@ class Launch:
             print(f"{label}: unscored ({self.unscored})")
             return set(predictions)
         errors = {name: self.samples[name].factor(n) for name, n in predictions.items()}
-        misses = {
-            name for name, n in predictions.items() if not self.samples[name].fits(n)
-        }
+        misses = self.misses(predictions)
         worst = max(errors, key=errors.__getitem__)
         print(
             f"{label}: {len(misses)}/{len(predictions)} above 1.2×, "
@@ -104,6 +109,10 @@ def read(
         if len(row) != 7 + audited:
             raise ValueError(f"{path}: malformed row")
         trial, name, calls, ns, cycles, enabled, running, *extra = row
+        if not all(
+            n.isdecimal() for n in (trial, calls, ns, cycles, enabled, running, *extra)
+        ):
+            raise ValueError(f"{path}: invalid counter value")
         j = int(trial)
         batch = Batch(
             int(ns),

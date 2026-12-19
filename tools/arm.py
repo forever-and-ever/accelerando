@@ -20,7 +20,6 @@ from gate import (
     raid5_receipt,
 )
 from linked import Image
-from series import read
 
 TARGET = "accelerando/aarch64/neoverse-v3/hot-v1"
 SOURCE = KERNEL / "aarch64/rebuild.S"
@@ -208,7 +207,7 @@ def certify(tmp: Path, path: Path, *, probe: bool = False) -> Seal:
     return Seal(bytes(regions[0]), prices, write_floor, axioms)
 
 
-def replay(tmp: Path, *, output: Path | None = None) -> Seal:
+def replay(tmp: Path) -> Seal:
     path = assemble(tmp, probe=True)
     seal = certify(tmp, path, probe=True)
     if seal.receipt() != json.loads((RECORD / "raid5.json").read_text()):
@@ -218,21 +217,4 @@ def replay(tmp: Path, *, output: Path | None = None) -> Seal:
         != (RECORD / "baseline.tsv").read_text()
     ):
         raise ValueError("AArch64 controls differ from frozen bytes or predictions")
-    if output is not None:
-        with output.open("xb") as dest:
-            dest.write(path.read_bytes())
-        output.chmod(0o700)
-        print(f"{sha256(path.read_bytes()).hexdigest()}  {output}")
     return seal
-
-
-def evaluate(seal: Seal, path: Path, *, table: bool) -> bool:
-    launch = read(
-        path,
-        cohort(),
-        {name: p.instructions for name, p in seal.prices.items()},
-        audited=False,
-    )
-    return not launch.score(
-        {name: p.cycles for name, p in seal.prices.items()}, path.name, table=table
-    )

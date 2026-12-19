@@ -1,6 +1,10 @@
-# RAID-5 · Neoverse V3
+# RAID-5 · Neoverse V3 hot-v1
 
 [Theorem](../../Accelerando/Results/Raid5/NeoverseV3.lean) · [Receipt](../../evidence/neoverse-v3/raid5.json) · [Clock](../../Accelerando/Models/NeoverseV3/HotV1.lean) · [Measurement protocol](../../evidence/neoverse-v3/)
+
+The [Graviton5 measurements](../../evidence/neoverse-v3/graviton5.tsv)
+missed 1.2× on eight of eleven loops. For the calibrated targets see
+[Neoverse V2 and V3](neoverse.md).
 
 ## Why 342 cycles
 
@@ -45,8 +49,8 @@ not an update of old parity. Check the caller's layout and cache regime
 before inferring a speedup.
 
 ```sh
-bin/accelerando certify raid5 --target neoverse-v3 --json
-bin/accelerando certify raid5 --target neoverse-v3 --elf path/to/unstripped-binary
+bin/accelerando certify raid5 --target neoverse-v3 --model hot-v1 --json
+bin/accelerando certify raid5 --target neoverse-v3 --model hot-v1 --elf path/to/unstripped-binary
 ```
 
 Both check the exact bytes between `rebuild` and `rebuild_end` and the

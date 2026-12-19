@@ -67,7 +67,7 @@ only that observation can change the answer.
 
 Admit any trace for which **some** input has a determining list of at
 most wR byte observations, where R counts charged read transfers and
-w is their capacity in bytes (32 on Zen 2, 16 on Neoverse V3). This
+w is their capacity in bytes (32 on Zen 2, 16 on Neoverse). This
 relaxation grants arbitrary computation, extra state and even unrelated
 byte addresses within a transfer. It includes every terminating execution
 of a correct deterministic adaptive probe machine: each step finishes or
@@ -78,15 +78,74 @@ output. Short transfers may duplicate keys.
 Separately, if untouched output positions retain their initial values,
 every changed position must lie in a charged write. This gives a worst-case
 write floor: on zero input with the output initially all ones, all 4,096
-positions must change. It does not give a per-input store floor. Only the
-read floor is needed for optimality.
+positions must change. This is not a per-input store floor. Zen 2 and
+V3 hot-v1 need only the read floor. The calibrated Neoverse clocks
+require both obligations on the same hard execution.
 
 For ordinary x86-64 and AArch64 execution the required refinement is that agreement on
 the input bytes read reproduces the result, and those bytes fit in the
-charged transfers. Equal state and read values give equal subsequent
+charged transfers. Where a write floor is used, charged writes must
+also cover the changed bytes on the hard input. Equal state and read values give equal subsequent
 addresses and state; reads of earlier writes reveal no fresh input. This
 argument and the correspondence of the witness slice to hardware are
 external assumptions, not a verified full-ISA semantics.
+
+### Least traffic
+
+For the AArch64 256-byte unroll, count explicit accesses in the region.
+Log each read sector as its input page number (1–4) and zero-based
+16-byte offset in sectors. Log each output sector by offset. Count both
+halves of a Q pair separately. The witness has only full paired accesses.
+On every legal entry it reads each input sector exactly once and writes
+each output sector exactly once; it does not read the old output.
+
+Use the same worst-case competitor relaxation as the calibrated
+Neoverse clocks. The witness attains the componentwise least pair
+(R,W) = (1024,256). Thus it is optimal for **every** function of these
+counts nondecreasing in both arguments, even with ties or nonlinear
+interactions. A richer cost inherits the bound when it dominates that
+function on every eligible trace. That bound certifies optimality
+when the witness also attains it. Traffic here excludes speculative and
+cache-line traffic, code fetch, call machinery and microarchitectural
+work not in the architectural operands.
+
+### Per-call traffic
+
+Allow the program to observe the old output as well as inputs.
+Append the old output at byte keys 16384 through 20479. A deterministic
+adaptive reader returns a patch: keep the original byte or assign a value.
+Given the same answers it returns the same patch. Charge all input and
+old-output observations to R; charge at least the assigned positions
+to W. These are architectural data transfers of at most w bytes each.
+The patch need not be materialized. A concrete machine can supply the
+last assigned value at each position it wrote.
+
+Every input byte is observed, by sensitivity. For each output byte, vary
+only its old value. A reader skipping that observation returns the same
+patch on both runs. Keeping that byte would give two different outputs
+where the specification requires one. Thus each output byte must be
+observed or assigned. On **each** call,
+
+    w R ≥ 16384,   w (R + W) ≥ 20480,   w W ≥ number of changed bytes.
+
+At w = 16 the witness minimizes R and R + W simultaneously. This covers
+every monotone tariff on those two counts, including nonnegative linear
+prices with reads at least as expensive as writes. It does not give the
+worst-case store count on an already-correct destination. For d changed
+bytes the final shared row alone gives a per-call floor of
+
+    ceil((3 × 1280 + 2 × ceil(d/16)) / (2c)).
+
+With no changed bytes this is 384 cycles on V3 or 480 on V2. With all
+bytes changed it is 436 or 544. These are statements about the model.
+
+To test sharpness, allow adaptive rounds of independent transfers.
+Within a round charge its trace, and give the reader the ordered answers
+to its probes. Between rounds computation is free. One strategy reads all
+five pages, stops if the fifth is correct and otherwise writes the entire
+answer. Check its correctness on arbitrary inputs and the price of its
+read-only path. This strategy uses the observation relaxation, not the
+instruction decoder. It is not an AArch64 implementation.
 
 ## x86-64 events
 
@@ -492,16 +551,17 @@ rows for explaining misses in `reserve.h`.
 ## aarch64/neoverse-v3/hot-v4 and aarch64/neoverse-v2/hot-v3
 
 Use the locality clocks with a different vector issue row. A single
-scale for both 64- and 128-bit forms overcharges D-width work. A
-recurrent chain ending in just one lane of a paired store costs more
-than the same chain off the store path. Test two hypotheses:
+scale for both 64- and 128-bit forms overcharges D-width work. In the
+width and recurrence diagnostics the same chain was slower on one
+lane of a paired store than off the store path. Test two hypotheses:
 
 * Count a D-width vector operation as four issue credits rather than
   five. Let F count the 8-byte forms among N (loads, stores and EOR).
 * At a multi-source store, read the last-ready time of each data
   register on the packet timeline, with entry values ready at zero.
   Floor each time at the store's release. If the latest exceeds the
-  earliest by more than two load latencies (12 cycles), charge one extra store execution delay (2).
+  earliest by more than two load latencies (12 cycles), charge one
+  extra store execution delay (2).
   Let B sum these delays. Use pre-store times; do not add B to depth.
 
     issue: ceil((5N − F)/(4c) + A/12) + B

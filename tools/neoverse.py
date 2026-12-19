@@ -1,5 +1,6 @@
 """Replay the shared A64 trace against both calibrated cores."""
 
+import json
 import re
 from dataclasses import dataclass
 from enum import IntEnum
@@ -49,6 +50,20 @@ class Revision(IntEnum):
 
 
 LATEST = Revision.RENDEZVOUS
+INTERVENTIONS = (
+    "shared",
+    "dispatch",
+    "vector",
+    "branch",
+    "issue",
+    "skew",
+    "width",
+    "address",
+    "reuse",
+    "overlap",
+    "span",
+    "groups",
+)
 
 THEOREMS = (
     "Raid5.Arm.Wide.optimalV3",
@@ -75,6 +90,18 @@ THEOREMS = (
     "Neoverse.Locality.original",
     "Neoverse.Locality.covers",
     "Shared.optimal",
+    "LeastWork.optimal",
+    "LeastWork.bound",
+    "AArch64.accessLog_eq",
+    "Raid5.Arm.Wide.fullPairs",
+    "Raid5.Arm.Wide.exactAccesses",
+    "Raid5.Arm.Wide.allTariffs",
+    "Raid5.perCall",
+    "Raid5.Arm.Wide.leastEvery",
+    "Raid5.Arm.Wide.everyFloor",
+    "Raid5.Readback.correct",
+    "Raid5.Readback.skip",
+    "Raid5.Readback.warmPrice",
 )
 
 
@@ -123,6 +150,16 @@ class Price(Counts):
     debt: int
     final_v3: int
     final_v2: int
+    ablated: tuple[tuple[int, ...], tuple[int, ...]]
+
+    @classmethod
+    def parse(cls, line: str) -> Price:
+        fields, v3, v2 = [tuple(map(int, col.split())) for col in line.split("|")]
+        if len(v3) != 1 + len(INTERVENTIONS) or len(v2) != len(v3):
+            raise ValueError("missing intervention columns")
+        if fields[-2:] != (v3[0], v2[0]):
+            raise ValueError("recomposed and certified prices differ")
+        return cls(*fields, ablated=(v3[1:], v2[1:]))
 
     def cycles(self, index: int, revision: Revision) -> int:
         return (
@@ -198,6 +235,13 @@ class Certificate:
             "Every correct replacement admits replay within its charged input reads.",
             "On zero inputs with output initially 0xff, changed bytes are covered by charged writes.",
         ]
+        if revision == LATEST:
+            result["traffic"] = {
+                "width_bytes": 16,
+                "every_call": "Accelerando.Raid5.Arm.Wide.leastEvery",
+                "worst_case": "Accelerando.Raid5.Arm.Wide.allTariffs",
+                "address_log": "Accelerando.Raid5.Arm.Wide.exactAccesses",
+            }
         result["selection"] = (
             "Measured tie-break among equal-price schedules; not unique."
         )
@@ -216,7 +260,7 @@ class Certificate:
 
 
 def certify(
-    tmp: Path, path: Path | None = None, *, probes: bool = False
+    tmp: Path, path: Path | None = None, *, suites: tuple[str, ...] = ()
 ) -> Certificate:
     if path is None:
         path = tmp / "wide.o"
@@ -229,15 +273,16 @@ def certify(
     if image.offset(WITNESS, WITNESS + "_end") != len(region):
         raise ValueError("rebuild256_end must immediately precede ret")
     regions = {WITNESS: region}
-    if probes:
-        for suite in SUITES:
-            probe = Image.read(arm.assemble(tmp, probe=True, suite=suite), machine=183)
-            for name in names(suite):
-                raw = body(probe, name)
-                if regions.setdefault(name, raw) != raw:
-                    raise ValueError(f"{name}: linked controls differ between suites")
-        if regions["pair256"] != region:
-            raise ValueError("calibrated pair256 differs from the published witness")
+    for suite in suites:
+        probe = Image.read(arm.assemble(tmp, probe=True, suite=suite), machine=183)
+        for name in names(suite):
+            raw = body(probe, name)
+            if regions.setdefault(name, raw) != raw:
+                raise ValueError(f"{name}: linked controls differ between suites")
+            if name == WITNESS and probe.offset(name, name + "_end") != len(raw):
+                raise ValueError("misplaced witness boundary in probe")
+    if "fit" in suites and regions["pair256"] != region:
+        raise ValueError("calibrated pair256 differs from the published witness")
     linked = tmp / "NeoverseLinked.lean"
     linked.write_text(
         (ROOT / "tools/NeoverseSeal.lean").read_text()
@@ -250,7 +295,7 @@ def certify(
     numbers = iter(map(int, lines[n].split()))
     endpoints = tuple(zip(numbers, numbers, strict=True))
     prices = {
-        key: Price(*map(int, line.split()))
+        key: Price.parse(line)
         for key, line in zip(regions, lines[n + 1 :], strict=True)
     }
     p = prices[WITNESS]
@@ -304,3 +349,18 @@ def forecast(tmp: Path, cert: Certificate, suite: str, revision: Revision) -> st
         ]
         lines.append("\t".join(map(str, fields)))
     return "\n".join(lines) + "\n"
+
+
+def replay(tmp: Path, suites: tuple[str, ...] = SUITES) -> Certificate:
+    cert = certify(tmp, suites=suites)
+    for revision in Revision:
+        if cert.receipt(revision) != json.loads(revision.receipt.read_text()):
+            raise ValueError(f"{revision.receipt}: certificate mismatch")
+        for suite in suites:
+            if suite in revision.suites:
+                frozen = prediction_file(suite, revision)
+                if forecast(tmp, cert, suite, revision) != frozen.read_text():
+                    raise ValueError(
+                        f"{frozen}: linked bytes, clock or forecast changed"
+                    )
+    return cert

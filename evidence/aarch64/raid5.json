@@ -13,7 +13,7 @@
     "sha256": "004b2ae3d370bee8e12fc5173b51420cd2383c77c5c4c8b868a9921e6da7a6a9"
   },
   "specification": "Accelerando.Raid5.answer",
-  "contract_sha256": "e4d49a62cf7d394a4e5f175aadcd6b6ce7814adaa1d49d711f4bef306a4cba00",
+  "contract_sha256": "31665fe172896785728a32caabc9e9fc7425280f645fb082ae24dc7b55aa357e",
   "implementation": "Accelerando.Raid5.Arm.Wide.Realizes",
   "competitors": "Accelerando.Raid5.Arm.Wide.Eligible",
   "assumptions": [
@@ -122,6 +122,54 @@
     "Accelerando.Shared.optimal": [
       "propext",
       "Quot.sound"
+    ],
+    "Accelerando.LeastWork.optimal": [
+      "propext"
+    ],
+    "Accelerando.LeastWork.bound": [],
+    "Accelerando.AArch64.accessLog_eq": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.Raid5.Arm.Wide.fullPairs": [
+      "propext"
+    ],
+    "Accelerando.Raid5.Arm.Wide.exactAccesses": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.Raid5.Arm.Wide.allTariffs": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.Raid5.perCall": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.Raid5.Arm.Wide.leastEvery": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.Raid5.Arm.Wide.everyFloor": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Accelerando.Raid5.Readback.correct": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.Raid5.Readback.skip": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Accelerando.Raid5.Readback.warmPrice": [
+      "propext"
     ]
   },
   "toolchain": "leanprover/lean4:v4.33.1",

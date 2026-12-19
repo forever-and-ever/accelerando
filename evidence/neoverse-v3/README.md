@@ -2,7 +2,9 @@
 
 [Receipt](raid5.json) · [Frozen predictions](baseline.tsv) · [Protocol](../../semantics.md#neoverse-v3-validation)
 
-No Graviton5 measurements are recorded. The 1.2× target is untested.
+**8 of 11 misses** on [Graviton5](graviton5.tsv). `single64` had the
+largest error, 1.4757×. `rebuild` took 461.34 cycles against 342 predicted.
+See the [calibrated models](../aarch64/) for the follow-up experiments.
 
 The [worker](../../calibration/raid5/aarch64/probe.c) is a static Linux
 AArch64 ELF. The CLI cross-links it with Clang and LLD, checks the
@@ -10,9 +12,12 @@ witness against Lean, then decodes all eleven functions with the same
 Lean decoder. The hashes in `baseline.tsv` cover the complete functions,
 including `ret`. Each run identifies the cohort by the SHA-256 of
 `baseline.tsv`. The receipt and model prices exclude `ret`.
+The pilot executable was built at `19f5db7`. Its whole-ELF digest is
+in [runs.json](../aarch64/runs.json) under `g5-v1`. Replay checks the
+kernel and control bytes independently of the surrounding caller.
 
 ```sh
-bin/accelerando probe raid5 --target neoverse-v3 ./worker
+bin/accelerando probe raid5 --target neoverse-v3 --cohort v1 ./worker
 qemu-aarch64 ./worker        # optional functional check, no timing
 ```
 
@@ -26,7 +31,7 @@ the ELF to the guest, verify the printed SHA-256 there, then run:
 Retrieve the TSV and terminate the guest. Back in the checkout:
 
 ```sh
-bin/accelerando validate raid5 --target neoverse-v3 --samples run.tsv --table
+bin/accelerando validate raid5 --target neoverse-v3 --model hot-v1 --samples run.tsv --table
 ```
 
 ## Protocol

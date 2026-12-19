@@ -125,6 +125,34 @@
     "vcpus": 1,
     "worker_sha256": "5a58cc82105d584d439dbccd1bfa07264c46f75581b60b3c1c80f9c688f8e91a"
   },
+  "g4-trial-a": {
+    "cohort": "20edbec4a5ff6fefc55ddb29fb65d085ec606ef43f087a502284bdd298871a79",
+    "image": "al2023-ami-2023.12.20261218.1-kernel-6.18-arm64",
+    "instance_type": "c8g.medium",
+    "kernel": "6.18.65-135.195.amzn2023.aarch64",
+    "l1": "64K",
+    "midr": "0x410fd4f1",
+    "page_bytes": 4096,
+    "perf_event_paranoid": 2,
+    "samples_sha256": "1c695aaa287bf1c4b8a1e5ee7792f38c362e9283038f4dffd45513f51ba3ec75",
+    "started_utc": "2026-12-19T02:38:01.128313+00:00",
+    "vcpus": 1,
+    "worker_sha256": "fd7e0ea1e5fb6c6a12fa6f0422c9bbe36958499b2e89066ebc922ef9981bdfe7"
+  },
+  "g4-trial-b": {
+    "cohort": "20edbec4a5ff6fefc55ddb29fb65d085ec606ef43f087a502284bdd298871a79",
+    "image": "al2023-ami-2023.12.20261218.1-kernel-6.18-arm64",
+    "instance_type": "c8g.medium",
+    "kernel": "6.18.65-135.195.amzn2023.aarch64",
+    "l1": "64K",
+    "midr": "0x410fd4f1",
+    "page_bytes": 4096,
+    "perf_event_paranoid": 2,
+    "samples_sha256": "dc3e040c83471b618e24172594c03155bd3d3dd2eab5d366ee1d07025024d11c",
+    "started_utc": "2026-12-19T02:43:28.435245+00:00",
+    "vcpus": 1,
+    "worker_sha256": "fd7e0ea1e5fb6c6a12fa6f0422c9bbe36958499b2e89066ebc922ef9981bdfe7"
+  },
   "g5-address": {
     "cohort": "6711a14aa7e40da71549db5d4ba5821c5341d908c95c9ccbe100bf500e7fd7d2",
     "image": "al2023-ami-2023.12.20261218.1-kernel-6.18-arm64",
@@ -250,6 +278,34 @@
     "started_utc": "2026-12-19T02:08:01.964852+00:00",
     "vcpus": 1,
     "worker_sha256": "5a58cc82105d584d439dbccd1bfa07264c46f75581b60b3c1c80f9c688f8e91a"
+  },
+  "g5-trial-a": {
+    "cohort": "20edbec4a5ff6fefc55ddb29fb65d085ec606ef43f087a502284bdd298871a79",
+    "image": "al2023-ami-2023.12.20261218.1-kernel-6.18-arm64",
+    "instance_type": "c9g.medium",
+    "kernel": "6.18.65-135.195.amzn2023.aarch64",
+    "l1": "64K",
+    "midr": "0x410fd841",
+    "page_bytes": 4096,
+    "perf_event_paranoid": 2,
+    "samples_sha256": "2b1b1b5c5b1e2fc113193c2108e84188cdf8eb4744b8b5ee2c59a88b6a3e53f1",
+    "started_utc": "2026-12-19T02:36:47.112560+00:00",
+    "vcpus": 1,
+    "worker_sha256": "fd7e0ea1e5fb6c6a12fa6f0422c9bbe36958499b2e89066ebc922ef9981bdfe7"
+  },
+  "g5-trial-r": {
+    "cohort": "20edbec4a5ff6fefc55ddb29fb65d085ec606ef43f087a502284bdd298871a79",
+    "image": "al2023-ami-2023.12.20261218.1-kernel-6.18-arm64",
+    "instance_type": "c9g.medium",
+    "kernel": "6.18.65-135.195.amzn2023.aarch64",
+    "l1": "64K",
+    "midr": "0x410fd841",
+    "page_bytes": 4096,
+    "perf_event_paranoid": 2,
+    "samples_sha256": "238a5b926a4db1e5c6ede951e070e006763cb5661187c8d1c123901cca9ffdae",
+    "started_utc": "2026-12-19T02:42:13.794732+00:00",
+    "vcpus": 1,
+    "worker_sha256": "fd7e0ea1e5fb6c6a12fa6f0422c9bbe36958499b2e89066ebc922ef9981bdfe7"
   },
   "g5-v1": {
     "cohort": "a2870df3a1a84a450160051365c7ce1af2d7f789ca6e2c1b80c84a6fb00d5264",

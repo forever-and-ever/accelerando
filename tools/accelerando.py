@@ -9,6 +9,8 @@ from subprocess import CalledProcessError
 from tempfile import TemporaryDirectory
 
 import arm
+import graviton
+import neoverse as nv
 import validate
 from distinguish import diagnose
 from gate import EVIDENCE, ROOT, TARGET, Seal, assemble, build, certify, lean
@@ -35,18 +37,20 @@ def arguments() -> argparse.Namespace:
     ):
         cmd = commands.add_parser(name, help=description)
         cmd.add_argument("result", choices=["raid5"])
+        if name in {"bounds", "certify", "validate", "distinguish"}:
+            cmd.add_argument("--target", choices=["zen2", *nv.CORES], default="zen2")
         if name in {"bounds", "certify", "validate"}:
-            cmd.add_argument(
-                "--target", choices=["zen2", "neoverse-v3"], default="zen2"
-            )
+            cmd.add_argument("--model", type=Model, choices=list(Model))
         if name == "probe":
-            cmd.add_argument("--target", choices=["neoverse-v3"], required=True)
+            cmd.add_argument("--target", choices=nv.CORES, required=True)
+            cmd.add_argument(
+                "--cohort", choices=[graviton.PILOT, *nv.SUITES], default="trial"
+            )
             cmd.add_argument("output", type=Path, metavar="NEW_ELF")
         elif name == "certify":
             cmd.add_argument("--elf", type=Path, help="unstripped object or executable")
             cmd.add_argument("--json", action="store_true")
         elif name == "validate":
-            cmd.add_argument("--model", type=Model, choices=list(Model))
             cmd.add_argument("--samples", type=Path)
             cmd.add_argument("--table", action="store_true")
         elif name == "calibrate":
@@ -59,12 +63,17 @@ def arguments() -> argparse.Namespace:
         elif name == "measure":
             cmd.add_argument("measure", type=Path, metavar="NEW.tsv")
     args = parser.parse_args()
-    if args.command == "validate":
-        if args.target == "neoverse-v3":
-            if args.model not in (None, Model.V1):
-                parser.error("neoverse-v3 supports hot-v1 only")
-        else:
-            args.model = args.model or Model.V4
+    if getattr(args, "target", None) in nv.CORES:
+        if (
+            args.command == "probe"
+            and args.target == "neoverse-v2"
+            and args.cohort == graviton.PILOT
+        ):
+            parser.error("the v1 pilot ran on neoverse-v3")
+    elif args.command == "validate":
+        args.model = args.model or Model.V4
+    elif args.command in {"bounds", "certify"} and args.model:
+        parser.error("Zen 2 replays all revisions together; omit --model")
     return args
 
 
@@ -79,24 +88,45 @@ def report(seal: Seal) -> None:
 
 
 def neoverse(tmp: Path, args: argparse.Namespace) -> bool:
+    core = nv.CORES.index(args.target)
     if args.command == "probe":
-        arm.replay(tmp, output=args.output)
+        graviton.probe(tmp, args.cohort, args.output)
         return True
+    if args.command == "distinguish":
+        pilot = arm.replay(tmp)
+        cert = nv.replay(tmp)
+        launches = graviton.archive(pilot, cert)
+        graviton.collision(tmp, launches)
+        print(graviton.ablations(cert, launches), end="")
+        return True
+    selected = args.model
+    samples = getattr(args, "samples", None)
+    sample = (samples, graviton.identify(samples, core)) if samples else None
+    if not selected and sample and sample[1] == graviton.PILOT:
+        selected = Model.V1
+    revisions: dict[str, nv.Revision | None] = {
+        rev.version(core): rev for rev in nv.Revision
+    }
+    if core == 0:
+        revisions["hot-v1"] = None
+    if selected and selected not in revisions:
+        raise ValueError(f"{args.target} has no {selected} model")
+    revision = revisions[selected] if selected else nv.LATEST
     if args.command == "validate":
-        seal = arm.replay(tmp)
-        if args.samples is None:
-            raise ValueError("supply --samples FILE from a Graviton5 worker")
-        return arm.evaluate(seal, args.samples, table=args.table)
-    path = (
-        args.elf.absolute()
-        if getattr(args, "elf", None)
-        else arm.assemble(tmp, probe=False)
-    )
-    seal = arm.certify(tmp, path)
-    if getattr(args, "json", False):
-        print(json.dumps(seal.receipt(), indent=2))
+        return graviton.validate(tmp, core, revision, sample, table=args.table)
+    path = args.elf.absolute() if getattr(args, "elf", None) else None
+    if revision is None:
+        pilot = arm.certify(tmp, path or arm.assemble(tmp, probe=False))
+        if getattr(args, "json", False):
+            print(json.dumps(pilot.receipt(), indent=2))
+        else:
+            pilot.report()
     else:
-        seal.report()
+        cert = nv.certify(tmp, path)
+        if getattr(args, "json", False):
+            print(json.dumps(cert.receipt(revision), indent=2))
+        else:
+            cert.report(core, revision)
     return True
 
 
@@ -107,10 +137,15 @@ def main(tmp: Path) -> bool:
             f"raid5  {TARGET}/hot-v1, hot-v2, hot-v3, hot-v4  kernels/raid5/rebuild.S"
         )
         print(f"raid5  {arm.TARGET}  kernels/raid5/aarch64/rebuild.S")
+        for core, target in enumerate(nv.CORES):
+            clocks = ", ".join(r.version(core) for r in nv.Revision)
+            print(
+                f"raid5  accelerando/aarch64/{target}/{clocks}  kernels/raid5/aarch64/rebuild256.S"
+            )
         return True
     targets = ("Historical",) if args.command == "check" else ()
     build(*targets)
-    if getattr(args, "target", None) == "neoverse-v3":
+    if getattr(args, "target", None) in nv.CORES:
         return neoverse(tmp, args)
     if args.command in {"bounds", "certify"}:
         path = args.elf.absolute() if getattr(args, "elf", None) else assemble(tmp)
@@ -142,7 +177,7 @@ def main(tmp: Path) -> bool:
     if proof.receipt() != json.loads((EVIDENCE / "raid5.json").read_text()):
         raise ValueError("receipt does not match evidence/raid5.json")
     if args.command == "check":
-        arm.replay(tmp).report()
+        graviton.check(tmp)
         lean(ROOT / "tools/Historical.lean")
         diagnose(tmp, image, cases)
         lean(ROOT / "impact/AsciiBound.lean")
@@ -155,7 +190,9 @@ def main(tmp: Path) -> bool:
     if args.measure:
         validate.measure(exe, args.measure)
         return not validate.evaluate(cases, Model.V4, new=args.measure)
-    print("Proof and evidence replay passed. Zen 2 hot-v4 missed the 1.2× target.")
+    print(
+        "Proof and evidence replay passed. Accuracy is scored separately by validate."
+    )
     return True
 
 

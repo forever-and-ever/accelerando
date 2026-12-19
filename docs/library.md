@@ -60,7 +60,25 @@ the predecessor and exit exactly on zero. The loop theorem supplies
 termination and the exact trip count. [`Raid5.certifyReads`](../Accelerando/Results/Raid5/Bounds.lean)
 then takes the realized trace, its read count, the target capacity law
 and equality of price and floor. Only the transfer width and rate change
-in the lower-bound calculation: 32 × 2 on Zen 2, 16 × 3 on Neoverse V3.
+in the lower-bound calculation: 32 × 2 on Zen 2, 16 × 3 on Neoverse V3 hot-v1.
+
+## Prove a joint floor
+
+Independent worst cases cannot be added. Find **one execution** on
+which both demands are mandatory. [`Wide.hardTraffic`](../Accelerando/Results/Raid5/Neoverse.lean)
+does this on a zero stripe with a nonzero destination. [`Patch`](../Accelerando/Bounds/Patch.lean)
+handles an adversary who can read the destination and leave some bytes
+alone. In this case the [per-call bound](../Accelerando/Results/Raid5/Contact.lean)
+is on reads and **total** traffic.
+
+[`LeastWork`](../Accelerando/Bounds/LeastWork.lean) certifies simultaneous
+minima and lifts them through any monotone price. [`Shared.bound`](../Accelerando/Models/Shared.lean)
+prices two demands on a common resource, rounding only once.
+[`Shared.optimal`](../Accelerando/Bounds/Attainment.lean) takes a trace
+projection, a lower bound on each demand, a service-row inequality
+and a witness hitting it. This is enough even if the rest of the clock
+changes and neither revision dominates the other. See the
+[Neoverse certificate](../Accelerando/Results/Raid5/Rendezvous.lean).
 
 ## Construct a target
 
@@ -78,6 +96,9 @@ A value and the instruction that produced it need not become ready together.
 | `Gate.ordered` | Predicate, extra history entries and positive depth for in-order release |
 | `Gate.pooled` | Predicate and positive capacity for out-of-order reuse |
 | `Timing` | Address-to-load, forwarding, execution and result lag |
+| [`Recent`](../Accelerando/Models/Recent.lean) | History depth and key; [`conflicts`](../Accelerando/Models/Contention.lean) accepts a relation instead of equality |
+| [`Profile.blend`](../Accelerando/Models/Contention.lean) | Independent and joint limits on service and dependency progress |
+| [`Profile.observe`](../Accelerando/Models/Rendezvous.lean) | Charges on schedule transitions, without changing any completion time |
 | `ExitPolicy` | Trip horizon, optional predictable exits and penalty |
 
 Place each gate at release or execution start. Initialize the window or
@@ -130,4 +151,7 @@ for lost information, not a prescription to memorize class maxima.
 
 The CLI groups traces and computes medians outside Lean. It asks the
 kernel to check the exact incompatible-interval arithmetic for the
-resulting pairs. Only fresh observations can test generalization.
+resulting pairs. The Neoverse replay also verifies equality of the
+address-blind operation sequences in Lean. Run `bin/accelerando distinguish
+raid5 --target neoverse-v3` for both chips and the
+[no-refit interventions](../evidence/aarch64/ablation.tsv).
