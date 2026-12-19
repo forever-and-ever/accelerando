@@ -5,13 +5,15 @@
 """Render accelerando.eternalist.moe into a directory: site/build OUT [CLAIMS].
 
 Every figure on a card is derived. The optimum, theorem and witness come from
-the receipt, the statement from its Lean source and the cycles from the raw
-launch files. CLAIMS, by default site/claims.toml, names those sources and the
-contenders to show.
+the receipt, the statement from its Lean source, the prototype from its C
+header and the cycles from the raw launch files. CLAIMS, by default
+site/claims.toml, names those sources, states each challenge's contract and
+lists the contenders to show.
 """
 
 import gzip
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -33,6 +35,7 @@ REVISION = subprocess.run(
 GATE = 1.2  # A clock passes when every held-out prediction is within this factor.
 AXIS = (0.75, 1.25)  # Throughput against the witness: the span of every field.
 TICKS = (0.8, 0.9, 1.0, 1.1, 1.2)
+SECTIONS = ("Theory", "Challenges")
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,7 +58,6 @@ class Witness:
     symbol: str
     size: int
     sha256: str
-    abi: str
     source: str
     listing: tuple[str, ...]
     assumptions: tuple[str, ...]
@@ -63,8 +65,9 @@ class Witness:
 
 @dataclass(frozen=True, slots=True)
 class Claim:
+    """What is proved and measured for one challenge on one target."""
+
     slug: str
-    kernel: str
     target: tuple[str, ...]
     clock: str
     optimum: int
@@ -77,7 +80,21 @@ class Claim:
     witness: Witness
     links: tuple[tuple[str, str], ...]
     replay: tuple[str, ...]
-    bar: float | None  # Throughput a challenger must exceed where a challenge is open.
+    bar: float | None  # Throughput an entry must exceed; None where no bet stands.
+
+
+@dataclass(frozen=True, slots=True)
+class Challenge:
+    """One kernel: its contract, and a claim for each target."""
+
+    slug: str
+    kernel: str
+    gist: str
+    prototype: tuple[str, ...]  # The C declaration, as its header breaks it.
+    contract: tuple[tuple[str, str], ...]
+    abi: tuple[tuple[str, str], ...]
+    links: tuple[tuple[str, str], ...]
+    claims: tuple[Claim, ...]
 
 
 def blob(path: str) -> str:
@@ -98,7 +115,7 @@ def medians(path: Path) -> dict[str, float]:
     return {name: median(samples) for name, samples in rounds.items()}
 
 
-def load(entry: dict[str, Any]) -> Claim:
+def claim(entry: dict[str, Any]) -> Claim:
     receipt = json.loads((ROOT / entry["receipt"]).read_text())
     model = next(model for model in receipt["models"] if model["id"] == entry["clock"])
     if model["lower"] != model["upper"]:
@@ -119,7 +136,6 @@ def load(entry: dict[str, Any]) -> Claim:
     launches = [medians(ROOT / path) for path in entry["launches"]]
     return Claim(
         slug=entry["slug"],
-        kernel=entry["kernel"],
         target=tuple(entry["target"]),
         clock=entry["clock"],
         optimum=model["lower"],
@@ -147,19 +163,40 @@ def load(entry: dict[str, Any]) -> Claim:
             symbol=region["start"],
             size=region["bytes"],
             sha256=region["sha256"],
-            abi=", ".join([receipt["abi"], *receipt["extensions"]]),
             source=entry["source"],
             listing=tuple((ROOT / entry["source"]).read_text().splitlines()),
             assumptions=tuple(receipt["assumptions"]),
         ),
         links=(
-            ("Specification", entry["specification"]),
             ("Floor", entry["floor"]),
             ("Receipt", entry["receipt"]),
             ("Measurements", entry["evidence"]),
         ),
         replay=tuple(entry["replay"]),
         bar=entry.get("bar"),
+    )
+
+
+def challenge(entry: dict[str, Any]) -> Challenge:
+    declaration = re.search(
+        r"^void [^;]*;", (ROOT / entry["header"]).read_text(), re.MULTILINE
+    )
+    if declaration is None:
+        raise ValueError(f"{entry['slug']}: {entry['header']} declares no function")
+    return Challenge(
+        slug=entry["slug"],
+        kernel=entry["kernel"],
+        gist=entry["gist"],
+        prototype=tuple(declaration[0].splitlines()),
+        contract=tuple(
+            (clause["term"], clause["text"]) for clause in entry["contract"]
+        ),
+        abi=tuple((row["isa"], row["text"]) for row in entry["abi"]),
+        links=(
+            ("Specification", entry["specification"]),
+            ("Semantics", entry["semantics"]),
+        ),
+        claims=tuple(claim(target) for target in entry["claim"]),
     )
 
 
@@ -174,6 +211,14 @@ def at(ratio: float) -> str:
 
 def listing(lines: Iterable[str], kind: str = "") -> str:
     return f'<pre class="listing{kind}">{"".join(f"<span>{escape(line)}</span>" for line in lines)}</pre>'
+
+
+def ledger(rows: Iterable[tuple[str, str]]) -> str:
+    return f'<dl class="facts ledger">{"".join(f"<div><dt>{term}</dt><dd>{text}</dd></div>" for term, text in rows)}</dl>'
+
+
+def keys(links: Iterable[tuple[str, str]]) -> str:
+    return "".join(f'<a class="key" href="{href}">{label}</a>' for label, href in links)
 
 
 def field(claim: Claim) -> str:
@@ -205,21 +250,17 @@ def field(claim: Claim) -> str:
     )
 
 
-def card(claim: Claim, home: str | None, terms: list[dict[str, str]]) -> str:
-    """A claim's card: on its own page when home is None, else linked from the page at home.
-
-    An open challenge shows terms.
-    """
+def card(claim: Claim, terms: list[dict[str, str]], contract: str) -> str:
+    """A claim's card. Where a bet stands it shows terms, which cite the contract at that address."""
     witness, theorem = claim.witness, claim.theorem
 
     def fold(name: str, digest: str, body: str) -> str:
-        anchor = "" if home else f' id="{name.lower()}"'
         return (
-            f'<details{anchor}><summary><span class="lbl">{name}</span><span>{digest}</span></summary>'
+            f'<details><summary><span class="lbl">{name}</span><span>{digest}</span></summary>'
             f"<div>{body}</div></details>"
         )
 
-    title = escape(claim.kernel)
+    chip, *rest = claim.target
     cells = [
         f'<div class="optimum"><dt>Proved optimum</dt><dd>{claim.optimum}</dd><dd>model cycles</dd></div>',
         f"<div><dt>Measured</dt><dd>{span(claim.measured, '.0f')}</dd><dd>cycles per call</dd></div>",
@@ -239,15 +280,22 @@ def card(claim: Claim, home: str | None, terms: list[dict[str, str]]) -> str:
             f"{witness.size} B",
             f'<div class="split">{listing(witness.listing)}<dl class="facts">'
             f'<div><dt>Source</dt><dd><a href="{blob(witness.source)}">{witness.source}</a></dd></div>'
-            f"<div><dt>SHA-256</dt><dd>{witness.sha256[:32]}<br>{witness.sha256[32:]}</dd></div>"
-            f"<div><dt>ABI</dt><dd>{escape(witness.abi)}</dd></div></dl></div>",
+            f"<div><dt>SHA-256</dt><dd>{witness.sha256[:32]}<br>{witness.sha256[32:]}</dd></div></dl></div>",
         ),
         *(
             [
                 fold(
                     "Terms",
                     "",
-                    f'<dl class="facts ledger">{"".join(f"<div><dt>{term['label']}</dt><dd>{term['text'].format(bar=f'{claim.bar:.2f}')}</dd></div>" for term in terms)}</dl>',
+                    ledger(
+                        (
+                            term["label"],
+                            term["text"].format(
+                                bar=f"{claim.bar:.2f}", contract=contract
+                            ),
+                        )
+                        for term in terms
+                    ),
                 )
             ]
             if claim.bar
@@ -256,33 +304,45 @@ def card(claim: Claim, home: str | None, terms: list[dict[str, str]]) -> str:
         fold(
             "Theorem",
             theorem.name,
-            f'{listing([theorem.statement])}<p><a href="{blob(theorem.path)}#L{theorem.line}">{theorem.path}</a></p>'
+            f'{listing([theorem.statement], " plain")}<p><a href="{blob(theorem.path)}#L{theorem.line}">{theorem.path}</a></p>'
             f'<p class="lbl">Assumes</p>{"".join(f"<p>{escape(assumption)}</p>" for assumption in witness.assumptions)}',
         ),
         fold("Replay", "", listing(["lake build", *claim.replay], " shell")),
     ]
     return (
-        '<article class="gauntlet"><header><div>'
-        f"{f'<h2><a href="{home}{claim.slug}/">{title}</a></h2>' if home else f'<h1>{title}</h1>'}"
-        f"<p>{' '.join(f'<span>{escape(part)}</span>' for part in claim.target)}</p></div>"
+        f'<article class="gauntlet" id="{claim.slug}"><header><div><h2>{escape(chip)}</h2>'
+        f"<p>{' '.join(f'<span>{escape(part)}</span>' for part in rest)}</p></div>"
         f"{'<span class="stamp standing">standing</span>' if claim.bar else ''}</header>"
         f'<dl class="cells">{"".join(cells)}</dl>{field(claim)}<div class="folds">{"".join(folds)}</div>'
-        f'<footer class="keys">{"".join(f'<a class="key" href="{blob(path)}">{label}</a>' for label, path in claim.links)}'
-        "</footer></article>"
+        f'<footer class="keys">{keys((label, blob(path)) for label, path in claim.links)}</footer></article>'
     )
 
 
-# A card's fold has an address, so a link can open the assembly.
-OPEN_FOLD = (
-    "<script>addEventListener('hashchange',unfold);function unfold(){"
-    "const fold=document.getElementById(location.hash.slice(1));"
-    "if(fold instanceof HTMLDetailsElement)fold.open=true}unfold()</script>"
-)
+def writ(challenge: Challenge) -> str:
+    """A challenge's statement: the contract, each ABI, and keys to its targets' cards."""
+    sources = "".join(
+        f'<a href="{blob(path)}">{label}</a>' for label, path in challenge.links
+    )
+    targets = keys(
+        (escape(claim.target[0]), f"{challenge.slug}/#{claim.slug}")
+        for claim in challenge.claims
+    )
+    return (
+        f'<article class="writ" id="{challenge.slug}"><header><div><h2>{escape(challenge.kernel)}</h2>'
+        f"<p>{challenge.gist}</p></div></header>"
+        f'<section><div class="rubric"><span class="lbl">Contract</span><span>{sources}</span></div>'
+        f"{listing(challenge.prototype, ' plain')}{ledger(challenge.contract)}</section>"
+        f'<section><div class="rubric"><span class="lbl">ABI</span></div>{ledger(challenge.abi)}</section>'
+        f'<footer><span class="lbl">Targets</span><span class="keys">{targets}</span></footer></article>'
+    )
 
 
 def page(home: str, path: str, title: str, description: str, body: str) -> str:
     """A whole document at path, whose links reach the site root through home."""
-    paper = ' aria-current="page"' if path == "/paper/" else ""
+    nav = "".join(
+        f'<a href="{home}{section.lower()}/"{' aria-current="true"' if path.startswith(f"/{section.lower()}/") else ""}>{section}</a>'
+        for section in SECTIONS
+    )
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -299,7 +359,7 @@ def page(home: str, path: str, title: str, description: str, body: str) -> str:
 <link rel="stylesheet" href="{home}galley.css">
 </head>
 <body>
-<header class="bezel"><a class="mark" href="{home}">Accelerando</a><nav><a href="{home}paper/"{paper}>Paper</a><a href="{GITHUB}">Source</a></nav></header>
+<header class="bezel"><a class="mark" href="{home}">Accelerando</a><nav>{nav}<a href="{GITHUB}">Source</a></nav></header>
 <main>
 {body}
 <footer class="colophon">Revision <a href="{GITHUB}/commit/{REVISION}">{REVISION[:7]}</a> · MIT-0</footer>
@@ -322,24 +382,44 @@ def main(out: Path, claims: Path) -> None:
         '<path fill="#f7f5ee" d="M0 0h16v16H0z"/><path fill="#a8306a" d="M4 4h8v8H4z"/></svg>\n'
     )
     prose = tomllib.loads((SITE / "prose.toml").read_text())
-    cards = [load(entry) for entry in tomllib.loads(claims.read_text())["claim"]]
-    byline = prose["byline"]
+    challenges = [
+        challenge(entry) for entry in tomllib.loads(claims.read_text())["challenge"]
+    ]
+    byline, lede, theory = prose["byline"], prose["lede"], prose["theory"]
+    contents = ledger(
+        [
+            ("Theory", f'<a href="theory/">{theory["title"]}</a>'),
+            (
+                "Challenges",
+                "<br>".join(
+                    f'<a href="challenges/#{each.slug}">{escape(each.kernel)}</a>'
+                    for each in challenges
+                ),
+            ),
+        ]
+    )
     pages = {
         "index.html": page(
             "./",
             "/",
             f"Accelerando: {byline}",
-            prose["lede"],
-            f'<section class="masthead"><h1>Accelerando</h1><p>{byline}</p><p class="lede">{prose["lede"]}</p></section>'
-            f'<div class="gauntlets">{"".join(card(claim, "./", prose["term"]) for claim in cards)}</div>',
+            lede,
+            f'<section class="masthead"><h1>Accelerando</h1><p>{byline}</p><p class="lede">{lede}</p>{contents}</section>',
         ),
-        "paper/index.html": page(
+        "theory/index.html": page(
             "../",
-            "/paper/",
-            f"{prose['paper']['title']} · Accelerando",
-            prose["lede"],
-            f'<article class="paper"><h1>{prose["paper"]["title"]}</h1>'
-            f"{''.join(f'<p>{paragraph}</p>' for paragraph in prose['paper']['body'])}</article>",
+            "/theory/",
+            f"{theory['title']} · Accelerando",
+            lede,
+            f'<article class="paper"><h1>{theory["title"]}</h1>'
+            f"{''.join(f'<p>{paragraph}</p>' for paragraph in theory['body'])}</article>",
+        ),
+        "challenges/index.html": page(
+            "../",
+            "/challenges/",
+            "Challenges · Accelerando",
+            f"The contract and ABI of each kernel: {', '.join(each.kernel for each in challenges)}.",
+            f'<div class="writs"><h1>Challenges</h1>{"".join(writ(each) for each in challenges)}</div>',
         ),
         "404.html": page(
             "/",
@@ -349,15 +429,15 @@ def main(out: Path, claims: Path) -> None:
             '<section class="masthead"><h1>404</h1></section>',
         ),
     } | {
-        f"{claim.slug}/index.html": page(
-            "../" * (claim.slug.count("/") + 1),
-            f"/{claim.slug}/",
-            f"{claim.kernel} on {claim.target[0]} · Accelerando",
-            f"Proved optimum {claim.optimum} model cycles; "
-            f"measured {span(claim.measured, '.0f')} cycles per call on {claim.target[0]}.",
-            f'<div class="solo">{card(claim, None, prose["term"])}</div>{OPEN_FOLD}',
+        f"challenges/{each.slug}/index.html": page(
+            "../../",
+            f"/challenges/{each.slug}/",
+            f"{each.kernel} · Accelerando",
+            f"{each.kernel}: the proved optimum and measured cycles on {', '.join(target.target[0] for target in each.claims)}.",
+            f'<header class="heading"><h1>{escape(each.kernel)}</h1><a class="key" href="../#{each.slug}">Contract</a></header>'
+            f'<div class="gauntlets">{"".join(card(target, prose["term"], f"../#{each.slug}") for target in each.claims)}</div>',
         )
-        for claim in cards
+        for each in challenges
     }
     for path, text in pages.items():
         (out / path).parent.mkdir(parents=True, exist_ok=True)

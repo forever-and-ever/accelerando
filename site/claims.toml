@@ -1,18 +1,37 @@
-# One entry per card. Paths are relative to the repository root.
+# One challenge per kernel, one claim per target. Paths are relative to the repository root.
+# header: the C header whose declaration the contract shows.
+# contract, abi: the challenge as semantics.md states it, condensed.
 # clock: the model in the receipt whose optimum the card states.
 # error: the clock's worst held-out factor, as evidence states it.
 # launches: raw rounds; the card takes each variant's median cycles per call.
-# bar: set where a challenge is open; the throughput against ours an entry must exceed.
+# bar: set where a bet stands; the throughput against ours an entry must exceed.
 
-[[claim]]
-slug = "raid5/graviton5"
+[[challenge]]
+slug = "raid5"
 kernel = "RAID-5 page reconstruction"
+gist = "Recover a missing page of a five-member RAID-5 stripe from the four that survive."
+header = "kernels/raid5/rebuild.h"
+specification = "Accelerando/Specs/Raid5.lean"
+semantics = "semantics.md#page-reconstruction"
+contract = [
+  { term = "Given", text = "Five pairwise disjoint 4,096-byte pages, each aligned to 4,096, in ordinary write-back memory. Contents are arbitrary, the old output included." },
+  { term = "Compute", text = "out[i] = a[i] xor b[i] xor c[i] xor d[i] for every i in [0, 4096)." },
+  { term = "Memory", text = "Read only these pages. Write only out. Never fault." },
+  { term = "Calls", text = "Each call is independent. Nothing observed in one may serve another." },
+  { term = "Price", text = "Model cycles from entry to exit on the worst input, setup and loop control included. The call and the return belong to the caller." },
+]
+abi = [
+  { isa = "AArch64", text = "AAPCS64, little-endian, Advanced SIMD. X0 = out; X1–X4 = a, b, c, d. May clobber X0–X5, V0–V7, V16–V31 and NZCV." },
+  { isa = "x86-64", text = "System V AMD64, AVX2. RDI = out; RSI, RDX, RCX, R8 = a, b, c, d. May clobber RAX, RDI, R9, flags and YMM0–3." },
+]
+
+[[challenge.claim]]
+slug = "graviton5"
 target = ["Graviton5", "c9g.medium", "Neoverse V3", "Armv9.2-A"]
 receipt = "evidence/aarch64/rendezvous.json"
 clock = "accelerando/aarch64/neoverse-v3/hot-v4"
 proof = "Accelerando/Results/Raid5/Rendezvous.lean"
 floor = "Accelerando/Results/Raid5/Least.lean"
-specification = "Accelerando/Specs/Raid5.lean"
 source = "kernels/raid5/aarch64/rebuild256.S"
 evidence = "evidence/aarch64/README.md"
 error = "1.1779"
@@ -34,15 +53,13 @@ contenders = [
   { variant = "unrolled_native", name = "GCC", flags = "matched, unrolled" },
 ]
 
-[[claim]]
-slug = "raid5/graviton4"
-kernel = "RAID-5 page reconstruction"
+[[challenge.claim]]
+slug = "graviton4"
 target = ["Graviton4", "c8g.medium", "Neoverse V2", "Armv9.0-A"]
 receipt = "evidence/aarch64/rendezvous.json"
 clock = "accelerando/aarch64/neoverse-v2/hot-v3"
 proof = "Accelerando/Results/Raid5/Rendezvous.lean"
 floor = "Accelerando/Results/Raid5/Least.lean"
-specification = "Accelerando/Specs/Raid5.lean"
 source = "kernels/raid5/aarch64/rebuild256.S"
 evidence = "evidence/aarch64/README.md"
 error = "1.1764"
@@ -64,15 +81,13 @@ contenders = [
   { variant = "unrolled_native", name = "GCC", flags = "matched, unrolled" },
 ]
 
-[[claim]]
-slug = "raid5/zen2"
-kernel = "RAID-5 page reconstruction"
+[[challenge.claim]]
+slug = "zen2"
 target = ["Zen 2", "Ryzen 9 3900XT", "x86-64 AVX2"]
 receipt = "evidence/raid5.json"
 clock = "accelerando/x86_64/zen2/hot-v4"
 proof = "Accelerando/Results/Raid5/Zen2.lean"
 floor = "Accelerando/Results/Raid5/Bounds.lean"
-specification = "Accelerando/Specs/Raid5.lean"
 source = "kernels/raid5/rebuild.S"
 evidence = "evidence/README.md"
 error = "1.3055"

@@ -1,17 +1,17 @@
 byline = "perfect kernels -- for everything"
 lede = "For each kernel, Lean proves that no correct program is cheaper than ours under a model of the processor. We then measure how well that model predicts the chip."
 
-[paper]
+[theory]
 title = "Perfect kernels"
 body = [
   "A superoptimizer searches for a cheaper program until its budget runs out, and the result says nothing about the programs it never tried. We call a kernel perfect when no correct program is cheaper, and we prove it. For each kernel we fix a contract and a cost model of one processor. Lean then checks two facts. The bytes we ship compute the function at cost c, and every correct replacement costs at least c. The second fact holds against a competitor stronger than any real program, one that computes for free and pays only for the input it reads and the output it writes.",
   "The proof concerns the model, so we test the model separately. We freeze it, predict the cycle counts of implementations it has never seen, and compare them with hardware counters. A model passes if every prediction is within 1.2× of its measurement, and one that fails stays published under its own name. The first kernel is RAID-5 page reconstruction, on Zen 2 and on two Graviton cores. On the Graviton cores we also bet that no routine with the same contract is more than 1.10× faster than ours. No proof backs the bet, and it stands until someone beats it. We intend to do the same for the routines most programs spend their time in, each a drop-in replacement whose proof an agent can replay.",
 ]
 
-# The terms of an open challenge. {bar} is the claim's.
+# The terms of a standing bet. {bar} is the claim's; {contract} is the address of its challenge's contract.
 [[term]]
 label = "Win"
-text = "The same contract on this instance, at more than {bar}× our throughput over whole calls."
+text = 'The <a href="{contract}">same contract</a> on this instance, at more than {bar}× our throughput over whole calls.'
 
 [[term]]
 label = "Allowed"
