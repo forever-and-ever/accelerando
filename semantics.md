@@ -1,3 +1,183 @@
+# Replacement contracts
+
+A boundary fixes the legal entry states, the permitted effects during
+execution and the observations owed on exit. A region ends at a specified
+continuation, often with extra live registers. A function ends on return
+to an arbitrary conforming caller. Neither boundary implies the other.
+
+An execution adapter must account for all paths; an arbitrary relation
+is not evidence of completeness. A behavior reports all possible finite returns (final state and trace)
+and whether **any** maximal execution fails. Failure includes an unsafe
+prefix, a fault, getting stuck or diverging. From every legal entry there
+must be a return, no possible failure and a valid postcondition on
+**every** return. A successful run cannot excuse a losing alternative.
+A deterministic partial execution graph suffices only when it describes
+the entire behavior: absence means failure. Sequential execution propagates
+failure, including a missing continuation after any intermediate result.
+Join the traces before pricing them; costs need not add.
+
+The observer may distinguish results, preserved state and the continuation.
+Two exits are interchangeable when their observations agree. Two programs
+agree for a caller when both always return safely on legal entries and
+every pair of exits from the same entry gives that caller the same
+observation. A relational contract need not determine every observation. Restoration
+is judged at exit. Access rights, platform invariants and safety hold
+throughout, including inside helpers. Projections must preserve these
+obligations; omitting a field from a projection does not waive it.
+
+A machine with private control state may interleave data reads and
+writes. The next action depends only on that state and prior replies.
+Read the current contents, including writes to scratch or output.
+Apply writes in program order, last writer wins. Count each access
+against its event. If two initial stores agree on the addresses read
+before their first overwrite, the same execution is possible with the
+same replies and final patch. Untouched locations retain their initial
+values. This is a simulation obligation, not a ban on spilling.
+
+The interface between such a machine and a caller supplies the initial
+private state and memory, reads out final registers and memory and
+projects the ordered event trace. On an input family, the private
+state must start fixed. Each initial cell depends on at most one
+observation. Reading back the same patch and final private state must
+give the same projected answer. No global read count is assumed.
+
+## Worst-case certificates
+
+A witness implements the contract. **Every** legal run costs at most U.
+For each admitted correct competitor, **some** legal run costs at least L.
+The witness itself must be admitted. L = U proves worst-case optimality
+without assuming a single path, a finite input domain or a maximum for
+other programs. A lower bound on one path and an upper bound on another
+path of the same program do not suffice.
+
+To replace the witness in such a certificate, preserve totality and
+match each new return to an old return on the same entry with the same
+priced trace and the same caller observations. The new code must still
+be admitted. For a replay condition on a uniquely specified answer,
+a matching old trace supplies the same observation budget.
+
+A hard family varies part of an entry while holding its context fixed.
+Every member must be legal. Project a uniquely specified answer from a
+returned state.
+On a hard run, record observations covered by its budget. Changing the
+entry within the family while preserving those observations must allow
+a run with the same projected result. Correctness then makes the
+observations determining. For joint bounds charge all demands to that
+same execution. A machine may have other, cheaper paths. The competitor class includes
+all behaviors satisfying the stated replay and change-accounting laws,
+even those not presented as machines. Per-access charges imply these laws;
+the converse need not supply any operational explanation.
+
+If a list of distinct keys both determines the answer at the hard
+input and consists entirely of essential keys there, it is a least
+determining set. Independent problems on disjoint key spaces with
+both answers observable have the disjoint union of their least sets
+at the paired input. This does not add costs or independent worst
+cases. A hidden copy of either answer would invalidate the replay law.
+
+## Ordinary functions
+
+These rules apply to callable symbols, including all transitive work.
+The caller supplies ordinary write-back memory. Input buffers are data,
+never fetched as code.
+
+### Common rules
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Freedom | Any legal user instruction, enabled extension, control flow or temporary register contents consistent with the platform. Restore what the caller owns on return. | Admit ordinary compiled code, including non-leaves. |
+| Effects | Use the declared buffers as data, private stack, read-only constants and helpers. Respect permissions throughout. Return normally with ordinary memory ordering. No other visible effects. | A caller supplies no additional buffers or mutable workspace. |
+| Stack | Declare a finite bound including callees. Give both implementations the larger extent, disjoint from code and buffers. | Allow spills without a leaf-only rule or fixed stack cap. |
+| Isolation | One thread, independent calls. No input advice, cross-call reuse, timing observations, nonarchitectural channels or external work. | Compare one answer on fresh data, not a cache or a batch. |
+| Boundary | Independently callable, unknown callers. Include helpers and cleanup. Exclude incoming call, caller setup and external dispatch. No inlining. | Keep the same replacement interface. |
+| Assumption | ELF extraction, ABI and address mapping must be faithful. Agreement on charged input observations must permit replay of the same result. | Apply the proof beyond the checked instruction slice. |
+
+### AAPCS64
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Platform | Linux AArch64, little-endian, Advanced SIMD. All enabled extensions, including SVE2 where available. Base PCS, non-streaming, private ZA. No X18 reservation or enforced landing pad. | Ordinary Linux C calls without scalable arguments, results or branch protection. |
+| Return | Resume the entry link. Keep SP aligned at public interfaces and stack accesses. Restore SP, X19–X29, low 64 bits of V8–V15 and required FPCR state. No red zone. | X0–X17, LR, other vector bits, predicates, FFR, NZCV and FPSR are volatile. X18 is platform-specific. |
+
+### System V AMD64
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Platform | Linux x86-64, AVX2 enabled, no CET. RSP + 8 is 16-byte aligned. | No register is promised to carry the return address. |
+| Return | Resume at the return address in the entry stack slot with RSP advanced by 8. Restore RBX, RBP, R12–R15, x87 and MXCSR controls. Clear DF and return in x87 mode. | All YMM registers are caller-saved. A 128-byte red zone is available subject to call rules. |
+
+The platform obligations include the applicable
+[AAPCS64](https://github.com/ARM-software/abi-aa/blob/2026Q3/aapcs64/aapcs64.rst)
+or [AMD64 psABI](https://gitlab.com/x86-psABIs/x86-64-ABI) rules, including
+valid control state at public interfaces. Each candidate must bound
+its private stack use, including nested calls.
+Compare on callers providing at least the larger declared extent,
+disjoint from the data and code. The projected stack has arbitrary
+headroom; a concrete adapter owes a finite bound and valid addresses.
+No fixed byte cap, red-zone-only rule, leaf requirement or ban on
+tables applies. No asynchronous interference.
+Private state need not be restored once its lifetime ends. Stack-growth
+rules still apply. Read-only runtime data (including resolved linkage and
+stack guards) may carry no input advice. Include all transitively executed
+work. Do not require clean upper YMM lanes or a particular store sequence;
+a replacement must provide ordinary ordering to its caller.
+
+# Byte scans
+
+For a slice of n bytes at base b, return the first offset with a
+matching byte, or n on a miss. An existence test need only distinguish
+hits from misses. ASCII accepts exactly when there is no byte ≥ 128.
+JSON escaping stops at the first byte below 32, double quote (34) or
+backslash (92). Neither scan may read padding. A miss on an empty
+slice costs no input observations.
+
+For a positive sector width w, an observer may learn a complete aligned
+sector per transfer, even at a partial edge. This is a relaxation, not
+permission to over-read. On a miss, if a matching byte exists in the
+alphabet, each sector intersecting the slice is essential. For n > 0
+the least set runs from floor(b/w) through floor((b+n−1)/w) inclusive.
+A full call may also need other observations. These are input bounds,
+not clock certificates. Under unit-width probes, stop at the first
+hit or after the final byte. This attains the worst-case bound n.
+The probe trace counts input reads only. The witness issues no writes
+and leaves memory intact. A program may use a different path for each
+input; it must meet the bound on all of them.
+
+# Motion estimation
+
+Use the [ordinary function rules](#ordinary-functions). The payload
+represents public memory; private stack is a disjoint segment and may
+change.
+
+### Motion function
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Inputs | Two 16×16 blocks of unsigned bytes. Each row at base + y × signed stride must have 16 readable bytes without wrap. Either stride can be negative or zero; overlap and identical pointers are allowed. | Rows in video frames can run in either direction and start at arbitrary pixels. |
+| Result | Return the sum of all 256 absolute differences as a C int. Preserve caller memory. No padding reads. | Match the unaligned 16×16 SAD interface. |
+| Charge | Minimize worst-case reads of aligned 16-byte sectors. Each operand pays for every sector touched, including reads in helpers and of tables or stack. | Isolate read traffic. Computation and register return are free. |
+
+### Motion function on AAPCS64
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Arguments | X0, X2 = pointers to row zero; X1, X3 = signed byte strides. Return in W0. | The upper half of X0 is outside the C int result. |
+| Projection | Assume faithful A64 execution, ordinary memory supporting unaligned loads and replay from charged sectors. | A single row load may touch two sectors without reading any neighboring pixels. |
+
+Decode the linked A64 witness as a straight-line sequence ending in
+a single return. Execute each group of four instructions as
+follows. Load both rows at the current addresses and
+advance the pointers modulo 2⁶⁴ by their respective register strides.
+Take unsigned byte absolute differences. Widen adjacent pairs into eight
+halfword sums on row zero; add those pair sums to the eight accumulators
+on later rows. No halfword may overflow. Widen and sum the eight final
+lanes, move the 32-bit result to W0 and return via X30. Require each
+load to coincide with a declared 16-byte row and log
+the sectors in execution order. The final projection ignores volatile
+vector registers. Faithfulness of the instruction semantics, address
+permissions and ABI projection to hardware is assumed. The transfer
+objective makes no cycle or speed claim.
+
 # Page reconstruction
 
 Recover a missing page of a five-member RAID-5 stripe. Four 4,096-byte
@@ -8,7 +188,7 @@ pages A, B, C and D survive. For every byte index i in [0,4096), write
 This covers rebuilding parity and any one data page. Contents are arbitrary,
 including the initial output. No invariant relates the four surviving pages.
 
-## x86-64 boundary
+## x86-64 region
 
 The machine is a single x86-64 user thread on Zen 2, AVX2 enabled. RDI points
 to O; RSI, RDX, RCX and R8 point to A through D. The five page-aligned regions
@@ -26,7 +206,7 @@ invocation must work on an independent stripe. No reuse of observations
 between invocations. Price the entire dynamic region including setup and
 loop control, in core cycles, on the worst legal input.
 
-## AArch64 boundary
+## AArch64 region
 
 One little-endian EL0 thread with Advanced SIMD enabled. X0 points to
 O; X1 through X4 point to A through D. Pass five pairwise disjoint
@@ -40,7 +220,87 @@ V16–V31 and NZCV. Preserve other caller state. The AAPCS64 call and
 `ret` are outside the region. Each invocation is independent; charge
 all setup and loop control on the worst legal input.
 
-## What optimal means
+## Function contract
+
+Use the [ordinary function rules](#ordinary-functions). The C signature
+passes the output first, then the four inputs.
+
+### Page function
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Inputs | Five disjoint 4,096-byte pages aligned to 4,096 in ordinary write-back memory. All readable, only out writable. Arbitrary contents. Valid nonwrapping one-past addresses. | Fix the layout without hidden padding or aliasing. |
+| Result | Write the bytewise XOR of the four inputs to out. Only out may change. | Reconstruct any missing member, even if out already holds the answer. |
+| Charge | Minimize worst-case model cycles, first instruction through return. Include every sector touched by each operand, even for implicit and bulk operations. | Compare all callee work on the same call. |
+
+### Page function on AAPCS64
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Arguments | X0 = out; X1–X4 = inputs. | Five pointers in base PCS order. |
+| Projection | Assume faithful A64 execution and event projection. Account for changed bytes in 16-byte write sectors. | On a stripe that changes every output byte, both read and write demand constrain price. |
+
+### Page function on System V AMD64
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Arguments | RDI = out; RSI, RDX, RCX, R8 = inputs. | Five pointers in System V order. |
+| Projection | Assume faithful x86 execution and 32-byte sector accounting, including implicit reads. Two callers can differ only in the return slot. | Returning to the right caller requires information beyond the input pages. |
+
+For a projected witness the input buffers are immutable, the output is a
+separate page, and the frame records caller observations outside the
+slice. The public memory frame includes all still-live caller stack
+bytes. Private stack is a separate segment;
+the AMD64 return slot is a single separate word. An adapter
+must map each segment to disjoint physical storage with the declared
+headroom. Bases and strides constrain entry, not the post-call
+contents of argument registers. Code and continuations denote valid
+entry points. The ABI, address-to-segment mapping, effective permissions,
+unmodeled state and ELF extraction remain external assumptions.
+Competitors need not use the witness instruction slice.
+Their execution and accounting must cover every effect, even implicit
+accesses. The proofs do not require a particular epilogue.
+
+For the page-function transfer theorem, partition the store into input,
+output, caller frame, return-address bytes and unrestricted auxiliary
+cells. A machine starts with the registers but not the AMD64 slot;
+reading the slot is an ordinary memory access. Initialize auxiliary
+cells independently of the varied data. A read or write of k cells
+must fit in that event's charged byte budget; projection retains each event's
+read and write demand. The operational proof permits arbitrary branches,
+scratch writes and computation, even beyond the platform's permissions.
+Mapping an actual execution to this machine is an external obligation.
+
+The clock consumes traces, not arbitrary machine code. A rival needs no
+witness decoder: even an unsupported opcode may use any event description
+satisfying the accounting laws for the lower bound. This need not supply
+a unique point prediction for that opcode.
+
+The function write bound uses the same call as the read bound. Set the
+first page to 0xff and the others and old output to zero. Every output
+byte must change to 0xff. Even a bulk set or a line zero counts each
+sector it writes. A transfer here is a unit of model demand, not a
+prediction of the number of store instructions or physical transactions.
+
+The archived harnesses repeat a stripe on contiguous warm pages.
+After warmup the output already equals the answer. Caller overhead
+is included in the measurements. These are not entry restrictions
+on the certified functions.
+
+The full-call prices use the existing clocks with distinct trace boundaries.
+A64 RET is a four-byte branch reading the link register. On Zen 2,
+VZEROUPPER is a three-byte vector operation clearing the upper halves of
+the sixteen YMM registers (read the preserved low halves before writing
+the enclosing names); RET is a one-byte branch reading one aligned
+stack slot and updating RSP. Neither changes the output. A single transfer
+may reveal up to 32 input bytes on Zen 2, or information about the return
+slot. Even granting 32 arbitrary byte observations per read and charging
+just one observation to distinguish two continuations, 16,385 observations
+require 513 reads. This argument concerns an independently callable symbol,
+not a caller-specialized jump. Round once per invocation, not across a
+batch. A64 holds its continuation in X30.
+
+## Region certificates
 
 An implementation must satisfy the boundary on every input. The witness
 has one finite trace, independent of the data. A certificate with endpoints
@@ -309,7 +569,8 @@ cycles on a Ryzen 9 3900XT, one thread, warm TLB and code, five contiguous
 pages hot in L1, temporal operations. Repeat a stripe for measurement;
 the algorithm must still handle fresh contents. The call harness includes
 cleanup and return. Compare v1 as originally published (body alone); v2
-through v4 add four cycles for this harness only. Neither certificate prices it.
+through v4 add four cycles to the region for this harness only. Keep
+this validation independent of the full-function theorem.
 
 Keep the original nine measurements and the expanded 65-case audit.
 The v1 audit comprises the 56 additions. For v2, 51 cases were used
@@ -670,7 +931,11 @@ To transfer a certified lower bound L in units of work, show that every
 correct competitor has an eligible execution whose work is at most
 r times its elapsed time, with r positive. If the witness takes time T
 and q r T ≤ p L, it takes at most p/q times any competitor's time.
-Use one objective throughout, including the caller and input policy.
+This existential service law works for a per-trace lower bound. For
+a worst-case certificate the expensive run matters: bound work by
+r times the rival's worst-case time on every legal run, not just
+one convenient execution. Use one objective throughout, including
+the caller and input policy.
 
 ## Combining independent outputs
 

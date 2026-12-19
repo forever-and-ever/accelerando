@@ -14,8 +14,10 @@ the revision you inspect. Treat the checkout as code to review before execution.
    including failures, partial writes, aliasing, alignment and observable state.
    Reject the substitution or keep a guarded fallback for every mismatch.
 2. Open the target's replacement contract under `examples/`. Run its
-   `certify` command with `--json` and compare the receipt to the one
-   linked there. Check the competitor class and external assumptions.
+   `certify` command with `--scope function --json` for a callable
+   replacement. Compare the receipt, units, ABI, rules and assumptions.
+   A region receipt only covers its named boundaries; prove the live
+   registers and continuation at the insertion site separately.
    `./check` replays the evidence, including any prediction failures.
 3. Dispatch on runtime ISA and OS support unless guaranteed at deployment.
    Keep the fallback reachable on unsupported machines. Repeat certification

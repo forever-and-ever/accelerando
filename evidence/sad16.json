@@ -1,0 +1,129 @@
+{
+  "format": "accelerando/function/v1",
+  "result": "sad16",
+  "isa": "aarch64",
+  "abi": "AAPCS64",
+  "symbol": {
+    "name": "accelerando_sad16",
+    "source": "kernels/sad/sad16.S",
+    "bytes": 268,
+    "sha256": "b1d832b007f1328930f00cfc5a61960aabeef98f4ac19030f2fc0b123c919f93"
+  },
+  "objective": "worst case, first instruction through return",
+  "unit": "16-byte read transfers",
+  "specification": "Accelerando.Sad.contract",
+  "competitors": "Accelerando.Sad.Admitted",
+  "correctness": "Accelerando.Sad.Neon.correct",
+  "substitution": "Accelerando.Sad.Neon.replacement",
+  "transfer": "Accelerando.Sad.transfer",
+  "proof": "Accelerando/Results/SadKernel.lean",
+  "contract": "Motion function",
+  "contract_sha256": "9b77a7c506e79691eb1a951b33e705a734e5f6b447335a13ec817bdf2fd24343",
+  "rules": {
+    "function": [
+      {
+        "rule": "Inputs",
+        "obligation": "Two 16\u00d716 blocks of unsigned bytes. Each row at base + y \u00d7 signed stride must have 16 readable bytes without wrap. Either stride can be negative or zero; overlap and identical pointers are allowed.",
+        "reason": "Rows in video frames can run in either direction and start at arbitrary pixels."
+      },
+      {
+        "rule": "Result",
+        "obligation": "Return the sum of all 256 absolute differences as a C int. Preserve caller memory. No padding reads.",
+        "reason": "Match the unaligned 16\u00d716 SAD interface."
+      },
+      {
+        "rule": "Charge",
+        "obligation": "Minimize worst-case reads of aligned 16-byte sectors. Each operand pays for every sector touched, including reads in helpers and of tables or stack.",
+        "reason": "Isolate read traffic. Computation and register return are free."
+      }
+    ],
+    "common": [
+      {
+        "rule": "Freedom",
+        "obligation": "Any legal user instruction, enabled extension, control flow or temporary register contents consistent with the platform. Restore what the caller owns on return.",
+        "reason": "Admit ordinary compiled code, including non-leaves."
+      },
+      {
+        "rule": "Effects",
+        "obligation": "Use the declared buffers as data, private stack, read-only constants and helpers. Respect permissions throughout. Return normally with ordinary memory ordering. No other visible effects.",
+        "reason": "A caller supplies no additional buffers or mutable workspace."
+      },
+      {
+        "rule": "Stack",
+        "obligation": "Declare a finite bound including callees. Give both implementations the larger extent, disjoint from code and buffers.",
+        "reason": "Allow spills without a leaf-only rule or fixed stack cap."
+      },
+      {
+        "rule": "Isolation",
+        "obligation": "One thread, independent calls. No input advice, cross-call reuse, timing observations, nonarchitectural channels or external work.",
+        "reason": "Compare one answer on fresh data, not a cache or a batch."
+      },
+      {
+        "rule": "Boundary",
+        "obligation": "Independently callable, unknown callers. Include helpers and cleanup. Exclude incoming call, caller setup and external dispatch. No inlining.",
+        "reason": "Keep the same replacement interface."
+      },
+      {
+        "rule": "Assumption",
+        "obligation": "ELF extraction, ABI and address mapping must be faithful. Agreement on charged input observations must permit replay of the same result.",
+        "reason": "Apply the proof beyond the checked instruction slice."
+      }
+    ],
+    "platform": [
+      {
+        "rule": "Platform",
+        "obligation": "Linux AArch64, little-endian, Advanced SIMD. All enabled extensions, including SVE2 where available. Base PCS, non-streaming, private ZA. No X18 reservation or enforced landing pad.",
+        "reason": "Ordinary Linux C calls without scalable arguments, results or branch protection."
+      },
+      {
+        "rule": "Return",
+        "obligation": "Resume the entry link. Keep SP aligned at public interfaces and stack accesses. Restore SP, X19\u2013X29, low 64 bits of V8\u2013V15 and required FPCR state. No red zone.",
+        "reason": "X0\u2013X17, LR, other vector bits, predicates, FFR, NZCV and FPSR are volatile. X18 is platform-specific."
+      }
+    ],
+    "interface": [
+      {
+        "rule": "Arguments",
+        "obligation": "X0, X2 = pointers to row zero; X1, X3 = signed byte strides. Return in W0.",
+        "reason": "The upper half of X0 is outside the C int result."
+      },
+      {
+        "rule": "Projection",
+        "obligation": "Assume faithful A64 execution, ordinary memory supporting unaligned loads and replay from charged sectors.",
+        "reason": "A single row load may touch two sectors without reading any neighboring pixels."
+      }
+    ]
+  },
+  "instructions": 67,
+  "models": [
+    {
+      "id": "accelerando/aarch64/read16-v1",
+      "model_sha256": "787a0e241ddbb48dd23f343cce5d05fc7f5024031ef83d48d7a1168f257aee7d",
+      "lower": 64,
+      "upper": 64,
+      "theorem": "Accelerando.Sad.Neon.optimal"
+    }
+  ],
+  "axioms": {
+    "Accelerando.Sad.Neon.correct": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.Sad.Neon.replacement": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.Sad.transfer": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Accelerando.Sad.Neon.optimal": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "toolchain": "leanprover/lean4:v4.33.1"
+}

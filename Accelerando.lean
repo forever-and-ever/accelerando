@@ -4,7 +4,9 @@ import Accelerando.Models.Counted
 import Accelerando.Models.Indexed
 import Accelerando.Results.Raid5.Readback
 import Accelerando.Results.Raid5.NeoverseV3
-import Accelerando.Results.Raid5.Zen2
+import Accelerando.Results.Raid5.Spill
+import Accelerando.Results.Scan
+import Accelerando.Results.SadKernel
 import Accelerando.Validation.Profiles
 import Accelerando.Validation.Ranking
 import Accelerando.Models.GateLaws

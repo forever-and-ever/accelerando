@@ -1,11 +1,11 @@
 # Accelerando
 
 A Lean library for proving how cheaply a computation can run under
-a processor model. A certificate pairs a lower bound for every admitted
+a cost model. A certificate pairs a lower bound for every admitted
 competitor with the checked cost of one implementation. If the bounds
 meet, the implementation is optimal in that model.
 
-[Library guide](docs/library.md) · [Worked examples](examples/) · [Semantics](semantics.md)
+[Results](https://accelerando.eternalist.moe/challenges/) · [Library guide](docs/library.md) · [Worked examples](examples/) · [Semantics](semantics.md)
 
 ## Replay
 
@@ -22,6 +22,13 @@ Clang with the AArch64 backend. It requires no cloud access.
 `check` verifies that the published evidence reproduces, including
 counterexamples. `validate` asks whether a model met its accuracy target.
 Neither proves a speedup on your workload.
+
+## Boundaries
+
+Use `--scope function` for a callable symbol, including return and all
+callee work. Use `--scope region` for a fragment with its own live-state
+contract. Check the unit and competitor assumptions in the receipt.
+A read minimum, a cycle minimum and a measurement are different claims.
 
 ## Agent skills
 

@@ -250,7 +250,7 @@ class Certificate:
 
     def report(self, index: int, revision: Revision) -> None:
         print(
-            f"raid5  {len(self.region)} bytes  SHA-256 {sha256(self.region).hexdigest()}"
+            f"raid5  region  {len(self.region)} bytes  SHA-256 {sha256(self.region).hexdigest()}"
         )
         print(
             "Adaptive reads and output coverage on the hard input; full AArch64 refinement assumed"
@@ -260,16 +260,19 @@ class Certificate:
         )
 
 
+def assemble(tmp: Path, source: Path = WIDE) -> Path:
+    path = tmp / (source.stem + ".o")
+    run(
+        [*BULK, "clang", "--target=aarch64-linux-gnu", "-c", source, "-o", path],
+        check=True,
+    )
+    return path
+
+
 def certify(
     tmp: Path, path: Path | None = None, *, suites: tuple[str, ...] = ()
 ) -> Certificate:
-    if path is None:
-        path = tmp / "wide.o"
-        run(
-            [*BULK, "clang", "--target=aarch64-linux-gnu", "-c", WIDE, "-o", path],
-            check=True,
-        )
-    image = Image.read(path, machine=183)
+    image = Image.read(path or assemble(tmp), machine=183)
     region = body(image, WITNESS)
     if image.offset(WITNESS, WITNESS + "_end") != len(region):
         raise ValueError("rebuild256_end must immediately precede ret")

@@ -1,10 +1,29 @@
-# One challenge per kernel, one claim per target. Paths are relative to the repository root.
-# header: the C header whose declaration the contract shows.
-# contract, abi: the challenge as semantics.md states it, condensed.
-# clock: the model in the receipt whose optimum the card states.
-# error: the clock's worst held-out factor, as evidence states it.
-# launches: raw rounds; the card takes each variant's median cycles per call.
-# bar: set where a bet stands; the throughput against ours an entry must exceed.
+# Each claim selects one model in a full-symbol receipt.
+# The measured controls and validation errors have a separate, frozen scope.
+
+[[challenge]]
+slug = "sad16"
+kernel = "16×16 video SAD"
+gist = "Score a motion candidate by the sum of absolute differences (SAD) between two video blocks."
+header = "kernels/sad/sad16.h"
+prototype = "accelerando_sad16"
+specification = "Accelerando/Specs/Sad.lean"
+semantics = "semantics.md#motion-estimation"
+example = "examples/sad/"
+replacement = "Matches FFmpeg’s av_pixelutils_get_sad_fn(4, 4, 0, …) callback. The function loads exactly 16 rows from each pointer, uses both signed strides and returns the same int without writing memory. Keep dispatch for other sizes and targets."
+
+[[challenge.claim]]
+slug = "neon"
+target = ["AArch64", "Advanced SIMD", "16-byte sectors"]
+receipt = "evidence/sad16.json"
+model = "accelerando/aarch64/read16-v1"
+floor = "Accelerando/Results/Sad.lean"
+transfer = "Accelerando/Results/Sad.lean"
+argument = "Each 16-byte row touches at most two sectors. Choose two blocks with a 32-byte stride, both starting one byte past a sector boundary. All 32 rows split, with no shared sectors. On equal blocks, changing one pixel in any missed sector changes the score."
+replay = [
+  "bin/accelerando certify sad16 --elf UNSTRIPPED_ELF --json",
+  "bin/accelerando bounds sad16",
+]
 
 [[challenge]]
 slug = "raid5"
@@ -13,38 +32,24 @@ gist = "Recover a missing page of a five-member RAID-5 stripe from the four that
 header = "kernels/raid5/rebuild.h"
 specification = "Accelerando/Specs/Raid5.lean"
 semantics = "semantics.md#page-reconstruction"
-contract = [
-  { term = "Given", text = "Five pairwise disjoint 4,096-byte pages, each aligned to 4,096, in ordinary write-back memory. Contents are arbitrary, the old output included." },
-  { term = "Compute", text = "out[i] = a[i] xor b[i] xor c[i] xor d[i] for every i in [0, 4096)." },
-  { term = "Memory", text = "Read only these pages. Write only out. Never fault." },
-  { term = "Calls", text = "Each call is independent. Nothing observed in one may serve another." },
-  { term = "Price", text = "Model cycles from entry to exit on the worst input, setup and loop control included. The call and the return belong to the caller." },
-]
-abi = [
-  { isa = "AArch64", text = "AAPCS64, little-endian, Advanced SIMD. X0 = out; X1–X4 = a, b, c, d. May clobber X0–X5, V0–V7, V16–V31 and NZCV." },
-  { isa = "x86-64", text = "System V AMD64, AVX2. RDI = out; RSI, RDX, RCX, R8 = a, b, c, d. May clobber RAX, RDI, R9, flags and YMM0–3." },
-]
+prototype = "rebuild"
+example = "examples/raid5/"
+replacement = "Use rebuild on x86-64 or rebuild256 on AArch64. Each XORs corresponding bytes into out, independent of its old value, and preserves the inputs and ABI state. Dispatch only on supported CPUs and page layouts."
 
 [[challenge.claim]]
 slug = "graviton5"
 target = ["Graviton5", "c9g.medium", "Neoverse V3", "Armv9.2-A"]
-receipt = "evidence/aarch64/rendezvous.json"
-clock = "accelerando/aarch64/neoverse-v3/hot-v4"
-proof = "Accelerando/Results/Raid5/Rendezvous.lean"
-floor = "Accelerando/Results/Raid5/Least.lean"
-source = "kernels/raid5/aarch64/rebuild256.S"
+receipt = "evidence/aarch64/function.json"
+region = "evidence/aarch64/rendezvous.json"
+model = "accelerando/aarch64/neoverse-v3/hot-v4"
+floor = "Accelerando/Results/Raid5/ArmCall.lean"
+transfer = "Accelerando/Results/Raid5/Transfer.lean"
+argument = "Every surviving byte can change the result. With one all-ones page, three zero pages and a zero destination, all 4,096 output bytes must change too. That forces 1,024 reads and 256 writes on the same call. The return reads X30."
 evidence = "evidence/aarch64/README.md"
-error = "1.1779"
-bar = 1.1
-launches = [
-  "evidence/aarch64/g5-reserve-a.tsv.gz",
-  "evidence/aarch64/g5-reserve-b.tsv.gz",
-  "evidence/aarch64/g5-trial-a.tsv.gz",
-  "evidence/aarch64/g5-trial-r.tsv.gz",
-]
+bet = "withdrawn"
 replay = [
-  "bin/accelerando certify raid5 --target neoverse-v3 --elf UNSTRIPPED_ELF --json",
-  "bin/accelerando bounds raid5 --target neoverse-v3",
+  "bin/accelerando certify raid5 --scope function --target neoverse-v3 --elf UNSTRIPPED_ELF --json",
+  "bin/accelerando bounds raid5 --scope function --target neoverse-v3",
 ]
 contenders = [
   { variant = "native3", name = "Clang", flags = "matched" },
@@ -56,23 +61,17 @@ contenders = [
 [[challenge.claim]]
 slug = "graviton4"
 target = ["Graviton4", "c8g.medium", "Neoverse V2", "Armv9.0-A"]
-receipt = "evidence/aarch64/rendezvous.json"
-clock = "accelerando/aarch64/neoverse-v2/hot-v3"
-proof = "Accelerando/Results/Raid5/Rendezvous.lean"
-floor = "Accelerando/Results/Raid5/Least.lean"
-source = "kernels/raid5/aarch64/rebuild256.S"
+receipt = "evidence/aarch64/function.json"
+region = "evidence/aarch64/rendezvous.json"
+model = "accelerando/aarch64/neoverse-v2/hot-v3"
+floor = "Accelerando/Results/Raid5/ArmCall.lean"
+transfer = "Accelerando/Results/Raid5/Transfer.lean"
+argument = "Every surviving byte can change the result. With one all-ones page, three zero pages and a zero destination, all 4,096 output bytes must change too. That forces 1,024 reads and 256 writes on the same call. The return reads X30."
 evidence = "evidence/aarch64/README.md"
-error = "1.1764"
-bar = 1.1
-launches = [
-  "evidence/aarch64/g4-reserve-a.tsv.gz",
-  "evidence/aarch64/g4-reserve-b.tsv.gz",
-  "evidence/aarch64/g4-trial-a.tsv.gz",
-  "evidence/aarch64/g4-trial-b.tsv.gz",
-]
+bet = "paused"
 replay = [
-  "bin/accelerando certify raid5 --target neoverse-v2 --elf UNSTRIPPED_ELF --json",
-  "bin/accelerando bounds raid5 --target neoverse-v2",
+  "bin/accelerando certify raid5 --scope function --target neoverse-v2 --elf UNSTRIPPED_ELF --json",
+  "bin/accelerando bounds raid5 --scope function --target neoverse-v2",
 ]
 contenders = [
   { variant = "native2", name = "Clang", flags = "matched" },
@@ -84,16 +83,15 @@ contenders = [
 [[challenge.claim]]
 slug = "zen2"
 target = ["Zen 2", "Ryzen 9 3900XT", "x86-64 AVX2"]
-receipt = "evidence/raid5.json"
-clock = "accelerando/x86_64/zen2/hot-v4"
-proof = "Accelerando/Results/Raid5/Zen2.lean"
-floor = "Accelerando/Results/Raid5/Bounds.lean"
-source = "kernels/raid5/rebuild.S"
+receipt = "evidence/function.json"
+region = "evidence/raid5.json"
+model = "accelerando/x86_64/zen2/hot-v4"
+floor = "Accelerando/Results/Raid5/ZenCall.lean"
+transfer = "Accelerando/Results/Raid5/Transfer.lean"
+argument = "The region needs all 16,384 input bytes. Two callers can supply identical data and different return addresses. Distinguishing them requires another observation. At 32 bytes per read, 513 reads cost at least 257 cycles, rounded per call."
 evidence = "evidence/README.md"
-error = "1.3055"
-launches = ["evidence/zen2.tsv"]
 replay = [
-  "bin/accelerando certify raid5 --elf UNSTRIPPED_ELF --json",
-  "bin/accelerando validate raid5 --table",
+  "bin/accelerando certify raid5 --scope function --target zen2 --elf UNSTRIPPED_ELF --json",
+  "bin/accelerando bounds raid5 --scope function --target zen2",
 ]
 contenders = [{ variant = "indexed", name = "Indexed stores", flags = "" }]

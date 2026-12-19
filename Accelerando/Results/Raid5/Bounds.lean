@@ -1,4 +1,5 @@
 import Accelerando.Core.Certificate
+import Accelerando.Bounds.Basis
 import Accelerando.Bounds.Read
 import Accelerando.Bounds.Write
 import Accelerando.Specs.Raid5
@@ -24,6 +25,17 @@ theorem essential (x : Memory) (n : Nat) (hn : n ∈ List.range 16384) :
   refine ⟨fun k => if k = n then x k ^^^ 1 else x k, fun k h => by simp [h], ?_⟩
   exact fun eq => different (congrFun eq ⟨i, hi⟩)
 
+def inputBasis (x : Memory) : Basis (fun m : Memory => m) answer x where
+  keys := List.range 16384
+  distinct := List.nodup_range
+  essential := essential x
+  sufficient := by
+    intro y same
+    have atByte (k : Nat) (h : k < 16384) : x k = y k := same k (List.mem_range.mpr h)
+    funext i
+    unfold answer rebuild
+    rw [atByte _ (by omega), atByte _ (by omega), atByte _ (by omega), atByte _ (by omega)]
+
 variable {Event : Type} {width rate : Nat} {charge : Event → Nat}
     {price : List Event → Nat} {trace : List Event}
 
@@ -36,14 +48,9 @@ theorem accounted_iff :
   · intro ok
     simpa only [List.length_range] using ok.work List.nodup_range essential
   intro enough
-  refine ⟨fun _ => 0, List.range 16384, ?_, ?_⟩
-  · intro y same
-    funext i
-    have atByte (k : Nat) (h : k < 16384) : 0 = y k := same k (List.mem_range.mpr h)
-    unfold answer rebuild
-    rw [← atByte i.val (by omega), ← atByte (4096 + i.val) (by omega),
-        ← atByte (8192 + i.val) (by omega), ← atByte (12288 + i.val) (by omega)]
-  · simpa only [List.length_range] using enough
+  refine ⟨fun _ => 0,?_⟩
+  apply ((inputBasis (fun _ => 0)).budget _).mpr
+  simpa only [inputBasis, List.length_range] using enough
 
 theorem readFloor (law : Capacity charge price rate) (positive : 0 < width * rate)
     (ok : Accounted (fun m : Memory => m) answer width charge trace) :

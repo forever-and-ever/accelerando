@@ -5,10 +5,11 @@ import json
 import sys
 from hashlib import sha256
 from pathlib import Path
-from subprocess import CalledProcessError
+from subprocess import CalledProcessError, run
 from tempfile import TemporaryDirectory
 
 import arm
+import calls
 import graviton
 import neoverse as nv
 import validate
@@ -39,18 +40,27 @@ def arguments() -> argparse.Namespace:
     for name, description in (
         ("probe", "build a self-contained Linux AArch64 measurement worker"),
         ("bounds", "replay the certified endpoints"),
-        ("certify", "check a linked region and its axioms"),
+        ("certify", "check a linked function or region and its axioms"),
         ("distinguish", "find incompatible predictions and ranking errors"),
         ("validate", "score recorded or new measurements"),
         ("calibrate", "sweep a clock parameter on its fit set"),
         ("measure", "measure on a Slurm timing worker"),
     ):
         cmd = commands.add_parser(name, help=description)
-        cmd.add_argument("result", choices=["raid5"])
-        if name in {"bounds", "certify", "validate", "distinguish"}:
+        proof = name in {"bounds", "certify"}
+        cmd.add_argument("result", choices=["raid5", "sad16"] if proof else ["raid5"])
+        if proof:
+            cmd.add_argument("--target", choices=["zen2", *nv.CORES, "aarch64"])
+        elif name in {"validate", "distinguish"}:
             cmd.add_argument("--target", choices=["zen2", *nv.CORES], default="zen2")
         if name in {"bounds", "certify", "validate"}:
             cmd.add_argument("--model", type=Model, choices=list(Model))
+        if proof:
+            cmd.add_argument(
+                "--scope",
+                choices=["region", "function"],
+                help="inline region (RAID default) or full ABI function, through return",
+            )
         if name == "probe":
             cmd.add_argument("--target", choices=nv.CORES, required=True)
             cmd.add_argument(
@@ -73,6 +83,18 @@ def arguments() -> argparse.Namespace:
         elif name == "measure":
             cmd.add_argument("measure", type=Path, metavar="NEW.tsv")
     args = parser.parse_args()
+    if args.command in {"bounds", "certify"}:
+        if args.result == "sad16":
+            if args.target not in (None, "aarch64") or args.scope == "region":
+                parser.error("sad16 certifies the AArch64 function only")
+            args.scope, args.target = "function", "aarch64"
+        else:
+            if args.target == "aarch64":
+                parser.error("select neoverse-v2 or neoverse-v3 for raid5")
+            args.scope = args.scope or "region"
+            args.target = args.target or "zen2"
+    if getattr(args, "scope", None) == "function" and args.model:
+        parser.error("function receipts use the current clock; omit --model")
     if getattr(args, "target", None) in nv.CORES:
         if (
             args.command == "probe"
@@ -89,7 +111,9 @@ def arguments() -> argparse.Namespace:
 
 def report(seal: Seal) -> None:
     p = seal.prices
-    print(f"raid5  {len(seal.region)} bytes  SHA-256 {sha256(seal.region).hexdigest()}")
+    print(
+        f"raid5  region  {len(seal.region)} bytes  SHA-256 {sha256(seal.region).hexdigest()}"
+    )
     print("Accelerando.Raid5.Eligible: adaptive reads; full x86 refinement assumed")
     for i, (cost, span) in enumerate(p.clocks, 1):
         print(
@@ -144,6 +168,11 @@ def neoverse(tmp: Path, args: argparse.Namespace) -> bool:
 def main(tmp: Path) -> bool:
     args = arguments()
     if args.command == "list":
+        print("Function (--scope function)")
+        for call in (calls.sad(), calls.zen(), calls.arm()):
+            for clock in call.models:
+                print(f"{call.result}  {clock.id}  {call.source.relative_to(ROOT)}")
+        print("Region (--scope region)")
         print(
             f"raid5  {TARGET}/hot-v1, hot-v2, hot-v3, hot-v4  kernels/raid5/rebuild.S"
         )
@@ -156,6 +185,14 @@ def main(tmp: Path) -> bool:
         return True
     targets = ("Historical",) if args.command == "check" else ()
     build(*targets)
+    if getattr(args, "scope", None) == "function":
+        calls.certify(
+            tmp,
+            args.target,
+            getattr(args, "elf", None),
+            as_json=getattr(args, "json", False),
+        )
+        return True
     if getattr(args, "target", None) in nv.CORES:
         return neoverse(tmp, args)
     if args.command in {"bounds", "certify"}:
@@ -188,6 +225,8 @@ def main(tmp: Path) -> bool:
         raise ValueError("receipt does not match evidence/raid5.json")
     if args.command == "check":
         graviton.check(tmp)
+        calls.replay(tmp, image)
+        run([sys.executable, ROOT / "tools/cards.py", tmp / "site"], check=True)
         lean(ROOT / "tools/Historical.lean")
         check_laws(tmp)
         if diagnose(tmp, image, cases, axes) != (EVIDENCE / "ranking.tsv").read_text():

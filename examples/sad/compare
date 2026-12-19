@@ -1,0 +1,135 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.14"
+# dependencies = ["unicorn==2.1.4"]
+# ///
+"""Compare the A64 symbol to FFmpeg's unaligned callback. Usage: compare ELF."""
+
+import ctypes as c
+import json
+import sys
+from collections.abc import Iterator
+from ctypes.util import find_library
+from hashlib import sha256
+from pathlib import Path
+from random import Random
+from subprocess import check_output
+
+from unicorn import (
+    UC_ARCH_ARM64,
+    UC_HOOK_MEM_READ,
+    UC_MODE_ARM,
+    UC_PROT_EXEC,
+    UC_PROT_READ,
+    Uc,
+)
+from unicorn import arm64_const as arm
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from linked import Image
+
+TEXT, DATA, SIZE, SP = 0x18000, 0x30000, 8192, 0x60000
+RETURN = TEXT + 2048
+type Case = tuple[int, int, int, int, bytes, int | None]
+
+
+def plane(seed: int) -> bytes:
+    if seed == 0:
+        return bytes(SIZE)
+    if seed == 1:
+        return bytes(4096) + bytes([255]) * 4096
+    return bytes((seed * (i * 13 + i // 39) + i * i // 17) % 256 for i in range(SIZE))
+
+
+def cases(rng: Random) -> Iterator[Case]:
+    vectors = check_output(
+        ["lake", "env", "lean", "--run", "examples/sad/Cases.lean"], cwd=ROOT, text=True
+    )
+    for row in vectors.splitlines():
+        a, s, b, t, seed, score = map(int, row.split())
+        yield a, s, b, t, plane(seed), score
+    yield SIZE - 16, -16, 0, 16, rng.randbytes(SIZE), None
+    yield SIZE - 16, 0, SIZE - 16, 0, rng.randbytes(SIZE), None
+    for _ in range(500):
+        s = rng.randrange(-240, 241)
+        t = rng.randrange(-240, 241)
+        a = rng.randrange(max(0, -s * 15), SIZE - 15 - max(0, s * 15))
+        b = rng.randrange(max(0, -t * 15), SIZE - 15 - max(0, t * 15))
+        yield a, s, b, t, rng.randbytes(SIZE), None
+
+
+def compare(path: Path) -> None:
+    symbol = json.loads((ROOT / "evidence/sad16.json").read_text())["symbol"]
+    code = Image.read(path, machine=183).function(symbol["name"])
+    if sha256(code).hexdigest() != symbol["sha256"]:
+        raise SystemExit("symbol differs from evidence/sad16.json")
+    lib = find_library("avutil")
+    if not lib:
+        raise SystemExit("missing libavutil")
+    select = c.CDLL(lib).av_pixelutils_get_sad_fn
+    select.restype = c.CFUNCTYPE(
+        c.c_int, c.c_void_p, c.c_ssize_t, c.c_void_p, c.c_ssize_t
+    )
+    select.argtypes = [c.c_int, c.c_int, c.c_int, c.c_void_p]
+    reference = select(4, 4, 0, None)
+    if not reference:
+        raise SystemExit("libavutil has no 16x16 SAD callback")
+
+    machine = Uc(UC_ARCH_ARM64, UC_MODE_ARM)
+    machine.mem_map(TEXT, 4096, UC_PROT_EXEC | UC_PROT_READ)
+    machine.mem_write(TEXT, code)
+    machine.mem_map(DATA, SIZE, UC_PROT_READ)
+    reads: list[int] = []
+
+    def record(_cpu, _type, address, size, _value, _data):
+        reads.extend(range(address - DATA, address + size - DATA))
+
+    machine.hook_add(UC_HOOK_MEM_READ, record)
+
+    rng = Random(7831)
+    for count, (a, s, b, t, data, ideal) in enumerate(cases(rng), 1):
+        machine.mem_write(DATA, data)
+        machine.reg_write(arm.UC_ARM64_REG_X30, RETURN)
+        for j, arg in enumerate((DATA + a, s, DATA + b, t)):
+            machine.reg_write(arm.UC_ARM64_REG_X0 + j, arg % 2**64)
+        kept = {arm.UC_ARM64_REG_X0 + j: rng.getrandbits(64) for j in range(19, 29)}
+        kept[arm.UC_ARM64_REG_X29] = rng.getrandbits(64)
+        kept[arm.UC_ARM64_REG_SP] = SP
+        for j in range(8, 16):
+            kept[arm.UC_ARM64_REG_Q0 + j] = rng.getrandbits(128)
+        for reg, bits in kept.items():
+            machine.reg_write(reg, bits)
+        for j in range(8):
+            machine.reg_write(arm.UC_ARM64_REG_Q0 + j, rng.getrandbits(128))
+
+        reads.clear()
+        machine.emu_start(TEXT, RETURN, count=80)
+        if machine.reg_read(arm.UC_ARM64_REG_PC) != RETURN or any(
+            machine.reg_read(reg) != bits for reg, bits in kept.items()
+        ):
+            raise ValueError(f"case {count}: return or preserved state changed")
+        expected = [
+            base + row * stride + col
+            for row in range(16)
+            for base, stride in ((a, s), (b, t))
+            for col in range(16)
+        ]
+        if reads != expected:
+            raise ValueError(f"case {count}: unexpected load sequence")
+        actual = machine.reg_read(arm.UC_ARM64_REG_W0)
+        buf = c.create_string_buffer(data)
+        ffmpeg = reference(c.byref(buf, a), s, c.byref(buf, b), t)
+        if actual != ffmpeg or (ideal is not None and actual != ideal):
+            raise ValueError(
+                f"case {count}: got {actual}, FFmpeg {ffmpeg}, Lean {ideal}"
+            )
+    print(
+        f"{count} cases matched {lib}: scores, load addresses and register checks passed"
+    )
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        raise SystemExit(__doc__)
+    compare(Path(sys.argv[1]))

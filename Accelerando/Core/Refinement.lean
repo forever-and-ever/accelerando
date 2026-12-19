@@ -1,4 +1,4 @@
-import Accelerando.Core.Certificate
+import Accelerando.Core.Worst
 
 namespace Accelerando
 
@@ -18,6 +18,25 @@ theorem Certified.excludes [LE Cost] {realizes : Code → Trace → Prop}
     (ok : correct p) (ran : runs p trace) : lo ≤ price trace :=
   proof.bound trace (bridge p ok trace ran)
 
+private theorem ratio {lo rate p q witness rival : Nat} (positive : 0 < rate)
+    (floor : lo ≤ rate * rival) (attained : q * (rate * witness) ≤ p * lo) :
+    q * witness ≤ p * rival := by
+  apply Nat.le_of_mul_le_mul_left _ positive
+  rw [Nat.mul_left_comm rate q, Nat.mul_left_comm rate p]
+  exact Nat.le_trans attained (Nat.mul_le_mul_left p floor)
+
+/-- A worst-case certificate only forces some expensive run of a rival.
+    Its service bound must cover that run, not just a sampled path. -/
+theorem WorstCertified.competitive {S : Type} {c : Contract S}
+    {admit : Behavior S Trace → Prop} {a b : Behavior S Trace} {work : Trace → Nat}
+    {lo hi rate p q witness rival : Nat}
+    (proof : WorstCertified c admit work a lo hi) (allowed : admit b)
+    (ok : Implements b c) (positive : 0 < rate)
+    (service : Ceiling c b work (rate * rival))
+    (attained : q * (rate * witness) ≤ p * lo) :
+    q * witness ≤ p * rival :=
+  ratio positive (proof.excludes allowed ok service) attained
+
 /-- A one-sided service law suffices. The witness time is bounded
     separately; the law need not predict it, nor price every path. -/
 theorem Certified.competitive {realizes runs : Code → Trace → Prop}
@@ -30,9 +49,6 @@ theorem Certified.competitive {realizes runs : Code → Trace → Prop}
     ∀ c, correct c → q * time code ≤ p * time c := by
   intro c ok
   obtain ⟨t, ran, paid⟩ := service c ok
-  have floor := Nat.le_trans (proof.excludes bridge ok ran) paid
-  apply Nat.le_of_mul_le_mul_left _ positive
-  rw [Nat.mul_left_comm rate q, Nat.mul_left_comm rate p]
-  exact Nat.le_trans attained (Nat.mul_le_mul_left p floor)
+  exact ratio positive (Nat.le_trans (proof.excludes bridge ok ran) paid) attained
 
 end Accelerando

@@ -18,6 +18,62 @@ rev = "<verified commit>"
 | ISA | Specification, sensitivity and accounting interface | Decode, safe execution, projection and target |
 | Algorithm | ISA fragment, target and general laws | Specification, lower bound, witness and replacement contract |
 
+## Certify a function
+
+1. Define the [contract](../Accelerando/Core/Contract.lean) before
+   choosing a witness. `Contract.observing pre expect observe` compares
+   a caller's expected observation with the actual exit. For a register
+   return, compare the result bits and frame, then use
+   [`ABI.protect`](../Accelerando/Core/Calling.lean) to add preserved
+   registers, stack and continuation. If only memory holds the result,
+   `abi.function` lifts the payload contract.
+2. Give the full behavior, including failure on any unsafe, missing or
+   divergent path. `Implements` requires a return, rules out every failure
+   and checks **all** returns. Use `Behavior.graph` only for a deterministic
+   partial execution. `Implements.seq` checks the intermediate contract and
+   joins traces before pricing. `Uniform` adds one fixed trace where justified.
+3. Choose the competitor class and its bridge. An
+   [`Experiment`](../Accelerando/Bounds/Experiment.lean) varies legal
+   entries and extracts an answer. `Replay` means agreement on observations
+   within a run's budget permits the same answer. A [`Basis`](../Accelerando/Bounds/Basis.lean)
+   identifies the least determining set. Pair independent bases only if
+   the caller can see both answers on **one** execution.
+4. Derive replay from operations. [`Store.Machine`](../Accelerando/Bounds/Store.lean)
+   permits arbitrary private state and branching. Charge each access
+   locally. [`Port.replay`](../Accelerando/Bounds/Port.lean) handles
+   read-after-write, overwritten inputs and the final patch. The
+   [spill example](../Accelerando/Results/Raid5/Spill.lean) reloads
+   scratch, skips redundant writes and reads the AMD64 return address
+   from memory. It instantiates both ABI adapters in the relaxation.
+5. Prove [`WorstCertified contract admit price witness L U`](../Accelerando/Core/Worst.lean).
+   The witness must be correct and admitted. Every legal witness trace
+   costs at most U. Each correct admitted rival has **some** legal trace
+   costing at least L. `WorstOptimal` sets L = U. Use `strengthen` for
+   a pointwise higher price that preserves the upper bound.
+6. Bind the complete function bytes, including cleanup and return, to the
+   execution in the theorem. [`Simulates.transport`](../Accelerando/Core/Substitution.lean)
+   replaces an abstract implementation by one preserving totality,
+   observations and priced traces. See [SAD](../examples/sad/) for a
+   data-dependent trace and [FunctionSeal](../tools/FunctionSeal.lean)
+   for the exact typed endpoint.
+
+The `replacement` theorem in each function receipt is independent of
+admission or cost. Given another implementation of the same contract,
+it proves both return safely and agree on every caller observation.
+It does not show that a particular library version or call site meets
+that contract.
+
+Replay is a relaxation. For a correct program with a known least
+determining set, the replay test alone can be equivalent to the desired
+read count. Do not assume it to justify a physical lower bound. Supply a
+[transfer argument](../Accelerando/Results/Raid5/Transfer.lean) from
+local access and projection laws. An ISA adapter still owes a complete,
+faithful execution, including all permitted instructions, helpers, implicit
+operands, permissions and unmodeled state. A checked witness decoder
+does not discharge those obligations for arbitrary competitors.
+
+## Certify a region
+
 [Core](../Accelerando/Core) separates the verified implementation from
 the competitor class. `Certified realizes eligible price code L U` gives
 one realized, eligible, fixed trace costing U and a floor L on every
@@ -214,7 +270,9 @@ prove the time optimum c, then certify instruction bounds on the
 eligible traces priced exactly c. The latter certificate must exhibit
 a trace of the same implementation at c. Keep its lower and upper
 counts separate until they meet. The traffic relaxation alone does
-not justify an architectural instruction count.
+not justify an architectural instruction count. For variable paths use
+`WorstCertified.lex_iff`: bound instructions on the paths at the worst
+price, not on an unrelated longest execution.
 
 ## Audit the choice of implementation
 
@@ -270,3 +328,5 @@ when choosing the minimum (`Ranked.ofFits`). To transfer a work
 certificate to elapsed time instead, [`Certified.competitive`](../Accelerando/Core/Refinement.lean)
 requires a service bound for every correct competitor and a separate
 upper bound on the witness, under the same workload and statistic.
+For functions, `WorstCertified.competitive` needs service on **all**
+legal rival runs. A warm median cannot stand in for that premise.

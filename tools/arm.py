@@ -166,7 +166,7 @@ class Seal:
     def report(self) -> None:
         p = self.prices["rebuild"]
         print(
-            f"raid5  {len(self.region)} bytes  SHA-256 {sha256(self.region).hexdigest()}"
+            f"raid5  region  {len(self.region)} bytes  SHA-256 {sha256(self.region).hexdigest()}"
         )
         print(
             "Accelerando.Raid5.Arm.Eligible: adaptive reads; full AArch64 refinement assumed"

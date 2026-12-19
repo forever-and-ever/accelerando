@@ -2,8 +2,12 @@
 
 [Kernel](../../kernels/raid5/aarch64/rebuild256.S) · [Proof](../../Accelerando/Results/Raid5/Rendezvous.lean) · [Receipt](../../evidence/aarch64/rendezvous.json) · [Measurements](../../evidence/aarch64/)
 
-One **384-byte** AArch64 region, two clocks. Measured cycles include
-the caller loop and return; model cycles price the region alone.
+The [388-byte function](../../evidence/aarch64/function.json) and
+384-byte inline region have separate certificates. Both minima coincide
+on each clock. [The function proof](../../Accelerando/Results/Raid5/ArmCall.lean)
+includes the return through X30 with no additional memory read.
+Measurements include the caller loop. The archived error tests still
+score region forecasts.
 
 | Target | Worst-case model optimum | Final two launch medians, cycles/call |
 |---|---:|---:|
@@ -31,18 +35,18 @@ NZCV are caller-saved. The only instruction after the region is `ret`.
 Use it for a full reconstruction, not a parity delta.
 
 ```sh
-bin/accelerando certify raid5 --target neoverse-v3 --elf UNSTRIPPED_ELF --json
-bin/accelerando bounds raid5 --target neoverse-v2
+bin/accelerando certify raid5 --scope function --target neoverse-v3 --elf UNSTRIPPED_ELF --json
+bin/accelerando bounds raid5 --scope function --target neoverse-v2
 ```
 
-Keep the symbols `rebuild256` and `rebuild256_end`. Certification checks
-the linked bytes and the return. The receipt gives both core prices.
+Keep the sized symbol `rebuild256`. For `--scope region`, also keep
+`rebuild256_end`. Each receipt gives both core prices.
 
 ## What is optimal
 
 Change any one input byte. The result changes, so a correct adaptive
-reader must observe that byte. On zero input with the destination
-initially all ones, all output bytes must also change. At most 16 bytes
+reader must observe that byte. On one all-ones page with the rest
+and the destination initially zero, all output bytes must also change. At most 16 bytes
 fit in a transfer. On that **same execution** every correct program
 therefore pays R ≥ 1,024 and W ≥ 256.
 
@@ -59,7 +63,8 @@ reads and allows arbitrary auxiliary histories. Applying the result to
 all AArch64 programs assumes the [ISA and accounting bridge](../../semantics.md#competitor-class):
 the projected execution is faithful, observed input bytes fit in
 charged reads, and changed output bytes fit in charged writes.
-The witness decoder does not restrict competitors.
+The witness decoder does not restrict competitors. The inline region's
+smaller set of scratch registers is not part of the function rules.
 
 ## Why the warm case differs
 

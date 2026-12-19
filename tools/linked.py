@@ -22,26 +22,45 @@ class Image:
             raise ValueError(
                 f"{path}: expected a little-endian ELF64 for machine {machine}"
             )
-        headers = check_output(["objdump", "-h", path], text=True)
-        sections = [
-            row.split() for row in headers.splitlines() if row.split()[1:2] == [".text"]
-        ]
+        # In an object, several sections can start at zero. Symbol values
+        # alone do not identify bytes: require the .text section index too.
+        table = check_output(["readelf", "-SWs", path.resolve()], text=True)
+        sections = re.findall(
+            r"^\s*\[\s*(\d+)\] \.text +PROGBITS +(\w+) +(\w+) +(\w+) +\w+ +\w*X\w* ",
+            table,
+            re.MULTILINE,
+        )
         if len(sections) != 1:
-            raise ValueError(f"{path}: expected one .text section")
-        text = sections[0]
-        size, vma, offset = (int(text[i], 16) for i in (2, 3, 5))
+            raise ValueError(f"{path}: expected one executable .text section")
+        index, *fields = sections[0]
+        vma, offset, size = (int(field, 16) for field in fields)
         body = data[offset : offset + size]
         if len(body) != size:
             raise ValueError(f"{path}: truncated .text")
-        table = check_output(["nm", "-S", path], text=True)
+        if data[16:18] == b"\x01\x00" and re.search(
+            rf"\] \S+ +RELA? +.*? +\d+ +{index} +\d+ *$", table, re.MULTILINE
+        ):
+            raise ValueError(f"{path}: .text has relocations; supply a linked ELF")
         symbols: dict[str, int] = {}
         sizes: dict[str, int] = {}
+        ambiguous: set[str] = set()
         for address, length, symbol in re.findall(
-            r"^([0-9a-f]+) (?:([0-9a-f]+) )?[tT] (\w+)$", table, re.MULTILINE
+            rf"^ *\d+: +([0-9a-f]+) +(\d+|0x[0-9a-f]+) +(?:FUNC|NOTYPE) +\w+ +\w+ +{index} +(\w+)$",
+            table,
+            re.MULTILINE,
         ):
-            symbols[symbol] = int(address, 16) - vma
-            if length:
-                sizes[symbol] = int(length, 16)
+            pos, n = int(address, 16) - vma, int(length, 0)
+            if symbol in symbols and (symbols[symbol], sizes.get(symbol, 0)) != (
+                pos,
+                n,
+            ):
+                ambiguous.add(symbol)
+            symbols[symbol] = pos
+            if n:
+                sizes[symbol] = n
+        for name in ambiguous:
+            symbols.pop(name)
+            sizes.pop(name, None)
         return cls(body, symbols, sizes)
 
     def function(self, name: str) -> bytes:

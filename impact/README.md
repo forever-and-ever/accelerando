@@ -89,7 +89,7 @@ CPU time in the accelerated operation to cut total CPU time by 0.5%.
 The tweet result favors the existing library. Profile short fields and
 late non-ASCII before enabling the extra scan.
 
-## Proof to attempt
+## ASCII block: remaining proof obligations
 
 The function tests **a 4,096-byte block for ASCII**, on any input starting
 at a multiple of 16. Return 1 in AL iff every high bit is clear. No writes.
@@ -108,8 +108,9 @@ Use worst-case hot-v1 price across contents and both alignments.
 3. The [hand-translated trace](Forecast.lean) has 129 or 130 read
    transfers, 184 instructions and a span of 43. Both alignments cost 65.
    Next: certify the 159 bytes from `fold16` to `fold16_end` and refine
-   adaptive reads to sectors. Neither the predicate nor the complete UTF-8
-   validator carries a machine-checked optimality proof yet.
+   adaptive reads to sectors. The [abstract scans](../examples/scans.md)
+   have tight probe bounds. Neither this assembly nor a complete UTF-8
+   validator has a cycle certificate.
 
 [Direct calls](direct.tsv), median core cycles per block, including return:
 

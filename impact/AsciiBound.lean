@@ -1,4 +1,4 @@
-import Accelerando.Bounds.Observation
+import Accelerando.Specs.Scan
 
 /- Conditional read bound for the all-zero 4 KiB block. Replay and the sector
     budget are obligations of the machine and model, respectively. -/
@@ -14,21 +14,26 @@ theorem minCycles {base c : Nat} (offset : base % 32 = 16)
     (seen : List Nat)
     (replay : Accelerando.DeterminesAt sector (allAscii base) (fun _ => 0) seen)
     (capacity : seen.length ≤ 2 * c) : 65 ≤ c := by
-  have must : (List.range' (base / 32) 129).length ≤ seen.length := by
-    apply replay.count (List.nodup_range' 1 (by decide))
-    intro s hs
-    simp only [List.mem_range'] at hs
-    let addr := max base (32*s)
-    refine ⟨fun k => if k = addr then 255 else 0, ?_, ?_⟩
-    · intro t ne
+  have agrees (m : Memory) :
+      allAscii base m ↔ Accelerando.Scan.ascii base 4096 m = true := by
+    simp only [Accelerando.Scan.ascii, decide_eq_true_eq, Accelerando.Scan.miss,
+      Accelerando.Scan.high, decide_eq_false_iff_not, Nat.not_le]
+    constructor
+    · exact fun h i => h _ (by omega) (by omega)
+    intro h k lo hi
+    have bound := h ⟨k-base,by omega⟩
+    simpa only [Nat.add_sub_of_le lo] using bound
+  let d := Accelerando.Scan.asciiBasis (by decide : 0 < 32) base 4096
+  have paid : d.keys.length ≤ 2 * c := by
+    apply (d.budget _).mp
+    refine ⟨seen,?_,capacity⟩
+    intro y same
+    have identical := replay y fun k h => by
       funext i
-      have miss : 32*t + i.val ≠ addr := by unfold addr; omega
-      simp [sector, miss]
-    · intro eq
-      have zero : allAscii base (fun _ => 0) := by simp [allAscii]
-      have bad := (eq.mp zero) addr (Nat.le_max_left _ _) (by unfold addr; omega)
-      simp at bad
-  simp only [List.length_range'] at must
+      simpa only [sector, Accelerando.sector, Nat.mul_comm 32 k] using congrFun (same k h) i
+    exact ((agrees _).mp (by simp [allAscii])).trans
+      ((agrees _).mp (identical.mp (by simp [allAscii]))).symm
+  simp [d, Accelerando.Scan.asciiBasis, Accelerando.Scan.basis, Accelerando.sectors] at paid
   omega
 
 end Ascii

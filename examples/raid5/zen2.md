@@ -2,7 +2,18 @@
 
 [Theorems](../../Accelerando/Results/Raid5/Zen2.lean) · [Receipt](../../evidence/raid5.json) · [Measurements](../../evidence/README.md)
 
-## Why 256 cycles
+## Function: 257 cycles
+
+[Function proof](../../Accelerando/Results/Raid5/ZenCall.lean) · [Receipt](../../evidence/function.json)
+
+Two independent callers can supply the same data and registers but
+different return addresses at entry RSP. Returning to the right one
+requires information from that slot, even if the rival avoids `ret`.
+That observation and 16,384 essential input bytes require at least
+513 read transfers. Two per cycle give **257**, rounded per invocation.
+The 77-byte symbol meets it including `vzeroupper; ret`.
+
+## Inline region: 256 cycles
 
 Flip one bit of any surviving byte. The answer must change. If an
 execution never observed that byte, it could replay identically after
@@ -26,7 +37,8 @@ fresh schedules, worst **1.306×**. No silicon optimum follows.
 
 ```sh
 lake build                                  # proofs, Lean 4 + Std
-bin/accelerando certify raid5 --json         # compare an ELF region to the proof
+bin/accelerando certify raid5 --scope region --json
+bin/accelerando certify raid5 --scope function --json
 ./check                                     # replay proofs, evidence and counterexamples
 bin/accelerando validate raid5 --table       # exits 1 on the recorded accuracy failures
 ```
@@ -46,14 +58,14 @@ Keep the original path for other sizes, aliasing, alignment or CPUs.
 
 **Substitution argument:** the call overwrites each output byte with the
 XOR of the corresponding four inputs, independent of the old output.
-Inputs are unchanged. The region uses only caller-saved registers;
-`vzeroupper` and `ret` follow it. This replaces exactly that operation,
+Inputs are unchanged. The function uses only caller-saved registers,
+clears upper lanes and returns through the caller’s slot. This replaces exactly that operation,
 not an in-place update or a variable-width RAID API.
 
 ```sh
-bin/accelerando certify raid5 --elf path/to/unstripped-binary
+bin/accelerando certify raid5 --scope function --elf path/to/unstripped-binary
 ```
 
-This checks `[rebuild, rebuild_end)` and the wrapper bytes in the named
-ELF. Dispatch, caller safety and application speedup are separate checks.
+This checks the complete `rebuild` symbol in the named ELF. The region
+receipt separately binds `[rebuild, rebuild_end)`. Dispatch, caller safety and application speedup are separate checks.
 Benchmark the real page layout and working set before switching.
