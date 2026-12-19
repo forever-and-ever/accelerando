@@ -49,6 +49,21 @@ for **every** trace t in its stated competitor class. Equality certifies
 optimality. A pointwise increase on that class preserves the lower bound;
 it preserves optimality if it leaves the witness price unchanged.
 
+An optional secondary objective orders costs lexicographically.
+Compare exact model prices first. Only equal prices compare the
+secondary cost. A certificate from (c, L) to (c, U) means the witness
+is optimal at price c and has a secondary certificate from L to U
+against precisely the eligible traces at c. The witness must realize
+both costs together. A certificate for c alone implies no secondary
+bound.
+
+For instruction count use the number of architectural instructions
+executed inside the same region, including setup and every loop trip.
+Count a fused pair of instructions twice and a single instruction
+expanded into several model events once. Do not count static code
+size, micro-operations or a measurement wrapper. A competitor
+projection must justify its count separately from its traffic.
+
 Each witness ISA is a projection: arguments name disjoint pages; offsets
 are natural numbers checked against the page limits. x86 uses ZF from
 CMP and 32-byte vectors. AArch64 uses Z from SUBS, a positive countdown
@@ -618,9 +633,12 @@ For archive diagnostics compare medians of equal-size batches within
 each launch only. Report the worst forced ratio, with one as the
 minimum. Test ties within the cheapest predicted class, any choice
 from that class against all contenders, and any choice from its
-undominated frontier against all contenders. Also test the full
-predicted order, reads and writes, and a diagnostic profile used
-to compute the frontier. Use the latest replayed clocks. Omit the
+undominated frontier against all contenders. Repeat the choice and
+frontier comparisons after minimizing dynamic instruction count among
+the cheapest. Keep all residual ties. These selections range over the
+observed controls, not the certificate's competitor class. Also test
+the full predicted order, reads and writes, and a diagnostic profile
+used to compute the frontier. Use the latest replayed clocks. Omit the
 clean-entry Zen 2 diagnostic and separate V3 pilot.
 
 A tariff exposes a fixed vector of counts and a price nondecreasing

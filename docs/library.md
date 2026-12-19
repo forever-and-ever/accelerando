@@ -201,6 +201,21 @@ address-blind operation sequences in Lean. Run `bin/accelerando distinguish
 raid5 --target neoverse-v3` for both chips and the
 [no-refit interventions](../evidence/aarch64/ablation.tsv).
 
+## Break a price tie
+
+Use [`prioritize`](../Accelerando/Core/LexCost.lean) for a strict
+hierarchy of costs. `minima (prioritize price instructions) candidates`
+keeps all cheapest candidates with the fewest executed instructions.
+`mem_prioritize` proves this is equivalent to filtering twice. A single
+cycle wins over any instruction saving.
+
+For a proof over all competitors, `Certified.lex_iff` splits the job:
+prove the time optimum c, then certify instruction bounds on the
+eligible traces priced exactly c. The latter certificate must exhibit
+a trace of the same implementation at c. Keep its lower and upper
+counts separate until they meet. The traffic relaxation alone does
+not justify an architectural instruction count.
+
 ## Audit the choice of implementation
 
 The same commands report worst slowdowns per target. See every launch
@@ -213,6 +228,8 @@ Each row maximizes time(a)/time(b) within one launch:
 | `ties` | Both have the lowest predicted price in the launch |
 | `choice` | a has the lowest predicted price |
 | `frontier` | a is an undominated member of that cheapest class |
+| `instructions` | a executes the fewest instructions among the cheapest |
+| `shortlist` | a is undominated among those instruction minima |
 | `clock` | a costs no more under the clock |
 | `transfers` | a has no more reads and no more writes |
 | `profile` | a uses no more of any recorded work coordinate |
@@ -238,9 +255,15 @@ after `lake build`. Supply one JSON object per line with a launch
 `label` and a nonempty array of `entries`. Each entry needs a unique
 `name`, positive measured `ticks`, predicted `price` and a same-width
 `work` array beginning with reads and writes. Use natural numbers
-and one workload per launch. The tool checks that the price respects
-the work order on those entries. It emits the first seven columns of
-the linked tables. Use single-line, tab-free names and labels.
+and one workload per launch. Set the optional launch field
+`instructionIndex` to the zero-based position of the dynamic instruction
+count in `work` (2 for the archives) to enable the two tie-break rows.
+Use decoded counts, not the number of model events: one post-indexed
+load can generate separate transfer and pointer-update events.
+
+The tool checks that the price respects the work order on those
+entries. It emits the first seven columns of the linked tables.
+Use single-line, tab-free names and labels.
 
 Even uniform time estimates within a factor e allow a loss of e²
 when choosing the minimum (`Ranked.ofFits`). To transfer a work

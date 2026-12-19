@@ -1,4 +1,5 @@
 import Accelerando.Bounds.Circuit
+import Accelerando.Core.LexCost
 import Accelerando.Models.Counted
 import Accelerando.Models.Indexed
 import Accelerando.Results.Raid5.Readback

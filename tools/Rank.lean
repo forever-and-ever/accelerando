@@ -1,3 +1,4 @@
+import Accelerando.Core.LexCost
 import Accelerando.Validation.Ranking
 import Lean.Data.Json
 
@@ -13,6 +14,7 @@ structure Entry where
 structure Launch where
   label : String
   entries : List Entry
+  instructionIndex : Option Nat := none
   deriving FromJson
 
 private def validName (s : String) :=
@@ -40,16 +42,22 @@ def rank (launch : Launch) : IO Unit := do
       xs.any (fun x => !validName x.name || x.ticks == 0 || x.work.size != n) ||
       (xs.map Entry.name).eraseDups.length != xs.length then
     throw (IO.userError s!"{tag}: inconsistent observations")
+  if let some i := launch.instructionIndex then
+    if i < 2 || i ≥ n then throw (IO.userError s!"{tag}: invalid instruction index")
   let axes := fun (x : Entry) (i : Fin n) => x.work[i.val]!
   let profile := NoMore axes
   if xs.any fun a => xs.any fun b => decide (profile a b) && a.price > b.price then
     throw (IO.userError s!"{tag}: profile order contradicts clock")
-  let best := xs.foldl (fun p x => min p x.price) first.price
-  let ties := xs.filter (·.price == best)
+  let ties := minima Entry.price xs
   let kept := frontier profile ties
   report tag "ties" ties profile (fun a b => a.price = b.price)
-  report tag "choice" xs profile (fun a _ => a.price = best)
+  report tag "choice" xs profile (fun a _ => a ∈ ties)
   report tag "frontier" xs profile (fun a _ => a ∈ kept)
+  if let some i := launch.instructionIndex then
+    let fewest := minima (prioritize Entry.price (fun x => x.work[i]!)) xs
+    let shortlist := frontier profile fewest
+    report tag "instructions" xs profile (fun a _ => a ∈ fewest)
+    report tag "shortlist" xs profile (fun a _ => a ∈ shortlist)
   report tag "clock" xs profile (fun a b => a.price ≤ b.price)
   report tag "transfers" xs profile (NoMore fun x (i : Fin 2) => x.work[i.val]!)
   report tag "profile" xs profile profile

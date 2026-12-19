@@ -188,6 +188,7 @@ def check_axioms(
 def check_laws(tmp: Path) -> None:
     facts = (
         "Certified.competitive",
+        "Certified.lex_iff",
         "FanIn.Circuit.feasible",
         "FanIn.Feasible.bound",
         "FanIn.binary_iff",
@@ -206,6 +207,8 @@ def check_laws(tmp: Path) -> None:
         "Validation.worst_spec",
         "Zen2.Pipeline.tariff_price",
         "frontier.covers",
+        "mem_minima",
+        "mem_prioritize",
     )
     source = tmp / "Laws.lean"
     source.write_text(

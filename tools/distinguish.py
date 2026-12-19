@@ -76,7 +76,8 @@ def ranking(tmp: Path, launches: dict[str, list[Entry]]) -> str:
     with path.open("w") as out:
         for label, entries in launches.items():
             cases = [asdict(x) for x in sorted(entries, key=lambda x: x.name)]
-            print(json.dumps({"label": label, "entries": cases}), file=out)
+            launch = {"label": label, "entries": cases, "instructionIndex": 2}
+            print(json.dumps(launch), file=out)
     rows = [
         "launch\torder\twork\tslower\tfaster\tslow_batch_cycles\tfast_batch_cycles\tfactor"
     ]
