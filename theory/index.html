@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Perfect kernels · Accelerando</title>
-<meta name="description" content="For each kernel, Lean proves that no correct program is cheaper than ours under a model of the processor. We then measure how well that model predicts the chip.">
+<title>What optimal means · Accelerando</title>
+<meta name="description" content="What must every correct program pay? Each result pairs a lower bound with a callable implementation that meets it. The unit matters: a memory transfer and a model cycle answer different questions.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Perfect kernels · Accelerando">
-<meta property="og:description" content="For each kernel, Lean proves that no correct program is cheaper than ours under a model of the processor. We then measure how well that model predicts the chip.">
+<meta property="og:title" content="What optimal means · Accelerando">
+<meta property="og:description" content="What must every correct program pay? Each result pairs a lower bound with a callable implementation that meets it. The unit matters: a memory transfer and a model cycle answer different questions.">
 <meta property="og:url" content="https://accelerando.eternalist.moe/theory/">
 <link rel="canonical" href="https://accelerando.eternalist.moe/theory/">
 <link rel="icon" href="../favicon.svg">
@@ -16,8 +16,8 @@
 <body>
 <header class="bezel"><a class="mark" href="../">Accelerando</a><nav><a href="../theory/" aria-current="true">Theory</a><a href="../challenges/">Challenges</a><a href="https://github.com/forever-and-ever/accelerando">Source</a></nav></header>
 <main>
-<article class="paper"><h1>Perfect kernels</h1><p>A superoptimizer searches for a cheaper program until its budget runs out, and the result says nothing about the programs it never tried. We call a kernel perfect when no correct program is cheaper, and we prove it. For each kernel we fix a contract and a cost model of one processor. Lean then checks two facts. The bytes we ship compute the function at cost c, and every correct replacement costs at least c. The second fact holds against a competitor stronger than any real program, one that computes for free and pays only for the input it reads and the output it writes.</p><p>The proof concerns the model, so we test the model separately. We freeze it, predict the cycle counts of implementations it has never seen, and compare them with hardware counters. A model passes if every prediction is within 1.2× of its measurement, and one that fails stays published under its own name. The first kernel is RAID-5 page reconstruction, on Zen 2 and on two Graviton cores. On the Graviton cores we also bet that no routine with the same contract is more than 1.10× faster than ours. No proof backs the bet, and it stands until someone beats it. We intend to do the same for the routines most programs spend their time in, each a drop-in replacement whose proof an agent can replay.</p></article>
-<footer class="colophon">Revision <a href="https://github.com/forever-and-ever/accelerando/commit/0af37250e5e6bc2b9ee28603147e5852efebaa4a">0af3725</a> · MIT-0</footer>
+<article class="paper"><h1>What optimal means</h1><p>Give a rival the same interface. It can branch on the input, use different instructions, spill registers, consult constants or call helpers. It owes the caller a normal return, the right answer and the state the ABI preserves. Access permissions apply throughout. An inline region can have a different contract: a register the ABI allows a function to overwrite might still be live at a particular call site.</p><p>The witness must work on every legal input and every path must cost at most C. For each correct rival, one legal execution costing at least C is enough. When both proofs hold, C is the minimum worst-case cost. There may be ties. A minimum need not win on every input.</p><p>For example, suppose a video routine returns zero for two identical blocks. If it skipped one sector, changing a pixel in that sector would leave the execution unchanged but require a different answer. Lean checks how this reasoning survives branches and writes to scratch memory. Relating a processor to the execution and accounting rules remains an explicit assumption.</p><p>Model cycles are predictions. We freeze a clock, score held-out implementations and report its largest error factor in either direction. The target is 1.2×. The tests use the original region predictions and recorded harnesses. They do not establish an error bound for other implementations or a hardware speed record.</p></article>
+<footer class="colophon">Revision <a href="https://github.com/forever-and-ever/accelerando/commit/90a52bade9ed3212f454ee586956c51d915d1881">90a52ba</a> · MIT-0</footer>
 </main>
 </body>
 </html>

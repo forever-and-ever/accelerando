@@ -1,0 +1,131 @@
+{
+  "format": "accelerando/function/v1",
+  "result": "raid5",
+  "isa": "x86_64",
+  "abi": "System V AMD64",
+  "symbol": {
+    "name": "rebuild",
+    "source": "kernels/raid5/rebuild.S",
+    "bytes": 77,
+    "sha256": "0752722d4715e19a273a9368ae4509b6723219e73dd57d8918494fabef59f2f2"
+  },
+  "objective": "worst case, first instruction through return",
+  "unit": "model cycles",
+  "specification": "Accelerando.Raid5.Zen.Function.contract",
+  "competitors": "Accelerando.Raid5.Zen.Function.Admitted",
+  "correctness": "Accelerando.Raid5.Zen.Function.correct",
+  "substitution": "Accelerando.Raid5.Zen.Function.replacement",
+  "transfer": "Accelerando.Raid5.Zen.Function.transfer",
+  "proof": "Accelerando/Results/Raid5/ZenCall.lean",
+  "contract": "Page function",
+  "contract_sha256": "9b77a7c506e79691eb1a951b33e705a734e5f6b447335a13ec817bdf2fd24343",
+  "rules": {
+    "function": [
+      {
+        "rule": "Inputs",
+        "obligation": "Five disjoint 4,096-byte pages aligned to 4,096 in ordinary write-back memory. All readable, only out writable. Arbitrary contents. Valid nonwrapping one-past addresses.",
+        "reason": "Fix the layout without hidden padding or aliasing."
+      },
+      {
+        "rule": "Result",
+        "obligation": "Write the bytewise XOR of the four inputs to out. Only out may change.",
+        "reason": "Reconstruct any missing member, even if out already holds the answer."
+      },
+      {
+        "rule": "Charge",
+        "obligation": "Minimize worst-case model cycles, first instruction through return. Include every sector touched by each operand, even for implicit and bulk operations.",
+        "reason": "Compare all callee work on the same call."
+      }
+    ],
+    "common": [
+      {
+        "rule": "Freedom",
+        "obligation": "Any legal user instruction, enabled extension, control flow or temporary register contents consistent with the platform. Restore what the caller owns on return.",
+        "reason": "Admit ordinary compiled code, including non-leaves."
+      },
+      {
+        "rule": "Effects",
+        "obligation": "Use the declared buffers as data, private stack, read-only constants and helpers. Respect permissions throughout. Return normally with ordinary memory ordering. No other visible effects.",
+        "reason": "A caller supplies no additional buffers or mutable workspace."
+      },
+      {
+        "rule": "Stack",
+        "obligation": "Declare a finite bound including callees. Give both implementations the larger extent, disjoint from code and buffers.",
+        "reason": "Allow spills without a leaf-only rule or fixed stack cap."
+      },
+      {
+        "rule": "Isolation",
+        "obligation": "One thread, independent calls. No input advice, cross-call reuse, timing observations, nonarchitectural channels or external work.",
+        "reason": "Compare one answer on fresh data, not a cache or a batch."
+      },
+      {
+        "rule": "Boundary",
+        "obligation": "Independently callable, unknown callers. Include helpers and cleanup. Exclude incoming call, caller setup and external dispatch. No inlining.",
+        "reason": "Keep the same replacement interface."
+      },
+      {
+        "rule": "Assumption",
+        "obligation": "ELF extraction, ABI and address mapping must be faithful. Agreement on charged input observations must permit replay of the same result.",
+        "reason": "Apply the proof beyond the checked instruction slice."
+      }
+    ],
+    "platform": [
+      {
+        "rule": "Platform",
+        "obligation": "Linux x86-64, AVX2 enabled, no CET. RSP + 8 is 16-byte aligned.",
+        "reason": "No register is promised to carry the return address."
+      },
+      {
+        "rule": "Return",
+        "obligation": "Resume at the return address in the entry stack slot with RSP advanced by 8. Restore RBX, RBP, R12\u2013R15, x87 and MXCSR controls. Clear DF and return in x87 mode.",
+        "reason": "All YMM registers are caller-saved. A 128-byte red zone is available subject to call rules."
+      }
+    ],
+    "interface": [
+      {
+        "rule": "Arguments",
+        "obligation": "RDI = out; RSI, RDX, RCX, R8 = inputs.",
+        "reason": "Five pointers in System V order."
+      },
+      {
+        "rule": "Projection",
+        "obligation": "Assume faithful x86 execution and 32-byte sector accounting, including implicit reads. Two callers can differ only in the return slot.",
+        "reason": "Returning to the right caller requires information beyond the input pages."
+      }
+    ]
+  },
+  "instructions": 899,
+  "reads": 513,
+  "writes": 128,
+  "models": [
+    {
+      "id": "accelerando/x86_64/zen2/hot-v4",
+      "model_sha256": "44e120f308b26c4901ca86156cbc57a6f4b73b2ef5f64469d3e690f255b6c64a",
+      "lower": 257,
+      "upper": 257,
+      "theorem": "Accelerando.Raid5.Zen.Function.optimalV4"
+    }
+  ],
+  "axioms": {
+    "Accelerando.Raid5.Zen.Function.correct": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.Raid5.Zen.Function.replacement": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.Raid5.Zen.Function.transfer": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Accelerando.Raid5.Zen.Function.optimalV4": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "toolchain": "leanprover/lean4:v4.33.1"
+}

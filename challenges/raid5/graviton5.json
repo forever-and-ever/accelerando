@@ -1,0 +1,143 @@
+{
+  "format": "accelerando/function/v1",
+  "result": "raid5",
+  "isa": "aarch64",
+  "abi": "AAPCS64",
+  "symbol": {
+    "name": "rebuild256",
+    "source": "kernels/raid5/aarch64/rebuild256.S",
+    "bytes": 388,
+    "sha256": "f88c8d44bc2da6f2a65ce4f2234d268b63937dddbe2eb3e16858845e5bc26cb8"
+  },
+  "objective": "worst case, first instruction through return",
+  "unit": "model cycles",
+  "specification": "Accelerando.Raid5.Arm.Function.contract",
+  "competitors": "Accelerando.Raid5.Arm.Function.Admitted",
+  "correctness": "Accelerando.Raid5.Arm.Function.correct",
+  "substitution": "Accelerando.Raid5.Arm.Function.replacement",
+  "transfer": "Accelerando.Raid5.Arm.Function.transfer",
+  "proof": "Accelerando/Results/Raid5/ArmCall.lean",
+  "contract": "Page function",
+  "contract_sha256": "9b77a7c506e79691eb1a951b33e705a734e5f6b447335a13ec817bdf2fd24343",
+  "rules": {
+    "function": [
+      {
+        "rule": "Inputs",
+        "obligation": "Five disjoint 4,096-byte pages aligned to 4,096 in ordinary write-back memory. All readable, only out writable. Arbitrary contents. Valid nonwrapping one-past addresses.",
+        "reason": "Fix the layout without hidden padding or aliasing."
+      },
+      {
+        "rule": "Result",
+        "obligation": "Write the bytewise XOR of the four inputs to out. Only out may change.",
+        "reason": "Reconstruct any missing member, even if out already holds the answer."
+      },
+      {
+        "rule": "Charge",
+        "obligation": "Minimize worst-case model cycles, first instruction through return. Include every sector touched by each operand, even for implicit and bulk operations.",
+        "reason": "Compare all callee work on the same call."
+      }
+    ],
+    "common": [
+      {
+        "rule": "Freedom",
+        "obligation": "Any legal user instruction, enabled extension, control flow or temporary register contents consistent with the platform. Restore what the caller owns on return.",
+        "reason": "Admit ordinary compiled code, including non-leaves."
+      },
+      {
+        "rule": "Effects",
+        "obligation": "Use the declared buffers as data, private stack, read-only constants and helpers. Respect permissions throughout. Return normally with ordinary memory ordering. No other visible effects.",
+        "reason": "A caller supplies no additional buffers or mutable workspace."
+      },
+      {
+        "rule": "Stack",
+        "obligation": "Declare a finite bound including callees. Give both implementations the larger extent, disjoint from code and buffers.",
+        "reason": "Allow spills without a leaf-only rule or fixed stack cap."
+      },
+      {
+        "rule": "Isolation",
+        "obligation": "One thread, independent calls. No input advice, cross-call reuse, timing observations, nonarchitectural channels or external work.",
+        "reason": "Compare one answer on fresh data, not a cache or a batch."
+      },
+      {
+        "rule": "Boundary",
+        "obligation": "Independently callable, unknown callers. Include helpers and cleanup. Exclude incoming call, caller setup and external dispatch. No inlining.",
+        "reason": "Keep the same replacement interface."
+      },
+      {
+        "rule": "Assumption",
+        "obligation": "ELF extraction, ABI and address mapping must be faithful. Agreement on charged input observations must permit replay of the same result.",
+        "reason": "Apply the proof beyond the checked instruction slice."
+      }
+    ],
+    "platform": [
+      {
+        "rule": "Platform",
+        "obligation": "Linux AArch64, little-endian, Advanced SIMD. All enabled extensions, including SVE2 where available. Base PCS, non-streaming, private ZA. No X18 reservation or enforced landing pad.",
+        "reason": "Ordinary Linux C calls without scalable arguments, results or branch protection."
+      },
+      {
+        "rule": "Return",
+        "obligation": "Resume the entry link. Keep SP aligned at public interfaces and stack accesses. Restore SP, X19\u2013X29, low 64 bits of V8\u2013V15 and required FPCR state. No red zone.",
+        "reason": "X0\u2013X17, LR, other vector bits, predicates, FFR, NZCV and FPSR are volatile. X18 is platform-specific."
+      }
+    ],
+    "interface": [
+      {
+        "rule": "Arguments",
+        "obligation": "X0 = out; X1\u2013X4 = inputs.",
+        "reason": "Five pointers in base PCS order."
+      },
+      {
+        "rule": "Projection",
+        "obligation": "Assume faithful A64 execution and event projection. Account for changed bytes in 16-byte write sectors.",
+        "reason": "On a stripe that changes every output byte, both read and write demand constrain price."
+      }
+    ]
+  },
+  "instructions": 1522,
+  "reads": 1024,
+  "writes": 256,
+  "models": [
+    {
+      "id": "accelerando/aarch64/neoverse-v3/hot-v4",
+      "model_sha256": "b48ea5e830775245c5a176dc84c1a41e4cd8dbb8eceb6be8b56959c3429f12b6",
+      "lower": 436,
+      "upper": 436,
+      "theorem": "Accelerando.Raid5.Arm.Function.optimalV3"
+    },
+    {
+      "id": "accelerando/aarch64/neoverse-v2/hot-v3",
+      "model_sha256": "b48ea5e830775245c5a176dc84c1a41e4cd8dbb8eceb6be8b56959c3429f12b6",
+      "lower": 544,
+      "upper": 544,
+      "theorem": "Accelerando.Raid5.Arm.Function.optimalV2"
+    }
+  ],
+  "axioms": {
+    "Accelerando.Raid5.Arm.Function.correct": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.Raid5.Arm.Function.replacement": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.Raid5.Arm.Function.transfer": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Accelerando.Raid5.Arm.Function.optimalV3": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.Raid5.Arm.Function.optimalV2": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "toolchain": "leanprover/lean4:v4.33.1"
+}
