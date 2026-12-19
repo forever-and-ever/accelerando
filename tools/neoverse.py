@@ -23,8 +23,9 @@ RECORD = EVIDENCE / "aarch64"
 WITNESS = "rebuild256"
 WIDE = arm.SOURCE.with_name("rebuild256.S")
 CORES = ("neoverse-v3", "neoverse-v2")
-MODELS = ("hot-v2", "hot-v1")
-SUITES = ("fit", "order", "blind")
+MODELS = (("hot-v2", "hot-v1"), ("hot-v3", "hot-v2"))
+FIRST = ("fit", "order", "blind")
+SUITES = (*FIRST, "address", "phase", "reserve")
 THEOREMS = (
     "Raid5.Arm.Wide.optimalV3",
     "Raid5.Arm.Wide.optimalV2",
@@ -37,14 +38,21 @@ THEOREMS = (
     "overlap_le",
     "AArch64.lower_safe",
     "Validation.incompatible",
+    "Raid5.Arm.Wide.Local.optimalV3",
+    "Raid5.Arm.Wide.Local.optimalV2",
+    "Raid5.Arm.Wide.hardTraffic",
+    "AArch64.readKeys_length",
+    "Recent.step",
+    "Flow.Profile.blend_covers",
+    "Neoverse.previous",
 )
 
 
-def model_id(index: int) -> str:
-    return f"accelerando/aarch64/{CORES[index]}/{MODELS[index]}"
+def model_id(index: int, *, locality: bool) -> str:
+    return f"accelerando/aarch64/{CORES[index]}/{MODELS[locality][index]}"
 
 
-def clock_digest() -> str:
+def clock_digest(*, locality: bool) -> str:
     files = [
         "ISA/AArch64/Execution",
         "Models/AArch64",
@@ -53,6 +61,8 @@ def clock_digest() -> str:
         "Models/Overlap",
         "Models/Neoverse",
     ]
+    if locality:
+        files.extend(["Models/Contention", "Models/Footprint", "Models/Counted"])
     digest = sha256(bytes.fromhex(arm.clock_digest()))
     for stem in files:
         digest.update(
@@ -70,8 +80,16 @@ class Price(Counts):
     service_v2: int
     cycles_v3: int
     cycles_v2: int
+    immediate: int
+    near: int
+    aliases: int
+    vectors: int
+    locality_v3: int
+    locality_v2: int
 
-    def cycles(self, index: int) -> int:
+    def cycles(self, index: int, *, locality: bool) -> int:
+        if locality:
+            return (self.locality_v3, self.locality_v2)[index]
         return (self.cycles_v3, self.cycles_v2)[index]
 
 
@@ -101,32 +119,33 @@ def body(image: Image, name: str) -> bytes:
 @dataclass(frozen=True, slots=True)
 class Certificate:
     region: bytes
-    endpoints: tuple[int, int]
+    endpoints: tuple[tuple[int, int], tuple[int, int]]
     prices: dict[str, Price]
     axioms: dict[str, list[str]]
 
-    def receipt(self) -> dict[str, object]:
+    def receipt(self, *, locality: bool) -> dict[str, object]:
+        namespace = "Accelerando.Raid5.Arm.Wide" + (".Local" if locality else "")
         p = self.prices[WITNESS]
         result = raid5_receipt(
             Platform(
                 "aarch64",
                 "Advanced SIMD",
                 "AAPCS64 (little-endian)",
-                "Accelerando.Raid5.Arm.Wide",
+                namespace,
                 "AArch64",
             ),
             self.region,
             p,
             [
                 {
-                    "id": model_id(i),
-                    "clock_sha256": clock_digest(),
+                    "id": model_id(i, locality=locality),
+                    "clock_sha256": clock_digest(locality=locality),
                     "lower": bound,
-                    "upper": p.cycles(i),
+                    "upper": p.cycles(i, locality=locality),
                     "span": p.span,
-                    "theorem": "Accelerando." + THEOREMS[i],
+                    "theorem": f"{namespace}.optimalV{3 - i}",
                 }
-                for i, bound in enumerate(self.endpoints)
+                for i, bound in enumerate(self.endpoints[locality])
             ],
             self.axioms,
             symbol=WITNESS,
@@ -136,16 +155,21 @@ class Certificate:
             "Every correct replacement admits replay within its charged input reads.",
             "On zero inputs with output initially 0xff, changed bytes are covered by charged writes.",
         ]
+        result["selection"] = (
+            "Measured tie-break among equal-price schedules; not unique."
+        )
         return result
 
-    def report(self, index: int) -> None:
+    def report(self, index: int, *, locality: bool) -> None:
         print(
             f"raid5  {len(self.region)} bytes  SHA-256 {sha256(self.region).hexdigest()}"
         )
         print(
             "Adaptive reads and output coverage on the hard input; full AArch64 refinement assumed"
         )
-        print(f"{model_id(index)}  lower = upper = {self.endpoints[index]} cycles")
+        print(
+            f"{model_id(index, locality=locality)}  lower = upper = {self.endpoints[locality][index]} cycles"
+        )
 
 
 def certify(
@@ -175,33 +199,63 @@ def certify(
     linked.write_text(
         (ROOT / "tools/NeoverseSeal.lean").read_text()
         + f"\nexample : Raid5.Arm.Wide.image = {list(region)} := by decide +kernel\n"
-        + "".join(f"#eval score {list(b)}\n" for b in regions.values())
+        + "".join(f"#eval analyze {list(b)}\n" for b in regions.values())
     )
     lines = lean(linked).splitlines()
     n = len(THEOREMS)
     axioms = check_axioms(lines[:n], THEOREMS)
-    first, second = map(int, lines[n].split())
+    first, second, latest, other = map(int, lines[n].split())
     prices = {
         key: Price(*map(int, line.split()))
         for key, line in zip(regions, lines[n + 1 :], strict=True)
     }
-    if (prices[WITNESS].cycles_v3, prices[WITNESS].cycles_v2) != (first, second):
+    p = prices[WITNESS]
+    if (p.cycles_v3, p.cycles_v2) != (first, second) or (
+        p.locality_v3,
+        p.locality_v2,
+    ) != (latest, other):
         raise ValueError("linked and certified costs differ")
-    return Certificate(region, (first, second), prices, axioms)
+    return Certificate(region, ((first, second), (latest, other)), prices, axioms)
 
 
-def forecast(tmp: Path, cert: Certificate, suite: str) -> str:
+def prediction_file(suite: str, *, locality: bool) -> Path:
+    ext = ".locality.tsv" if locality and suite in FIRST else ".tsv"
+    return RECORD / (suite + ext)
+
+
+def forecast(tmp: Path, cert: Certificate, suite: str, *, locality: bool) -> str:
     img = Image.read(tmp / suite, machine=183)
+    detail = (
+        "immediate\tnear\taliases\tvectors" if locality else "service_v3\tservice_v2"
+    )
     lines = [
         f"cohort\t{arm.suite_id(suite)}",
-        f"clock\t{clock_digest()}",
-        "variant\tinstructions\treads\twrites\thits\tdepth\tspan\tservice_v3\tservice_v2\tcycles_v3\tcycles_v2\tsha256",
+        f"clock\t{clock_digest(locality=locality)}",
+        (
+            "variant\tinstructions\treads\twrites\thits\tdepth\tspan\t"
+            f"{detail}\tcycles_v3\tcycles_v2\tsha256"
+        ),
     ]
     for name in names(suite):
         p = cert.prices[name]
         digest = sha256(img.function(name)).hexdigest()
-        lines.append(
-            f"{name}\t{p.instructions}\t{p.reads}\t{p.writes}\t{p.hits}\t{p.depth}\t{p.span}\t"
-            f"{p.service_v3}\t{p.service_v2}\t{p.cycles_v3}\t{p.cycles_v2}\t{digest}"
+        details = (
+            (p.immediate, p.near, p.aliases, p.vectors)
+            if locality
+            else (p.service_v3, p.service_v2)
         )
+        fields = [
+            name,
+            p.instructions,
+            p.reads,
+            p.writes,
+            p.hits,
+            p.depth,
+            p.span,
+            *details,
+            p.cycles(0, locality=locality),
+            p.cycles(1, locality=locality),
+            digest,
+        ]
+        lines.append("\t".join(map(str, fields)))
     return "\n".join(lines) + "\n"

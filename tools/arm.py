@@ -71,8 +71,10 @@ def suite_id(suite: str) -> str:
         LAB / f"{suite}.h",
         LAB / f"{suite}.S",
     ]
-    if suite == "blind":
+    if suite in {"blind", "reserve"}:
         inputs.append(SOURCE.with_name("rebuild256.S"))
+    if suite == "reserve":
+        inputs.extend([LAB / "compiler.c", LAB / "compiler.S"])
     files = {
         str(f.relative_to(ROOT)): sha256(f.read_bytes()).hexdigest() for f in inputs
     }

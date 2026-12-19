@@ -56,8 +56,19 @@ theorem floor (c : Core) {t : Trace} (h : Eligible t) :
   obtain ⟨a, b⟩ := traffic_iff.mp h
   exact Neoverse.trafficFloor c (by omega) (by omega)
 
-/-- For any correct adaptive program, there is a run reaching the
-    floor. The write-accounting premise concerns only the zero stripe. -/
+/-- For any correct adaptive program, both traffic obligations hold on
+    one run. The write-accounting premise concerns only the zero stripe. -/
+theorem hardTraffic {S : Type} (step : S → Adaptive.Action S Nat Octet Page Op 16)
+    {s : S} (solves : Adaptive.Solves (fun m : Raid5.Memory => m) answer Op.reads step s)
+    (framed : ∀ ids ops, Adaptive.Exec (fun m : Raid5.Memory => m) Op.reads step
+      (fun _ => 0) s ids ops (answer (fun _ => 0)) →
+      Written (fun _ => 255) (answer (fun _ => 0)) 16 Op.writes ops) :
+    ∃ ids ops, Adaptive.Exec (fun m : Raid5.Memory => m) Op.reads step (fun _ => 0)
+        s ids ops (answer (fun _ => 0)) ∧
+      Traffic 16 Op.reads Op.writes ops := by
+  obtain ⟨ids, ops, ran⟩ := solves (fun _ => 0)
+  exact ⟨ids, ops, ran, ran.accounted solves, framed _ _ ran⟩
+
 theorem hardRun {S : Type} (step : S → Adaptive.Action S Nat Octet Page Op 16)
     {s : S} (solves : Adaptive.Solves (fun m : Raid5.Memory => m) answer Op.reads step s)
     (framed : ∀ ids ops, Adaptive.Exec (fun m : Raid5.Memory => m) Op.reads step
@@ -66,9 +77,8 @@ theorem hardRun {S : Type} (step : S → Adaptive.Action S Nat Octet Page Op 16)
     ∃ ids ops, Adaptive.Exec (fun m : Raid5.Memory => m) Op.reads step (fun _ => 0)
         s ids ops (answer (fun _ => 0)) ∧
       ∀ stores c, (traffic c).floor 1024 256 ≤ price c ⟨ops, stores⟩ := by
-  obtain ⟨ids, ops, ran⟩ := solves (fun _ => 0)
-  exact ⟨ids, ops, ran, fun stores c => floor c (t := ⟨ops, stores⟩)
-    ⟨ran.accounted solves, framed _ _ ran⟩⟩
+  obtain ⟨ids, ops, ran, paid⟩ := hardTraffic step solves framed
+  exact ⟨ids, ops, ran, fun stores c => floor c (t := ⟨ops, stores⟩) paid⟩
 
 theorem certify (c : Core) (attained : price c trace = (traffic c).floor 1024 256) :
     Optimal Realizes Eligible (price c) image ((traffic c).floor 1024 256) :=

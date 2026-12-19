@@ -13,7 +13,7 @@
     "sha256": "004b2ae3d370bee8e12fc5173b51420cd2383c77c5c4c8b868a9921e6da7a6a9"
   },
   "specification": "Accelerando.Raid5.answer",
-  "contract_sha256": "560ef3626e0662a18990b4883de7c3c1a8d3c83ee9e5a1afb60d590bb76115ae",
+  "contract_sha256": "b7b366b741c850034d429cd3fde4617eef8d063e99733e78da2c891729ecc754",
   "implementation": "Accelerando.Raid5.Arm.Wide.Realizes",
   "competitors": "Accelerando.Raid5.Arm.Wide.Eligible",
   "assumptions": [
@@ -91,7 +91,36 @@
     ],
     "Accelerando.Validation.incompatible": [
       "propext"
+    ],
+    "Accelerando.Raid5.Arm.Wide.Local.optimalV3": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.Raid5.Arm.Wide.Local.optimalV2": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.Raid5.Arm.Wide.hardTraffic": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Accelerando.AArch64.readKeys_length": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Accelerando.Recent.step": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Accelerando.Flow.Profile.blend_covers": [
+      "propext"
+    ],
+    "Accelerando.Neoverse.previous": [
+      "propext"
     ]
   },
-  "toolchain": "leanprover/lean4:v4.33.1"
+  "toolchain": "leanprover/lean4:v4.33.1",
+  "selection": "Measured tie-break among equal-price schedules; not unique."
 }

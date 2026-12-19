@@ -355,7 +355,7 @@ second-kind unit and supplies s > 0 credits per cycle. Charge
 at least r and w units therefore costs at least ⌈(ar + bw)/s⌉.
 The individual lower bounds must apply to the *same* trace.
 
-For the two calibrated AArch64 models use a worst-case trace:
+For the calibrated AArch64 models use a worst-case trace:
 A through D are zero and every old output byte is 255. Allow arbitrary
 computation. Require an accounting of the determining reads and a
 frame for the output (each byte outside the charged writes retains its
@@ -409,7 +409,74 @@ not new tests. Score the other fourteen independently per launch:
 backward offsets, a zipper tree, interleaved halves and columns, mixed
 D/Q widths, a cross-lane dependency, two and four recurrent chains,
 three- and five-sector write stripes, intermediate parity stores, and
-a shifted fetch phase. Also report the maximum including both anchors.
+a shifted fetch phase. The latter reuses `pair128`'s bytes. Also report the maximum including both anchors.
 All of these are legal page implementations. None relies on results
 of a prior call. Use two independent launches per target with the same
 binary; the gate must pass on each launch, not a pooled median.
+
+### Address experiment
+
+The first holdout is now evidence against the frozen clocks. Keep its
+predictions and measurements. Before fitting a successor, compare
+eight Q outputs per iteration with one to eight streams and different
+low address bits. Keep the executed register graph, instruction counts
+and alignment fixed. Separately rotate a fixed number of extra single
+stores through one to eight sectors and contrast paired transfers.
+The output is still the exact RAID-5 answer. These are diagnostic cases,
+not an independent validation of any successor.
+
+In `phase.h` rotate the low sector within each line independently
+of traversal order. Compare sequential traversal to cycling through
+eight lines, with and without staggering the sector. Repeat at both
+64- and 512-byte spacing. Separately increase load pressure while
+holding one or two recurrent XOR chains fixed. In particular, test
+whether the combined-progress term predicts a slowdown near the
+crossover between traffic and depth.
+
+## aarch64/neoverse-v3/hot-v3 and aarch64/neoverse-v2/hot-v2
+
+Keep the dispatch, vector execution, branch, packet, latency and
+hard-input rules. Weight read and write transfers separately, replace
+the store row, add a vector issue row and allow 5/3 rather than 3/2
+units of combined progress:
+
+    shared: (3R + 5W)/(2c)
+
+    store:  (8W + 3((H₄ − H₁) + (H₆ − H₁)))/10
+    issue:  5N/(4c) + A/12
+    price:  max(P, S, groups, D, ceil(3(P+D)/5))
+
+Round each entire row up once. N counts instructions with a vector
+operand, including moves and memory operations. Hᵢ counts hits in the
+last i output transfers. An immediate rewrite pays only the base cost;
+other reuses at distances 2–4 pay twice the surcharge of distances 5–6.
+
+Keep a second history of (input stream, 16-byte sector offset from that
+stream's page base), one key per read transfer, in address order within
+a load. A counts transfers for which **any** of the previous four reads
+was in the same stream at a different offset congruent modulo 32 sectors.
+Both histories start empty. These are periodicity and distance features,
+not claims about physical banks or queue sizes. The measured address
+envelope uses five consecutive pages in input order followed by output.
+
+The eligibility relaxation need not constrain either auxiliary history:
+even granting a competitor free choice of both, the mandatory joint
+traffic row still applies.
+
+### Second holdout
+
+Freeze `reserve.h` and its predictions before measuring. Score the two
+witnesses as anchors, the remaining hand schedules as new tests and
+Clang's loops as an external comparison. Require every case to pass on
+each of two launches per core. Do not pool launches or retune the clock.
+
+The compiler cases have the same page contract but use the wider AAPCS64
+scratch set (X8–X13) and, for the two CPU-specific builds, SVE2. They
+are controls, not certified regions. For these loops charge setup ADDs,
+MOV, NOPs and SUBS as integer operations (NOP has no dependencies),
+and a destructive three-input EOR as one vector operation. A post-index
+pair emits a memory operation followed by an independent integer update
+of the same base, both reading its old value. Count one retired instruction
+for that pair. Count setup, padding on the executed path, and all loop
+trips; omit the final return as for the witnesses. Check the byte countdown,
+back edge, alignment, stream roles and per-iteration pointer increments.
