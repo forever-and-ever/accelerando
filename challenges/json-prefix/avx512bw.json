@@ -1,0 +1,194 @@
+{
+  "format": "accelerando/function-profile/v1",
+  "result": "json-prefix",
+  "isa": "x86_64",
+  "abi": "System V AMD64",
+  "symbol": {
+    "name": "accelerando_json_prefix",
+    "source": "kernels/json/scan.S",
+    "bytes": 132,
+    "sha256": "26dd3a3cae61b8885b95a3590f5879c0e8aeb892a7c986596266f080ff0c7865"
+  },
+  "objective": "worst case per profile, first instruction through return",
+  "unit": "32-byte read windows",
+  "specification": "Accelerando.Json.contract",
+  "competitors": "Accelerando.Json.allowed",
+  "correctness": "Accelerando.Json.correct",
+  "substitution": "Accelerando.Json.replacement",
+  "transfer": "Accelerando.X86.SysV.Slice.localReads",
+  "proof": "Accelerando/Results/Json/Optimal.lean",
+  "contract": "JSON prefix function",
+  "contract_sha256": "71c85bb78547abc6b20c135d2f9751462d7b1f596ae5ee9bbc834deedbdec49b",
+  "rules": {
+    "function": [
+      {
+        "rule": "Inputs",
+        "obligation": "A readable slice of 0 \u2264 n < 2\u2076\u00b3 arbitrary bytes at any alignment. No wrapping or padding reads. At zero length, no pointer dereference.",
+        "reason": "Rust slices fit in isize and need no readable tail."
+      },
+      {
+        "rule": "Result",
+        "obligation": "Return the first offset of a byte below 32, a double quote (34) or a backslash (92), or n on a miss. Leave caller memory intact.",
+        "reason": "The serializer needs the exact first position to preserve fragment boundaries and escape callbacks."
+      },
+      {
+        "rule": "Charge",
+        "obligation": "Minimize the number of 32-byte read windows for each length and first-match position. Include every data read from entry through return.",
+        "reason": "Count demand for operand data, independently of alignment, latency or cache residency."
+      }
+    ],
+    "common": [
+      {
+        "rule": "Freedom",
+        "obligation": "Any legal user instruction, enabled extension, control flow or temporary register contents consistent with the platform. Restore what the caller owns on return.",
+        "reason": "Admit ordinary compiled code, including non-leaves."
+      },
+      {
+        "rule": "Effects",
+        "obligation": "Use the declared buffers as data, private stack, read-only constants and helpers. Respect permissions throughout. Return normally with ordinary memory ordering. No other visible effects.",
+        "reason": "A caller supplies no additional buffers or mutable workspace."
+      },
+      {
+        "rule": "Stack",
+        "obligation": "Declare a finite bound including callees. Give both implementations the larger extent, disjoint from code and buffers.",
+        "reason": "Allow spills without a leaf-only rule or fixed stack cap."
+      },
+      {
+        "rule": "Isolation",
+        "obligation": "One thread, independent calls. No input advice, cross-call reuse, timing observations, nonarchitectural channels or external work.",
+        "reason": "Compare one answer on fresh data, not a cache or a batch."
+      },
+      {
+        "rule": "Boundary",
+        "obligation": "Independently callable, unknown callers. Include helpers and cleanup. Exclude incoming call, caller setup and external dispatch. No inlining.",
+        "reason": "Keep the same replacement interface."
+      },
+      {
+        "rule": "Assumption",
+        "obligation": "ELF extraction, ABI and address mapping must be faithful. Agreement on charged input observations must permit replay of the same result.",
+        "reason": "Apply the proof beyond the checked instruction slice."
+      }
+    ],
+    "platform": [
+      {
+        "rule": "Platform",
+        "obligation": "Linux x86-64, AVX2 enabled, no CET. RSP + 8 is 16-byte aligned.",
+        "reason": "No register is promised to carry the return address."
+      },
+      {
+        "rule": "Return",
+        "obligation": "Resume at the return address in the entry stack slot with RSP advanced by 8. Restore RBX, RBP, R12\u2013R15, x87 and MXCSR controls. Clear DF and return in x87 mode.",
+        "reason": "All YMM registers are caller-saved. A 128-byte red zone is available subject to call rules."
+      }
+    ],
+    "interface": [
+      {
+        "rule": "Arguments",
+        "obligation": "Enable AVX2, BMI2, AVX-512BW and AVX-512VL, including OS state. RDI points to the slice, RSI holds its length. Return the unsigned offset in RAX. Keep the input disjoint from the return slot and the 128-byte red zone.",
+        "reason": "Byte masking permits an exact short read. The stack reservation admits nonleaf implementations."
+      },
+      {
+        "rule": "Projection",
+        "obligation": "Map every data read to paid contiguous windows, including constants, spills, helpers and implicit reads. Two callers may differ only in the entry return slot.",
+        "reason": "The function cannot infer the continuation or unread input from other entry state."
+      }
+    ],
+    "inline": [
+      {
+        "rule": "Inputs",
+        "obligation": "RDX points to a slice of RCX bytes (0 \u2264 RCX < 32), at any alignment. Same CPU features as the function. No padding or wrap.",
+        "reason": "The caller provides a slice, no stack or continuation."
+      },
+      {
+        "rule": "Result",
+        "obligation": "Fall through with the same escape offset in RAX. Preserve memory and every register except RAX, vector registers 16\u201319, K1 and arithmetic flags.",
+        "reason": "These are exactly the clobbers of the Rust assembly block."
+      },
+      {
+        "rule": "Charge",
+        "obligation": "Minimize 32-byte read windows from entry to fall-through for every length and answer. Apply the common projection rule to any implementation of the region.",
+        "reason": "No return-address observation is necessary."
+      }
+    ]
+  },
+  "profile": "n = length, i = first escape or n, d = min(n, i + 1)",
+  "index": "Accelerando.Json.index",
+  "exact_cost": "Accelerando.Json.exactCost",
+  "stack": "Accelerando.Json.stack",
+  "inline": {
+    "source": "kernels/json/short.S",
+    "bytes": 72,
+    "sha256": "10f9c71dd85f8cb4ee60b562844d264be294a5571593c9c45aa714c8ede9ea59",
+    "objective": "entry to fall-through",
+    "lower": "0 if n = 0, else 1",
+    "upper": "0 if n = 0, else 1",
+    "proof": "Accelerando/Results/Json/Inline.lean",
+    "specification": "Accelerando.Json.Inline.spec.contract",
+    "competitors": "Accelerando.Json.Inline.spec.allowed 32",
+    "optimal": "Accelerando.Json.Inline.optimal",
+    "exact_cost": "Accelerando.Json.Inline.exactCost",
+    "substitution": "Accelerando.Json.Inline.replacement",
+    "transfer": "Accelerando.Scan.Region.localReads"
+  },
+  "models": [
+    {
+      "id": "accelerando/x86_64/read-window32-v1",
+      "model_sha256": "464aeecdf28804e03d86ccea5513b591a68b37737b86a2983913e966c24a20ef",
+      "lower": "1 + \u2308d/32\u2309",
+      "upper": "1 + \u2308d/32\u2309",
+      "theorem": "Accelerando.Json.optimal"
+    }
+  ],
+  "axioms": {
+    "Accelerando.Json.correct": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.Json.replacement": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.X86.SysV.Slice.localReads": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.Json.exactCost": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.Json.stack": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.Json.Inline.optimal": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.Json.Inline.exactCost": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.Json.Inline.replacement": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Accelerando.Scan.Region.localReads": [
+      "propext",
+      "Quot.sound"
+    ],
+    "Accelerando.Json.optimal": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "toolchain": "leanprover/lean4:v4.33.1"
+}
