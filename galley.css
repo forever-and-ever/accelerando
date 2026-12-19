@@ -44,10 +44,12 @@ h1 { margin: 0; font-size: 28px; line-height: 1.15; letter-spacing: .3em; text-t
 .masthead > h1 { font-size: clamp(24px, 9.4vw, 42px); }
 .masthead > p { margin: 10px 0 0; }
 .masthead > .lede { margin-top: 20px; }
-.paper { max-width: var(--measure); margin-inline: auto; padding-top: 30px; }
-.paper > h1 { margin-bottom: 18px; }
-.solo { padding-top: 24px; }
-.solo > .gauntlet { margin-inline: auto; }
+.masthead > .ledger { --term: 13ch; margin-top: 26px; }
+.paper, .writs { margin-inline: auto; padding-top: 30px; }
+.paper { max-width: var(--measure); }
+.writs { max-width: 104ch; }
+:is(.paper, .writs) > h1 { margin-bottom: 18px; }
+.heading { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 3ch; padding: 30px 0 18px; }
 .colophon { margin-top: 40px; padding-top: 8px; border-top: 1px solid var(--ink); color: var(--muted); font-size: var(--elite); }
 
 /* Keys. */
@@ -76,16 +78,23 @@ h1 { margin: 0; font-size: 28px; line-height: 1.15; letter-spacing: .3em; text-t
 .listing > span { display: block; counter-increment: line; }
 .listing > span::before { content: counter(line); display: inline-block; width: 2ch; margin-right: 2ch; color: var(--muted); text-align: right; }
 .listing.shell > span::before { content: "$"; }
+.listing.plain > span::before { content: none; }
 
-/* Gauntlet: one claim, with everything needed to check it or attack it. */
+/* Sheets. A writ states a challenge: its contract, each ABI and its targets.
+   A gauntlet is one claim, with everything needed to check it or attack it. */
 .gauntlets { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 78ch), 1fr)); gap: 16px; align-items: start; }
-.gauntlet { container-type: inline-size; min-width: 0; max-width: 104ch; border: 1px solid var(--ink); background: var(--sheet); font-size: var(--elite); line-height: 1.4; }
-.gauntlet > * + * { border-top: 1px solid var(--rule); }
-.gauntlet > header { display: flex; justify-content: space-between; align-items: start; gap: 2ch; padding: 9px 12px 8px; }
-.gauntlet > header :is(h1, h2) { margin: 0; font-size: 15px; line-height: 1.25; letter-spacing: .22em; text-transform: uppercase; }
-.gauntlet > header :is(h1, h2) > a { text-decoration: none; }
-.gauntlet > header :is(h1, h2) > a:hover { text-decoration: underline; }
-.gauntlet > header p { margin: 2px 0 0; }
+.gauntlet, .writ { container-type: inline-size; min-width: 0; max-width: 104ch; border: 1px solid var(--ink); background: var(--sheet); font-size: var(--elite); line-height: 1.4; }
+.writ + .writ { margin-top: 16px; }
+:is(.gauntlet, .writ) > * + * { border-top: 1px solid var(--rule); }
+:is(.gauntlet, .writ) > header { display: flex; justify-content: space-between; align-items: start; gap: 2ch; padding: 9px 12px 8px; }
+:is(.gauntlet, .writ) > header h2 { margin: 0; font-size: 15px; line-height: 1.25; letter-spacing: .22em; text-transform: uppercase; }
+:is(.gauntlet, .writ) > header p { margin: 2px 0 0; }
+:is(.gauntlet, .writ) > footer { padding: 8px 12px; }
+.writ > section { padding: 7px 12px 9px; }
+.writ > section > :last-child { margin-bottom: 0; }
+.writ > footer { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 2ch; }
+.rubric { display: flex; justify-content: space-between; align-items: baseline; gap: 2ch; margin-bottom: 6px; }
+.rubric > :last-child:not(:first-child) { display: flex; gap: 2ch; }
 .gauntlet > header p > span { white-space: nowrap; }
 .gauntlet > header p > span:not(:last-child)::after { content: " ·"; }
 .gauntlet > .cells { border-block: 1px solid var(--ink); }
@@ -116,8 +125,7 @@ h1 { margin: 0; font-size: 28px; line-height: 1.15; letter-spacing: .3em; text-t
 .folds .split { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 3ch; align-items: start; }
 .facts { display: grid; gap: 6px; margin: 0; }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
-.facts.ledger > div { display: grid; grid-template-columns: 11ch minmax(0, 1fr); align-items: baseline; }
-.gauntlet > footer { padding: 8px 12px; }
+.facts.ledger > div { display: grid; grid-template-columns: var(--term, 11ch) minmax(0, 1fr); align-items: baseline; }
 
 @container (max-width: 600px) {
   .gauntlet > .cells { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
