@@ -9,21 +9,21 @@ variable {n c a b f d k : Nat} {P V S A B Y : Type} {q : Program n c V S P A B}
 
 namespace Expr
 
-def fence (e : Expr n c V S P A) (x : Input n c V) (u : Replies n c P) (d : Nat) :
+def screen (e : Expr n c V S P A) (x : Input n c V) (u : Replies n c P) (z d : Nat) :
     Puncture.Fence n c :=
-  fun j => view (fun p => u p j) ((e.wire x).held n d)
+  fun j => view (fun p => u p j) ((e.wire x).held z d)
 
-private theorem reach (e : Expr n c V S P A) (x : Input n c V) (u : Replies n c P) (d j i) :
-    e.fence x u d j i ↔ ∃ p ∈ e.exposed ((e.wire x).radius n d), i ∈ u p j := by
-  simp only [fence,view,Tree.held,List.mem_append,scope _ x]
+theorem reach (e : Expr n c V S P A) (x : Input n c V) (u : Replies n c P) (z d j i) :
+    e.screen x u z d j i ↔ ∃ p ∈ e.exposed ((e.wire x).radius z d), i ∈ u p j := by
+  simp only [screen,view,Tree.held,List.mem_append,scope _ x]
 
-theorem identify [Inhabited A] {e : Expr n c V S P A}
+theorem pin [Inhabited A] {z : Nat} {e : Expr n c V S P A}
     (one : e.served x u) (two : e.served y v)
-    (agree : Puncture.Overlap (e.fence x u d) (e.fence y v d) x y)
-    (hints : (e.wire x).broadcast n d = (e.wire y).broadcast n d) :
-    e.fence x u d = e.fence y v d ∧ e.eval x = e.eval y := by
+    (agree : Puncture.Overlap (e.screen x u z d) (e.screen y v z d) x y)
+    (hints : (e.wire x).broadcast z d = (e.wire y).broadcast z d) :
+    e.screen x u z d = e.screen y v z d ∧ e.eval x = e.eval y := by
   have same := skeleton e x y
-  have len : (e.wire y).radius n d = (e.wire x).radius n d := by
+  have len : (e.wire y).radius z d = (e.wire x).radius z d := by
     rw [← Tree.frame_radius,← same,Tree.frame_radius]
   have key := Tree.received same hints
   unfold Puncture.Overlap at agree
@@ -36,6 +36,16 @@ theorem identify [Inhabited A] {e : Expr n c V S P A}
   apply propext
   simp only [reach,len]
   exact exists_congr fun p => and_congr_right fun mem => by rw [hits _ mem]
+
+abbrev fence (e : Expr n c V S P A) (x : Input n c V) (u : Replies n c P) (d : Nat) :=
+  e.screen x u n d
+
+theorem identify [Inhabited A] {e : Expr n c V S P A}
+    (one : e.served x u) (two : e.served y v)
+    (agree : Puncture.Overlap (e.fence x u d) (e.fence y v d) x y)
+    (hints : (e.wire x).broadcast n d = (e.wire y).broadcast n d) :
+    e.fence x u d = e.fence y v d ∧ e.eval x = e.eval y :=
+  pin one two agree hints
 
 end Expr
 

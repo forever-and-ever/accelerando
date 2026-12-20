@@ -51,11 +51,11 @@ private theorem bare (m : Margin b due seen w) (short : e.ready due < b) :
   have empty : view seen [] = fun _ => False := by funext i; simp [view]
   simp only [support,none,empty,bill,if_false,const,Nat.mul_zero]
 
-private theorem together (w : Weight n) (seen : P → List (Fin n)) (xs ys : List P) :
+theorem together (w : Weight n) (seen : P → List (Fin n)) (xs ys : List P) :
     bill w (view seen (xs ++ ys)) ≤ bill w (view seen xs) + bill w (view seen ys) := by
   rw [view_append]; exact union _ _ _
 
-private theorem load_sum (w : Weight n) (seen : P → List (Fin n)) (p : P)
+theorem load_sum (w : Weight n) (seen : P → List (Fin n)) (p : P)
     (l r : Expr n c V S P A) :
     bill w (view seen (p :: (l.exposed 0 ++ r.exposed 0))) ≤
       packet w seen p + (support w seen l + support w seen r) :=

@@ -2505,6 +2505,71 @@ The path alone must therefore transmit 64 bits. Mandatory reads
 and return leave only 63 decisions. This bound uses no estimate of
 prediction accuracy.
 
+### A sharper cut: pricing an entire reply once
+
+To reduce a message, charge each *tap*, not each returned row,
+for one place at a cut. Use k as the largest depth through four
+with at most three binary joins. Thus k is two, three or four.
+Let s = D−k−1. Reserve λ ≤ 2^s per place. Give rows nonnegative
+weights, zero on every reply by s. At a tap ready at t, s ≤ t ≤ D,
+require λ plus the bill for its entire support to fit 2^t. At the
+cut the remaining support is free. Adding over the binary expression
+gives, with J counting joins through depth k+1,
+
+    λ(J+1) + bill(protected rows after k layers) ≤ 2^D.
+
+The same charge buys one place for a wide tap as for a narrow one.
+A gate's hint is either sent or only sees replies through s. If k is
+less than four then J ≥ 4. These are sufficient prices for sixteen
+words. M_t denotes the indicator of a row not among scalar replies
+through tick t in the given column. The wide discount caps each row
+among wide probes issued at zero on triad; there are at most 2q
+such rows if q early wide probes issue.
+
+| Clock and attempted D | k | λ | Row price | Wide cap |
+|---|---:|---:|---|---:|
+| ports 9 | 2 | 64 | 64 M₆ | — |
+| ports 9 | 3 or 4 | 0 | 64 M₅ + 48 M₆ | — |
+| triad 10 | 2 | 128 | 128 M₇ | 64 |
+| triad 10 | 3 | 64 | 64 M₆ + 128 M₇ | 96 |
+| triad 10 | 4 | 0 | 64 M₅ + 64 M₆ | — |
+
+The total plus the reserved places exceeds 2^D in every case.
+In the first four rows all steering data are free. In the last,
+a steering expression ready by six can carry at most one charged
+row, and can do so only at a tap ready by ten.
+
+The returned expression therefore needs at most **three** revealed
+hints to force one missing digit per column. Send at most the actual
+number of hints, as in passage-v1. With 66 or fewer jobs,
+b + g ≤ 57 and b + 3 min(g,3) ≤ 63. This rules out nine ticks
+on ports and ten on triad through delivery width six. The same
+individual floors hold with only the four-target limit, even with
+free delivery of all non-control jobs.
+
+### The split message
+
+At six instructions per tick, one anvil-v2 program can attain both
+individual minima (10,11). It also needs at most four predicted
+targets per tick. Here the oracle and the three-bit hint channel
+cooperate. This is an abstract program, not an AArch64 binary.
+
+Use four pairs and eight singles. Reserve two words that both arrive
+by six in the aligned pair of schedules. For all the other words the
+effective arrival waves, from five through nine, contain 4,2,4,3,1
+words. Their mass is exactly 2^11. A binary reduction combines
+2,2,3,3,2,1 pairs on the next six waves. The first two gates need
+no hints. Each of the remaining eleven carries three bits of the
+sum or XOR of the reserved words. Each job may retain a tuple.
+Supply the other 31 bits by perfectly predicted late branches which
+select the final combine. Return is the 57th instruction. The last
+tests can resolve well after the answer is ready.
+
+At width four these clocks have incompatible optima; at width six
+they do not. Thus even the *existence* of a conflict can depend on
+a front-end rule that does not bind on either of the two linked
+completion schedules.
+
 ## Publication
 
 The live results admit only level 6 or stronger time certificates with

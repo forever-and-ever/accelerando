@@ -13,16 +13,18 @@ def toll (n f a : Nat) (u : Report A B) :=
 
 variable [Inhabited A]
 
+variable (z : Nat)
+
 def payload (x : Input n c V) (d : Nat) : Nat :=
   let g := (report x p r).hints
-  if g.length ≤ n-2 then hint.pack g 0
-  else ((hint.array _).rank ((((compile p r).output x).wire x).broadcast n d)).val
+  if g.length ≤ z-2 then hint.pack g 0
+  else ((hint.array _).rank ((((compile p r).output x).wire x).broadcast z d)).val
 
 def message (x : Input n c V) (d : Nat) :=
-  key.pack (report x p r).choices (payload hint p r x d)
+  key.pack (report x p r).choices (payload hint p r z x d)
 
 theorem affordable (x : Input n c V) (d : Nat) :
-    message key hint p r x d < toll n f a (report x p r) := by
+    message key hint p r z x d < toll z f a (report x p r) := by
   unfold message toll
   apply key.capacity
   unfold payload
@@ -35,21 +37,21 @@ theorem affordable (x : Input n c V) (d : Nat) :
     rw [Nat.min_eq_right (by omega)]
     exact Fin.isLt _
 
-theorem unpack (same : message key hint p r x d = message key hint p r y d) :
+theorem unpack (same : message key hint p r z x d = message key hint p r z y d) :
     let q := compile p r
     q.output x = q.output y ∧
-      ((q.output x).wire x).broadcast n d = ((q.output y).wire y).broadcast n d := by
+      ((q.output x).wire x).broadcast z d = ((q.output y).wire y).broadcast z d := by
   let s : Terms n c V S A := Expr.lit ∘ r
   have eq := sync (i := 0) key p (s := s) (x := x) (y := y)
     (r := r) (t := r) (fun _ => rfl) (fun _ => rfl)
-    (l := payload hint p r x d) (h := payload hint p r y d) same
+    (l := payload hint p r z x d) (h := payload hint p r z y d) same
   refine ⟨eq.output,?_⟩
   have tail := eq.payload
   simp only [payload,eq.length] at tail
   split at tail
   · have tips := hint.unique eq.length tail
-    exact congrArg (fun z => z.broadcast n d) (eq.aligned (fun _ => rfl) tips)
-  have decoded := congrArg (hint.array (n-2)).read (Fin.ext tail)
+    exact congrArg (fun tree => tree.broadcast z d) (eq.aligned (fun _ => rfl) tips)
+  have decoded := congrArg (hint.array (z-2)).read (Fin.ext tail)
   simpa only [Census.Code.left] using decoded
 
 include key hint in
@@ -62,14 +64,14 @@ theorem occupied {X : Type} {l m : Nat}
       ∃ k u, (compile p r).Deficit (read i) d k u) :
     l * b^c ≤ (b^n)^c*m := by
   let rows := fun x => Classical.choose (Classical.choose_spec (cheap x).2)
-  let note := fun i => (⟨message key hint p r (read i) d,
-    Nat.lt_of_lt_of_le (affordable key hint p r (read i) d) (cheap i).1⟩ : Fin m)
+  let note := fun i => (⟨message key hint p r n (read i) d,
+    Nat.lt_of_lt_of_le (affordable key hint p r n (read i) d) (cheap i).1⟩ : Fin m)
   refine Program.volume source data (Census.Code.index _) (q := compile p r) (d := d)
     answer useful read unique ?_ rows ?_ note ?_
   · intro i; rw [Anvil.correct,correct]
   · exact fun i => ⟨_,Classical.choose_spec (Classical.choose_spec (cheap i).2)⟩
   intro i j eq
-  exact unpack key hint p r (congrArg Fin.val eq)
+  exact unpack key hint p r n (congrArg Fin.val eq)
 
 include key hint in
 /-- A hard input forces a long description on its own path, not
