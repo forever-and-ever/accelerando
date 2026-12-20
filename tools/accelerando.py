@@ -302,6 +302,7 @@ def main(tmp: Path) -> bool:
             f"xor256  {surface.NAMESPACE}  kernels/bitset/xor256.S + calibration/schedule/stock.S"
         )
         print(f"xor256  {clockwork.NAMESPACE}  --clock issue-v1")
+        print(f"Time · level 7 · {surface.QUEUE}  xor256_scalar  in xor256 --json")
         print("Other objectives · function (--scope function)")
         for call in (calls.scanner(), calls.sad(), calls.zen(), calls.arm()):
             for clock in call.models:

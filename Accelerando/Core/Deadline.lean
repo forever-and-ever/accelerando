@@ -69,6 +69,37 @@ theorem Sandwich.tight (h : old.Sandwich c eligible p lo hi) :
   obtain ⟨t,ran,hit⟩ := h.exclude p h.admitted h.correct h.attain.total
   exact ⟨t,ran,h.attain t ran,hit⟩
 
+/-- Give the challenger the relaxation. The defender must meet its
+    bound under the actual mechanism. Neither its policy nor its
+    presentation restrictions affect the challenger's search space. -/
+structure Duel (challenger defender : Clock T) (c : Contract S)
+    (eligible : Behavior S T → Prop) (p : Behavior S T) (d : Nat) : Prop where
+  correct : Implements p c
+  admitted : eligible p
+  refines : defender.Refines challenger
+  attain : defender.Within c p d
+  exclude : challenger.Exclusion c eligible d
+
+namespace Duel
+variable {fast slow : Clock T} {d : Nat}
+
+theorem enter (proof : fast.Optimal c eligible p d) (refine : slow.Refines fast)
+    (pay : slow.Within c p d) : Duel fast slow c eligible p d :=
+  ⟨proof.correct,proof.admitted,refine,pay,proof.exclude⟩
+
+/-- Includes any intervening policy: one only needs the two deadline
+    inclusions, not equality of traces, placements or choices. -/
+theorem between {middle : Clock T} (win : Duel fast slow c eligible p d)
+    (first : slow.Refines middle) (last : middle.Refines fast) :
+    middle.Optimal c eligible p d :=
+  ⟨win.correct,win.admitted,fun t ran => first _ _ (win.attain t ran),win.exclude.transport last⟩
+
+theorem rules (win : Duel fast slow c eligible p d) :
+    slow.Optimal c eligible p d :=
+  win.between (fun _ _ h => h) win.refines
+
+end Duel
+
 /-- Reuse an exact scalar price only after proving its deadline semantics. -/
 theorem Sandwich.scalar (h : old.Sandwich c eligible p lo hi) {price : T → Nat}
     (exactly : ∀ t d, old.meets t d ↔ price t ≤ d) :

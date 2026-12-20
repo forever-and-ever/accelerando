@@ -17,7 +17,19 @@ from gate import ROOT, check_axioms, lean
 from linked import Image
 
 NAMESPACE = "accelerando/aarch64/neoverse-v3/banks-v1"
+QUEUE = "accelerando/aarch64/neoverse-v3/queue-v1"
 PROOFS = (
+    "Joint.Arbiter.causal",
+    "Joint.Arbiter.accounted",
+    "Joint.Arbiter.stable",
+    "Joint.Arbiter.meets_iff",
+    "Clock.Duel.between",
+    "Bitset.Spatial.small_blocks",
+    "Bitset.Spatial.issued",
+    "Bitset.Spatial.causal",
+    "Bitset.Spatial.online",
+    "Bitset.Spatial.Exchange.correct",
+    "Bitset.Spatial.Exchange.separation",
     "Joint.Packet.capacity",
     "Joint.Repeats.allowance",
     "Palette.Sites.covered",
@@ -76,6 +88,10 @@ class Atlas:
                 )
             print(f"{i:>4}  " + " ".join(f"{c:>4}" for c in cells))
         print("Fresh sectors; fixed pointer residues mod 128 across independent calls")
+        print(f"{QUEUE}  xor256_scalar  7 ticks from predecoded dispatch to drain")
+        print(
+            "Oldest-ready issue against unrestricted banks-v1 plans; see --json for decisions."
+        )
         print("Accelerando.Bitset.Spatial.admits; arbitrary A64 projection assumed")
         for k in self.result.get("external", ()):
             print(f"external match: {k}")
@@ -112,17 +128,38 @@ def link(tmp: Path, exe: Path) -> dict[str, Any]:
                 "example (p : Phase) (i : V3.Issue) : Joint.Fastest (machine i p) (slice p) "
                 "(Spatial.admits p) (Spatial.routine Kernel.stock.bytes) (tier p).period (tier p).calls := fastest p i"
             ),
+            (
+                "example (p : Phase) : Clock.Duel (machine .ports p).clock (queue p) (slice p) "
+                "(Spatial.admits p) (Spatial.routine Kernel.scalar.bytes) 7 := Spatial.causal p"
+            ),
+            "#eval IO.println Spatial.decisions.compress",
             "#eval IO.println Atlas.atlas.compress",
         ]
     )
     path = tmp / "Grid.lean"
     path.write_text("\n".join(proof) + "\n")
-    *lines, output = lean(path).splitlines()
+    *lines, decisions, output = lean(path).splitlines()
     data = json.loads(output)
     if set(data["phases"]) != {f"{a}{b}" for a, b in product(range(8), repeat=2)}:
         raise ValueError("expected a complete 8×8 relative phase table")
+    decisions = json.loads(decisions)
+    if decisions.keys() != data["phases"].keys() or any(
+        len(steps) != 7 or steps[-1]["pending"] for steps in decisions.values()
+    ):
+        raise ValueError("missing causal decisions or undrained queue")
     return {
         "model": NAMESPACE,
+        "policy": {
+            "model": QUEUE,
+            "symbol": "xor256_scalar",
+            "latency": 7,
+            "controller": "Accelerando.Joint.Arbiter.controller",
+            "theorem": "Accelerando.Bitset.Spatial.causal",
+            "observation": "One predecoded straight-line block of at most 16 beats and entry addresses, empty queues.",
+            "adversary": "Allow any legal banks-v1 ports plan. No block bound or policy constraint on rivals.",
+            "key": "3i = dispatch, 3i+1 = execution, 3i+2 = memory packet for normalized beat i.",
+            "phases": decisions,
+        },
         "scope": "function",
         "abi": "AAPCS64 / Linux",
         "contract": "Accelerando.Bitset.Spatial.slice",

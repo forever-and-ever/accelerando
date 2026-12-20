@@ -6,6 +6,8 @@ import Accelerando.Models.Indexed
 import Accelerando.Models.V3.Packets
 import Accelerando.Results.Bitset.Receipt
 import Accelerando.Results.Bitset.Atlas
+import Accelerando.Results.Bitset.Decisions
+import Accelerando.Results.Bitset.Exchange
 import Accelerando.Results.Dense.Receipt
 import Accelerando.Results.Json.Inline
 import Accelerando.Results.Json.Optimal
@@ -16,7 +18,7 @@ import Accelerando.Results.Scan
 import Accelerando.Results.SadKernel
 import Accelerando.Schedule.Endpoints
 import Accelerando.Schedule.Examples
-import Accelerando.Schedule.Policy
+import Accelerando.Schedule.Prophecy
 import Accelerando.Schedule.Refine
 import Accelerando.Validation.Profiles
 import Accelerando.Validation.Ranking

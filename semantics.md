@@ -246,6 +246,58 @@ show that the controller always produces a legal terminating run, and
 price any recovery and stall time through the stated completion event.
 A controller given tomorrow's trace is not causal.
 
+### A common controller
+
+Fix an observation stream per execution. A proposed family of plans
+(one per execution) can be realized by a single deterministic controller
+with unrestricted private state **iff** equal observation prefixes
+through tick t imply equal issues at t. Necessity is causality. For
+sufficiency remember the entire prefix and use the issue of any
+compatible execution. This existence test is independent of whether
+the policy is economical. For a finite family with decidable observation
+equality, a concrete lookup policy can take the first match.
+
+Deadlines can separate joint scheduling from causal control. A job
+must start at tick zero to meet deadline two. Choose one of two
+units, reserving it at ticks zero and one. At tick one a request
+appears for one particular unit for that tick. Even knowing both
+possible suffixes, an arbiter that cannot yet see which arrived
+cannot guarantee two. Three ticks suffice. Each realized trace has
+a two-tick schedule in isolation.
+
+### Reservation machine
+
+An offer names producers by stable identifiers. A requirement tests a
+producer's start or finish plus a nonnegative lag. A request gives an
+ordered list of alternative bundles. A bundle starts every named job
+in it together and reserves the union, **with multiplicities**, of their
+route demands. This handles atomic issue groups without placing ticket
+jobs before their users by time or by fiat.
+
+The initial queue, scoreboard and reservation table are empty. At
+tick t append just that tick's offers. Scan from oldest to youngest.
+Skip an unready request. For a ready request, take the first bundle
+whose reservations fit, or skip it if none fits. Add its assignments
+and reservations immediately; a later request in the scan may use
+a start event from this tick. Keep skipped requests in order for
+the next tick. There is no backtracking. The input is a stream of
+arrivals, not a whole trace or an optimum schedule. No job depends
+on the size of the eventual trace, even through its identifier.
+
+A finite run drains when all arrivals are exhausted and the queue is
+empty. Require a bijection from its issued jobs to the jobs of the
+underlying joint clock. Check that the exact placements obey the
+original legal-plan predicate. Wait for every completion. Missing or
+extra assignments, deadlock and illegal placements cannot satisfy a
+deadline. Further empty ticks do not change a drained trace.
+
+For a timed result give the observation source as well as the policy.
+One can grant every competitor **any** policy, including foresight,
+provided it realizes a legal joint plan. A lower bound in this
+relaxation and an attained upper bound on the deterministic machine
+suffice. This avoids assuming that every combination of rival
+instructions has already been implemented in the policy simulator.
+
 ## Timed information
 
 A hard family exposes independent cells K with values V and observes
@@ -875,6 +927,44 @@ different tick. The two pressure groups are simultaneous: each tick
 has three loads, leaving one setup slot for the paired store.
 The paired vector function also has schedules attaining the minimum
 interval in the other two classes.
+
+### Causal single-call clock: queue-v1
+
+Use the reservation machine with banks-v1 ports. Start with one
+decoded, straight-line block available, up to 16 normalized beats,
+including the exit. Time begins at dispatch. Fetch from a cold cache
+is outside this experiment. The block's instruction fields, entry
+addresses and hence banks are public at tick zero. There is no
+branch on data, indirect address or speculation in the timed block.
+The return resumes at the entry link. Prices include all dispatch
+stalls, waiting, issue and drain through completion. The scoreboard
+has room for the block, including the result of every instruction.
+A ready younger operation can bypass an older blocked one.
+
+For each beat in order submit its dispatch then its execution.
+A dispatch depends on the previous dispatch start, execution on
+its own dispatch start and the finishes of its producers with the
+same lags as in banks-v1. Submit a memory packet and all its users
+as one execution request at its last beat. Use the route order of
+issue-v1 (lower numbered vector pipe first, simple before multi);
+try the Cartesian product in user order. Number dispatch, execution
+and transaction of beat i as 3i, 3i+1 and 3i+2, using the first
+beat's number for a shared transaction. Renumber only for the
+joint-schedule check, after all decisions.
+
+The policy is for predecoded blocks whose addresses are known at
+entry. In the exclusion game every rival can instead use **any**
+banks-v1 schedule on its path, even with oracle access. No block
+limit, direct-address or branch restriction applies to that side.
+This tests whether one causal implementation matches even that
+lower bound. It makes no latency prediction for physical silicon.
+
+The difference can affect code selection. Exchange only the second
+and fourth loads of the scalar implementation. At relative phase
+(0,1) the loads now request banks 0, 2, 1, 1 in that order. Two
+paired scalar loads exhaust the four result slots. Oldest-ready
+empties banks 0 and 2 together, leaving a collision in bank 1.
+The joint clock can instead start one bank-1 request each tick.
 
 ### Twelve-group validation
 

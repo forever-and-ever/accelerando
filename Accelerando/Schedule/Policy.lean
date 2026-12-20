@@ -2,7 +2,7 @@ import Accelerando.Schedule.Plan
 
 namespace Accelerando.Joint
 
-/-- Each tick lists the selected job indices and routes in index order. -/
+/-- Each tick lists stable job names and their selected routes. -/
 abbrev Issue (R : Type) := List (Nat × Route R)
 
 structure Controller (O S R : Type) where
