@@ -19,12 +19,17 @@ def source : Intake Scalar.Trace V3.Unit where
     let ids := List.range t.path.length
     ids.map Queue.front ++ ids.map Queue.back
 
-def clock := audited physical source permits
-def meets := reaches physical source permits
+def policy (p : V3.Issue) := audited (engine p) source permits
+def accepts (p : V3.Issue) := reaches (engine p) source permits
+def clock := policy .ports
+def meets := accepts .ports
 def placed := result physical source
 
+theorem oracle (p : V3.Issue) : (policy p).Refines (Scalar.clock p) :=
+  audited_refines (engine p) source permits
+
 theorem refines : clock.Refines Scalar.model :=
-  audited_refines physical source permits
+  oracle .ports
 
 theorem prefix_eq {a b : Scalar.Trace} {k : Nat}
     (eq : a.path.take (4*(k+1)) = b.path.take (4*(k+1))) :

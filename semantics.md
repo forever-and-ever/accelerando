@@ -1830,6 +1830,181 @@ dependent control varies the displacement inside the ring.
   in cycles and nanoseconds. Report independent and mixed results
   separately. No forecast of branch recovery or independent rate.
 
+## A weighted converse for circuits with side channels
+
+A read which arrives a tick later needs twice the room in a
+binary reduction tree. Use the same byte-column experiment, but allow
+an arbitrary information budget for the *variety* of control paths
+instead of charging a particular number of cycles for resolving each
+decision. Also allow the load machine to be strictly faster.
+
+### Certificate for one column
+
+Give the N rows nonnegative weights w. The weights may differ by
+schedule, column and even input. For a tree with deadline D require:
+
+1. If a port naming row i is available at t, w(i) ≤ 2^t.
+2. For any tap ready at t, the sum of the weights of the rows it
+   observes, including its steering support, is ≤ 2^t. Count a row
+   only once inside the tap.
+
+These conditions suffice to price the entire cone. The union of all
+taps (including steering, excluding hint supports) costs at most 2^D.
+A more useful inequality **also counts joins**. Draw a horizontal
+cut with b ticks remaining from the root, b ≤ D. Let J(b) count the
+joins in those top b levels. Put L = 2^(D−b). Then
+
+    L (1+J(b)) + Σ over tapped rows i of max(w(i)−L, 0) ≤ 2^D.
+
+At the cut one subtree costs L. Above it a leaf contributes L plus
+the excess, which is at most the larger of L and the leaf's total.
+Joining two children adds their bills exactly if repeated rows
+remain billed; taking the union can only reduce it. At L = 1 the
+first term is the number of leaves of the truncated full binary
+tree. This is a weighted form of Kraft's inequality.
+
+### The information in a tree
+
+Assume total row weight in **each column** exceeds 2^D. Some
+row is necessarily absent from the taps. Charging every possible
+hint in the entire tree would give an exponentially large notice.
+Instead reveal, in preorder, just the hints in the largest number r
+of top levels containing at most max(N−2,0) joins. Stop at depth D.
+
+If r = D, any still deeper hint cannot speak: its join would have
+needed an input before tick zero. Otherwise put b = r+1. Then
+1+J(b) ≥ N. In each column some row of weight **greater** than L
+must still be absent from the taps: otherwise the excess inequality
+would give total weight ≤ 2^D. All hint supports below the revealed
+levels arrive by D−b and so weigh at most L. Hence in every column
+there is a hole untouched by both the taps and the omitted supports.
+This proof works even when the binary tree has many copies of an
+intermediate value. Choose the holes by the uncovered positions,
+not by the numerical weights in the proof.
+
+### What a path must identify
+
+Give the sender a free label from P possibilities on each input.
+This charges variety, not the number of dynamic branches. Within a
+label require the same steering footprint for the taps of the answer.
+Agreement on its cells must then imply:
+
+* the same answer tree with hint values erased, and the same set
+  of rows observed by taps and omitted supports at the cut;
+* if answers differ, a disagreement on the answer tree.
+
+For the cut use the candidate deadline, not the program's actual
+completion time. A path can use an arbitrary label, for example
+the sequence of conditional and indirect targets. It need not
+identify the input or the contents of any dynamic address calculation.
+Only observations feeding the answer matter. Even a different
+schedule for every input is allowed.
+
+No bits for the holes need be sent. In each column choose a fixed
+spare outside the common steering footprint. Copy its public digit
+into the hole and suppress the spare. On equal labels this retains
+all steering digits in known positions, hence determines the same
+observed sets and the same holes. Put the displaced digits back.
+Equality of transmitted hints then forces equal answers. For a
+recovering answer, the two boards must coincide. Counting gives,
+for B-ary digits, C columns and H-ary hints,
+
+    B^C ≤ P H^max(N−2,0).
+
+Consequently a violation of this inequality forces **some** run
+to exceed the proposed deadline. The weights, spares and holes
+are proof devices, not parts of the program or timing model.
+
+## AArch64 / Neoverse V3 / variety-v1
+
+Use the same physical jobs, joint transmission check and completion
+boundary as cone-v1, but allow any of the three issue-v1 load
+profiles. For rivals require the label and agreement law above instead
+of the disagreement law using all decision wires. On the fixed entry
+experiment this allows a different answer computation on each label.
+Charge the transmitted word for the actual execution. Permit arbitrary
+private work and indirect addressing. Keep all three hint bits. An
+upper bound must use a concrete execution with a valid schedule.
+
+At most ρ GPR words arrive in a tick: 4 under ports, 5 under pairs
+(three loads of which two may be pairs), 6 under open. Give each row
+weight 16 if seen by tick 4, else 32 if seen by 5, else 64 if
+seen by 6, else 80. For N ≤ 16 the total per column is at least
+
+    16 [N + max(0,N−ρ) + 2 max(0,N−2ρ) + max(0,N−3ρ)].
+
+Why 80? A vector probe at tick 8 has budget 256. Steering can use
+six earlier rows of weight 16, leaving 160 for its own two rows.
+At 9 the steering budget is at most six rows each of weights 16
+and 32. At 10 even pricing the first two waves at 32 and the third
+at 64 fits. At 11 the entire column fits. A steering observation
+arriving by tick 3 is impossible. This prices mixed scalar and
+vector code without assuming they use the same binary operations.
+
+For each word fold allow the largest integral P with
+P·8^max(N−2,0) < 2^64. At N = 16 at most fourteen three-bit hints
+are needed. If an accounted faster implementation exists at that
+length, its trajectories require **at least 2^22**
+labels under this law. The law is a separate projection assumption;
+a branch with many indirect targets need not satisfy the cap.
+
+## Streaming reduction
+
+For associative, commutative binary reductions, an ordered stream of
+ready values is sufficient. Each tick bring in the arrivals, then
+combine as many disjoint pairs as the current capacity permits. Each
+pair becomes one value in the following tick. Carry an odd one
+forward. No advance knowledge of the stream or future capacity is
+needed. With q ready values after arrivals and g gates available, the
+smallest next stock is max(⌈q/2⌉, q−g). This is monotone in q: the
+greedy policy never has more work left than any other legal one.
+
+With unlimited gates, let x(t) be the number of arrivals at tick t.
+A single output can be ready by D exactly when no arrival is later
+than D and the nonempty input satisfies Σ x(t)·2^t ≤ 2^D. Compare
+the entire gate forest with the same inequality as in the lower
+bound. Sufficiency here concerns unit-time gates; instructions still
+have to meet the full machine constraints.
+
+### Generated word folds
+
+Extend the word-fold contract to each fixed length N from 1 to 16.
+Use variety-v1 (one of ports, pairs or open) and its corresponding
+four-wide streaming policy. Compared with the original experiment
+this changes the competitor projection, not the arithmetic or the ABI.
+
+Load up to ρ consecutive words each tick starting at zero. Form
+as many pairs as possible *within* a wave. Collect each wave four
+ticks later. Combine available pairs in queue order, reusing the
+first operand's register except at the root. Return the root in X0.
+The actual lower and upper prices coincide with the smallest D
+satisfying
+
+    16 Σ_{0≤i<N} 2^⌊i/ρ⌋ ≤ 2^D.
+
+For the upper bound replay every binary under the causal controller,
+including dispatch, dependencies, issue conflicts, X0 and return.
+For exclusion the steering-safe weights are sometimes smaller than
+the terms of this sum, but still exceed 2^(D−1). At 13 words under
+ports, capping all weights at 64 instead of 80 would lose that result.
+No assertion about lengths beyond 16 follows from this finite check.
+
+### Cascade clock discrimination
+
+Link the 96 generated entry-through-return symbols and time each
+directly with the dependent fold caller, same records, counters and
+27 rounds. Keep every offset 0, 8, …, 56. Use three fresh launches.
+Forecast every body under **every** policy, even when its profile
+differs from the one used to generate it. Score the worst factor
+against 1.20×, and mean absolute cycle error. Also separate the
+16-byte-aligned cells and count cases by whether an actual load
+straddles a 64-byte line. Count each linked placement, including
+identical bodies at different addresses.
+
+These are new combinations and placements, not a claim of 96
+independent algorithms. Hardware may discriminate timings without
+identifying any one of the modeled limits.
+
 ## Publication
 
 The live results admit only level 6 or stronger time certificates with

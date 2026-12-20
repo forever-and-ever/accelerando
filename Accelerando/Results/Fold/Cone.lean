@@ -55,23 +55,34 @@ theorem changes {x y : Input n} {e : Expr n}
 def program (n : Nat) (branch : Bool) (bytes : List Nat) := (machine n branch bytes).annotate trace
 def eligible (op : Op) (n : Nat) (small : n ≤ 16) := accounts (experiment n op small)
 
-theorem eligible_of {q : Behavior Tile.Entry Trace} (small : n ≤ 16)
+variable {q : Behavior Tile.Entry Trace} {small : n ≤ 16}
+
+noncomputable def sample (small : n ≤ 16) (op : Op)
+    (runs : ∀ x : Input n, ∃ t, q.returns (mount x) t (trace d)) :
+    Sample (experiment n op small) q where
+  final x := Classical.choose (runs x)
+  tr _ := trace d
+  seen _ _ := observed d
+  occurs x := Classical.choose_spec (runs x)
+  width _ := fits d
+
+theorem rift (ok : Implements q (Harvest.contract n op))
+    (runs : ∀ x : Input n, ∃ t, q.returns (mount x) t (trace d))
+    (full : complete op d.root) (ledger : valid d) (x y : Input n)
+    (ne : (experiment n op small).extract ((sample small op runs).final x) ≠
+          (experiment n op small).extract ((sample small op runs).final y)) :
+    (wire d.root).Rift ((account (trace d) (fun _ => observed d)).moved x y) (wire d.root) := by
+  refine changes (fun k mem => of_decide_eq_true (List.all_eq_true.mp ledger k mem)) ?_
+  rw [(sample small op runs).right ok x,(sample small op runs).right ok y,
+      ← evaluated x full,← evaluated y full] at ne
+  exact ne
+
+theorem eligible_of (small : n ≤ 16)
     (ok : Implements q (Harvest.contract n op))
     (runs : ∀ x : Input n, ∃ t, q.returns (mount x) t (trace d))
     (full : complete op d.root) (ledger : valid d) :
-    eligible op n small q := by
-  let e := experiment n op small
-  let final := fun x => Classical.choose (runs x)
-  have occurs (x) : q.returns (e.start x) (final x) (trace d) :=
-    Classical.choose_spec (runs x)
-  refine ⟨⟨final,fun _ => trace d,fun _ _ => observed d,occurs,fun _ => fits d,?_⟩⟩
-  intro x y ne _
-  left
-  apply changes
-  · exact fun k mem => of_decide_eq_true (List.all_eq_true.mp ledger k mem)
-  intro edge
-  have eq (u) : e.extract (final u) = evaluate u d.root := by
-    exact (e.result _ _ (ok.result (e.legal u) (occurs u))).trans (evaluated u full).symm
-  exact ne ((eq x).trans (edge.trans (eq y).symm))
+    eligible op n small q :=
+  ⟨⟨sample small op runs,fun x y ne _ =>
+    .inl (rift (small := small) ok runs full ledger x y ne)⟩⟩
 
 end Accelerando.Fold

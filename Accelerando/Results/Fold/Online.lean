@@ -72,8 +72,8 @@ theorem aligned_pair (ok : accepts z op code) {s : Entry}
   unfold base at input ⊢
   by_cases e : (s.regs.x 0).toNat / 8 % 2 = 1 <;> simp [e] at index <;> omega
 
-theorem wins (ok : accepts z op code) : Victory z.n op (run z code) z.latency := by
-  have live := fun k => victory z.small (ok.2 k).2
+theorem wins (ok : accepts z op code) : Victory .ports z.n op (run z code) z.latency := by
+  have live := fun k => victory (m := .ports) z.small (ok.2 k).2
   constructor
   · refine Behavior.dispatch (fun _ => Harvest.contract z.n op) ?_
     intro s pre

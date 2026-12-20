@@ -17,6 +17,12 @@ from linked import Image
 TARGET = "accelerando/aarch64/neoverse-v3"
 PROOFS = (
     "Puncture.bound",
+    "Puncture.adaptive",
+    "Cone.Tree.kraft",
+    "Cone.Tree.hidden",
+    "Cone.Account.variety",
+    "V3.Scalar.label_cost",
+    "Fold.robust",
     "Fuse.recovers",
     "Words.recovers",
     "Cone.Tree.price",
@@ -118,13 +124,22 @@ def certify(tmp: Path, path: Path | None = None) -> Seal:
         proof.extend(
             [
                 f"def b{key} : List Nat := {list(code)}",
+                f"theorem h{key} : accepts {size} .{op} b{key} := by decide +kernel",
                 f"theorem {key} : Clock.Duel V3.Scalar.model V3.Relay.clock",
                 f"    (contract {n} .{op}) (eligible .{op} {n} (by decide))",
                 f"    (run {size} b{key}) {n // 4 + 6} :=",
-                f"  causal (z := {size}) (op := .{op}) (code := b{key}) (by decide +kernel)",
+                f"  causal h{key}",
             ]
         )
-        facts.append(f"Fold.Linked.{key}")
+        proof.extend(
+            [
+                f"theorem {key}_wide (p : V3.Issue) : Clock.Duel (V3.Scalar.clock p) V3.Relay.clock",
+                f"    (contract {n} .{op}) (competitors {n} .{op} (by decide) {n // 4 + 5})",
+                f"    (run {size} b{key}) {n // 4 + 6} :=",
+                f"  robust (z := {size}) (op := .{op}) (bytes := b{key}) h{key} p",
+            ]
+        )
+        facts.extend((f"Fold.Linked.{key}", f"Fold.Linked.{key}_wide"))
         scalar = bodies[f"scalar_{key}"].code
         outputs.append(f"Receipt.line {size} .{op} b{key} {list(pair)} {list(scalar)}")
     proof.extend(f"#print axioms Accelerando.{p}" for p in facts)
@@ -151,6 +166,14 @@ def certify(tmp: Path, path: Path | None = None) -> Seal:
         "policy": TARGET + "/relay-v1",
         "abi": "AAPCS64 / Linux",
         "scope": "function",
+        "alternative": {
+            "model": TARGET + "/variety-v1",
+            "profiles": ["ports", "pairs", "open"],
+            "competitors": "Accelerando.Fold.competitors",
+            "optimality": "Accelerando.Fold.robust",
+            "condition": "Path labels identify the steering footprint; agreeing there fixes the answer wiring and charged rows. See the variety law.",
+            "max_labels": {str(n): (256**8 - 1) // 8 ** (n - 2) for n in bench.SIZES},
+        },
         "contract": "Accelerando.AArch64.Harvest.contract",
         "competitors": "Accelerando.Fold.eligible",
         "optimality": "Accelerando.Fold.causal",

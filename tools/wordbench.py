@@ -108,18 +108,27 @@ def retired(c: Case, body: Body) -> int:
     return body.retired
 
 
-def batches(bodies: dict[str, Body]) -> list[Batch]:
+def batches(bodies: dict[str, Body], cells: list[Case] | None = None) -> list[Batch]:
     return [
         Batch(c.name, CALLS, retired(c, bodies[c.symbol]) + 3 + int(c.independent))
-        for c in suite()
+        for c in (suite() if cells is None else cells)
     ]
 
 
-def build(tmp: Path, exe: Path, bodies: dict[str, Body]) -> None:
+def build(
+    tmp: Path,
+    exe: Path,
+    bodies: dict[str, Body],
+    *,
+    cells: list[Case] | None = None,
+    source: Path = SOURCE,
+) -> None:
     (tmp / "functions.inc").write_text(
         "".join(f"caller {n},0\ncaller {n},1\n" for n in bodies)
     )
-    (tmp / "cases.h").write_text("".join(c.cell() for c in suite()))
+    (tmp / "cases.h").write_text(
+        "".join(c.cell() for c in (suite() if cells is None else cells))
+    )
     variants = tmp / "controls.S"
     variants.write_text(
         ".text\n"
@@ -141,7 +150,7 @@ def build(tmp: Path, exe: Path, bodies: dict[str, Body]) -> None:
             LAB / "driver.c",
             LAB / "caller.S",
             variants,
-            SOURCE,
+            source,
             "-o",
             exe,
         ],
@@ -149,32 +158,33 @@ def build(tmp: Path, exe: Path, bodies: dict[str, Body]) -> None:
     )
 
 
-def identity(exe: Path, bodies: dict[str, Body]) -> dict[str, object]:
+def identity(
+    exe: Path, bodies: dict[str, Body], *, cells: list[Case] | None = None
+) -> dict[str, object]:
+    generated = cells is not None
+    if cells is None:
+        cells = suite()
     links = direct(
         exe,
         bodies.values(),
-        (
-            (str(int(c.independent)), c.caller, c.symbol)
-            for c in suite()
-            if c.offset == 0
-        ),
+        ((str(int(c.independent)), c.caller, c.symbol) for c in cells if c.offset == 0),
     )
     image = Image.read(exe, machine=183)
     for name in bodies:
         if (image.vma + image.symbols[name]) % 64:
             raise ValueError(f"{name}: entry is not line aligned")
     inputs = [
-        LAB / "control.c",
-        LAB / "pairs.S",
-        COMPILER,
         LAB / "caller.S",
         LAB / "driver.c",
         MONITOR / "counters.h",
         MONITOR / "trials.h",
-        SOURCE,
     ]
+    extra = {}
+    if not generated:
+        inputs.extend([LAB / "control.c", LAB / "pairs.S", COMPILER, SOURCE])
+        extra["compiler"] = "Clang 23.1.7 (-O3 -mcpu=neoverse-v3)"
     return {
-        "compiler": "Clang 23.1.7 (-O3 -mcpu=neoverse-v3)",
+        **extra,
         "inputs": {str(p.relative_to(ROOT)): digest(p.read_bytes()) for p in inputs},
         "functions": {
             c.symbol: {
@@ -182,11 +192,11 @@ def identity(exe: Path, bodies: dict[str, Body]) -> dict[str, object]:
                 "sha256": digest(bodies[c.symbol].code),
                 "retired": retired(c, bodies[c.symbol]),
             }
-            for c in suite()
+            for c in cells
             if c.offset == 0 and not c.independent
         },
         "callers": links,
-        "cases": digest("".join(c.cell() for c in suite()).encode()),
+        "cases": digest("".join(c.cell() for c in cells).encode()),
     }
 
 

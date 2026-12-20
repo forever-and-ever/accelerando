@@ -11,6 +11,8 @@ from tempfile import TemporaryDirectory
 import arbitration
 import arm
 import calls
+import cascade
+import cascadestudy
 import census
 import clockwork
 import cycles
@@ -51,10 +53,16 @@ def arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="accelerando", description=__doc__)
     commands = parser.add_subparsers(required=True, dest="command")
     commands.add_parser("list", help="list results")
-    emit = commands.add_parser(
-        "emit", help="generate, assemble and certify an A64 mask loop"
-    )
-    emit.add_argument("result", choices=["mask"])
+    output = commands.add_parser(
+        "emit", help="generate, assemble and certify A64 functions"
+    ).add_subparsers(dest="result", required=True)
+    emit = output.add_parser("mask")
+    folds = output.add_parser("cascade", help="one word fold, or the complete set")
+    folds.add_argument("--words", type=int, choices=cascade.LENGTHS, metavar="1..16")
+    folds.add_argument("--op", choices=wordbench.OPS)
+    folds.add_argument("--profile", choices=cascade.PROFILES)
+    folds.add_argument("--json", action="store_true")
+    folds.add_argument("output", type=Path, metavar="NEW.S")
     emit.add_argument("--op", choices=tuple(dense.OPS), required=True)
     emit.add_argument("--bytes", type=int, default=dense.SIZE, metavar="N")
     emit.add_argument(
@@ -87,7 +95,7 @@ def arguments() -> argparse.Namespace:
         proof = name in {"bounds", "certify"}
         results = ["raid5"]
         if proof or name in ("probe", "validate"):
-            results.extend(("xor256", "xor4096", "mask", "hot-mask", "fold"))
+            results.extend(("xor256", "xor4096", "mask", "hot-mask", "fold", "cascade"))
         if proof:
             results.extend(("sad16", "json-prefix"))
         cmd.add_argument("result", choices=results)
@@ -152,6 +160,10 @@ def arguments() -> argparse.Namespace:
             cmd.add_argument("measure", type=Path, metavar="NEW.tsv")
     args = parser.parse_args()
     if args.command == "emit":
+        if args.result == "cascade" and (args.op is None) != (args.words is None):
+            parser.error("specify --op and --words together")
+        if args.result == "cascade" and args.profile and not args.words:
+            parser.error("--profile selects one --op and --words combination")
         return args
     if (
         getattr(args, "panel", None) is not None
@@ -179,7 +191,7 @@ def arguments() -> argparse.Namespace:
         or getattr(args, "clock", None) == "weave-v1"
     ):
         parser.error("--bytes and weave-v1 are for mask")
-    if getattr(args, "result", None) == "fold":
+    if getattr(args, "result", None) in {"fold", "cascade"}:
         if (
             args.target not in (None, "neoverse-v3")
             or getattr(args, "model", None)
@@ -188,7 +200,7 @@ def arguments() -> argparse.Namespace:
             or getattr(args, "scope", None) == "region"
         ):
             parser.error(
-                "fold uses cone-v1 and relay-v1, AAPCS64 function, neoverse-v3, one cohort"
+                f"{args.result} uses an AAPCS64 function on neoverse-v3, one cohort"
             )
         return args
     if getattr(args, "result", None) == "xor4096":
@@ -360,6 +372,31 @@ def wide(tmp: Path, args: argparse.Namespace) -> bool:
     return True
 
 
+def waves(tmp: Path, args: argparse.Namespace) -> bool:
+    seal = cascade.certify(tmp, getattr(args, "elf", None))
+    seal.replay()
+    if args.command == "probe":
+        copy_probe(seal.worker(tmp), args.output)
+        return True
+    if args.command == "validate":
+        trial = cascadestudy.compare(seal, args.samples)
+        trial.report(table=args.table)
+        return trial.passes()
+    if args.command == "emit":
+        name = (
+            cascade.symbol(args.profile or "ports", args.op, args.words)
+            if args.words
+            else None
+        )
+        seal.emit(args.output, name)
+        seal.result["emitted"] = [name] if name else list(seal.bodies)
+    if getattr(args, "json", False):
+        print(json.dumps(seal.result, indent=2))
+    else:
+        seal.report()
+    return True
+
+
 def words(tmp: Path, args: argparse.Namespace) -> bool:
     seal = fold.certify(tmp, getattr(args, "elf", None))
     seal.replay()
@@ -417,6 +454,7 @@ def main(tmp: Path) -> bool:
     args = arguments()
     if args.command == "list":
         print("Time · AAPCS64 functions · level 6 or higher")
+        print(f"cascade  {cascade.NAMESPACE}  emit cascade  1…16 words")
         print(
             f"fold  {fold.TARGET}/cone-v1 + relay-v1  kernels/fold/words.S  8,12,16 words"
         )
@@ -450,6 +488,8 @@ def main(tmp: Path) -> bool:
         return True
     targets = ("Historical",) if args.command == "check" else ()
     build(*targets)
+    if getattr(args, "result", None) == "cascade":
+        return waves(tmp, args)
     if args.command == "emit":
         item = factory.Recipe(args.op, args.bytes, args.order)
         generated = factory.emit(tmp, item, args.output)

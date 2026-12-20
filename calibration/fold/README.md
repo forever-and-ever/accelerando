@@ -32,3 +32,18 @@ with TemporaryDirectory() as d:
     print(compiler(Path(d)), end="")
 ' | diff - calibration/fold/clang23.tsv
 ```
+
+## Generated calls
+
+Use `cascade` instead of `fold` to measure all 96 entries in the
+[load-profile experiment](../../semantics.md#cascade-clock-discrimination).
+Use `bin/accelerando emit cascade words.S` to generate the complete assembly,
+or select a single length and clock:
+
+```sh
+bin/accelerando emit cascade --words 13 --op xor --profile pairs xor13.S
+```
+
+Link the generated source before using `certify cascade --elf`. Keep
+the symbol names and sizes. No assembler listing is trusted: the
+verifier matches the actual function bytes.
