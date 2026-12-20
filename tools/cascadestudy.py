@@ -93,3 +93,15 @@ def compare(seal: cascade.Seal, samples: Path | None = None) -> Study:
             )
             rows.append(Row(launch, c, costs[c.name], result["forecasts"], crosses))
     return Study(rows)
+
+
+def replay(seal: cascade.Seal) -> Study:
+    study = compare(seal)
+    if (
+        len(study.rows) != 2304
+        or sum(r.split for r in study.rows) != 870
+        or sum(len(set(r.times.values())) > 1 for r in study.rows) != 864
+        or [study.predictions(p).misses for p in cascade.PROFILES] != [1587, 1684, 1882]
+    ):
+        raise ValueError("load profile experiment did not reproduce")
+    return study
