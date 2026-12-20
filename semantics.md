@@ -2717,6 +2717,104 @@ location with an adaptive address cannot buy extra data on a
 read-once symmetric fold. Spending an extra read changes the
 question: dropping or duplicating a row can break the permutation.
 
+### rotor-v1: a hidden assignment
+
+Use anvil-v2 with the ports completion resources and dependencies.
+Present up to four instructions per tick from time zero; issue cannot
+precede presentation. Also impose the following **release times**,
+a model of rotations and delayed service. They are lower limits:
+a load still has to find a real slot on the same calendar as
+every other job. No earlier forecast is redefined.
+
+Number just the loads in dynamic program order. The first three form
+wave zero, the next three wave one, and so on. A short final wave
+occupies the leading positions. The hidden phase a ∈ {0,1,2} is
+constant throughout the call. In every wave position a is A,
+position (a+1) mod 3 is B and the other is C. Mark only LDP as
+paired. A wide vector read has its usual eight-tick scalar delay
+and one result port. No job may issue before its wave number.
+
+In each wave four return paths are shared by three positions:
+
+| Position | Single result | Pair |
+|---|---|---|
+| A | 0 | 0,3 |
+| B | 1 | 1,3 |
+| C | 2 | 2,0 |
+
+B and C have priority. Thus A collides if C is paired or both A
+and B are paired. Without a replay, release B and C at the wave,
+delay A by two ticks on a collision, and in that case send a replay
+notice carrying A's pair bit two waves ahead. An incoming notice
+only takes priority in a full wave. Replace C's bit by the notice
+when testing for a collision. Delay the displaced C by two ticks
+and a losing A by three; resolve these delays without sending
+another notice. With a vacant position absorb the replay without
+displacement and use the ordinary test. Ignore absent jobs.
+These paths explain the release rule, not an additional reservation
+resource. The two-step replay tail is a bounded approximation.
+
+No late-job waiver: pay for *all* operations, including predicted
+control, live and dead reads and return. Dead jobs count toward the
+slot budget. Ignore split-line penalties. Use only line-contained
+loads for the primary timing comparison. The favorable memory
+assumption applies even to competitors with unaligned loads.
+The model is for one hot call from a clear scoreboard. The same code,
+entry parameters and input induce the same instruction path at all
+three phases. A different legal calendar is allowed at each phase.
+Phase is not exposed to the program.
+
+### The price of a tape
+
+For a path with fourteen slots, take the latest reply time across
+the three phases **for each individual port**. Expression readiness
+under the pointwise maximum is no later than the maximum readiness:
+use the common expression and distribute maxima through the gates.
+If every phase meets ten, this merged clock has only 2^10 units.
+
+Give each returned slot the power of two of its latest release
+plus four, meaning 2^(4+release). Give each of the two rows of a
+wide reply half of 2^(8+release) instead. For a pair each row has a
+separate reply. The total is at least 1,040. A finite cut suffices
+for this inequality: a single consumes one slot, a pair or a wide
+read two. Enumerate all 10,923 strings of these three shapes with
+total capacity fourteen. This calculation eliminates *only* the
+shape variable. It does not enumerate arithmetic, branches, probe
+addresses or schedules.
+
+The tape reduction and the resulting 1,040 > 1,024 gap leave a
+missing digit per column after revealing at most twelve hints.
+At most eighteen data-dependent binary choices can resolve by ten.
+The message has at most 18+3·12=54 bits, short of the required 64.
+This excludes a ten-tick deadline at all phases on fourteen slots.
+The counting argument gives more. For each fixed correct sealed
+program and entry file, the fraction of the entire input space on
+which all three phases can finish by ten using fourteen slots is at
+most 2^54/2^64 = 1/1,024. The fraction on which *any* phase can finish
+by nine, with any traffic and even unsealed probes, is at most
+2^51/2^64 = 1/8,192 by the ports bound. The union therefore covers
+at most 9/8,192. The complement supplies a common input for *all*
+the lower bounds. This uses counting measure on all 896-bit records,
+not a distributional assumption about workloads.
+
+### The four-coordinate game
+
+A program offers (d₀,d₁,d₂,r) if on every input the path has
+capacity ≤ r word slots and meets deadline dᵢ at phase i. Files at
+entry are fixed independently of the record; the lower bound holds
+for every such file. Vary the initial argument address in the ABI
+theorem. Minimize componentwise. In particular this tests a deadline
+on the worst phase, a bound on mean time over the three phases, or
+a guarantee under any mixture of them. It does not combine the best
+phase of one program with the best phase of another.
+
+For either fourteen-word fold the target frontier in the sealed
+machine is (10,10,10,15) and the three rotations of (11,10,10,14).
+This would force at least one extra read slot on ≥1,023/1,024 of
+all records in any program meeting ten, without requiring an actual
+duplicate read in an arbitrary rival: a partially filled slot
+also costs capacity.
+
 ## Publication
 
 The live results admit only level 6 or stronger time certificates with

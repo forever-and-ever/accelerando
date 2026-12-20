@@ -81,6 +81,13 @@ theorem once (col : Fin c) (varies : ∀ a : V, ∃ b, a ≠ b) (answer : S → 
   have used := Nat.le_antisymm cap (Nat.le_trans (Nat.le_of_eq (hits col).symm) (slots p x r col))
   exact ⟨used,fun j => (hits j).trans used.symm,perm⟩
 
+theorem mandatory (col : Fin c) (varies : ∀ a : V, ∃ b, a ≠ b) (answer : S → Y)
+    (useful : Puncture.Recovers (fun x => answer (run x p r).value)) (x) :
+    n ≤ traffic (run x p r).path := by
+  by_cases cap : traffic (run x p r).path ≤ n
+  · exact Nat.le_of_eq (once col varies answer useful cap).used.symm
+  omega
+
 theorem Once.contents (h : Once p r x) (j) :
     (List.finRange n).map (tape p r x j) = visits x p r j := by
   have count : (visits x p r j).length = n := by

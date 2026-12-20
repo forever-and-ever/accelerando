@@ -54,31 +54,29 @@ theorem overdrawn [Inhabited A] [Inhabited B] {f h : Nat}
     (useful : Puncture.Recovers (fun x => answer (run x p initial).value))
     (invariant : ∀ x y, (∀ j, ((List.finRange n).map (x j)).Perm ((List.finRange n).map (y j))) →
       answer (run x p initial).value = answer (run y p initial).value)
-    (base : 0 < b) (closed : Sealed p) (once : ∀ x, Once p initial x)
-    (control : ∀ x, ((compile p initial).path x).length ≤ k)
-    (price : ∀ x, ∃ clock, ∃ weight : Weight n,
-      Funded weight clock 0 (loads 0 (run x p initial).path) ∧
-      ((compile p initial).output x).ready clock ≤ d ∧ 2^d < total weight) :
-    b^c ≤ f^k * h^(n-2) := by
+    (closed : Sealed p) {m : Nat} (read : Fin m → Input n c V)
+    (unique : ∀ i j, read i = read j → i = j)
+    (once : ∀ i, Once p initial (read i))
+    (control : ∀ i, ((compile p initial).path (read i)).length ≤ k)
+    (price : ∀ i, let x := read i
+                  ∃ clock, ∃ weight : Weight n,
+                    Funded weight clock 0 (loads 0 (run x p initial).path) ∧
+                    ((compile p initial).output x).ready clock ≤ d ∧ 2^d < total weight) :
+    m*b^c ≤ (b^n)^c * (f^k * h^(n-2)) := by
   let q := stream p initial
-  let u := tape p initial
-  have sim (x) : answer (q.run (u x)) = answer (run (u x) p initial).value ∧
-      q.Deficit (u x) d k (face n c) := by
-    obtain ⟨clock,weight,paid,early,short⟩ := price x
-    have same := Once.result p closed (once x) paid
+  let u i := tape p initial (read i)
+  have sim (i) : answer (q.run (u i)) = answer (run (u i) p initial).value ∧
+      q.Deficit (u i) d k (face n c) := by
+    obtain ⟨clock,weight,paid,early,short⟩ := price i
+    have same := Once.result p closed (once i) paid
     refine ⟨?_,?_,?_,fun _ => ⟨weight,same.output.tariff.later early,short⟩⟩
-    · rw [← invariant x _ (once x).shuffle,← correct]
+    · rw [← invariant (read i) _ (once i).shuffle,← correct]
       exact congrArg _ same.output.eval.symm
     · exact same.serves
     rw [← same.control]
-    exact control x
-  let note := fun x => (q.key (u x) k, ((q.output (u x)).wire (u x)).broadcast n d)
-  refine Nat.le_of_mul_le_mul_left (Program.volume ((data.array n).array c) data
-    ((keys.array k).pair (hint.array (n-2))) (q := q) (d := d) answer useful u
-    (fun x y => (once x).unique (once y)) (fun x => (sim x).1) (fun _ => face n c)
-    (fun x => ⟨k,(sim x).2⟩) note ?_) (Nat.pow_pos (Nat.pow_pos base))
-  intro x y same
-  obtain ⟨path,hints⟩ := Prod.mk.inj same
-  exact ⟨Program.selected (sim x).2.2.1 path,hints⟩
+    exact control i
+  exact Program.subset (Census.Code.index m) data hint keys (q := q) (d := d) answer useful u
+    (fun i j eq => unique i j ((once i).unique (once j) eq))
+    (fun i => (sim i).1) (fun i => ⟨_,(sim i).2⟩)
 
 end Accelerando.AArch64.Anvil

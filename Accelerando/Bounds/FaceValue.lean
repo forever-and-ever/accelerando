@@ -1,3 +1,4 @@
+import Accelerando.Bounds.Density
 import Accelerando.Bounds.Traceback
 
 namespace Accelerando.AArch64.Anvil
@@ -109,28 +110,26 @@ theorem barrier {f h d b : Nat} {V S A B Y : Type} [Inhabited A] [Inhabited B]
     (useful : Puncture.Recovers target)
     (invariant : ∀ x y, (∀ j, ((List.finRange n).map (x j)).Perm ((List.finRange n).map (y j))) →
       target x = target y)
-    (col : Fin c) (varies : ∀ a : V, ∃ b, a ≠ b) (base : 0 < b) (closed : Sealed p)
-    (short : f^k*h^(n-2) < b^c)
-    (control : ∀ x, ((compile p initial).path x).length ≤ k)
-    (offer : ∀ x, let path := (run x p initial).path
-                  traffic path = n → ∃ clock rates,
-                    Quotes clock (loads 0 path) rates ∧
-                    ((compile p initial).output x).ready clock ≤ d ∧
-                    2^d < (price ((loads 0 path).map Prod.snd) rates).sum) :
-    ∃ x, n < traffic (run x p initial).path := by
-  apply Classical.byContradiction
-  intro no
+    (col : Fin c) (varies : ∀ a : V, ∃ b, a ≠ b) (closed : Sealed p)
+    {P : Input n c V → Prop}
+    (limited : ∀ x, P x → traffic (run x p initial).path ≤ n)
+    (control : ∀ x, P x → ((compile p initial).path x).length ≤ k)
+    (offer : ∀ x, P x → let path := (run x p initial).path
+                        traffic path = n → ∃ clock rates,
+                          Quotes clock (loads 0 path) rates ∧
+                          ((compile p initial).output x).ready clock ≤ d ∧
+                          2^d < (price ((loads 0 path).map Prod.snd) rates).sum) :
+    Census.Density P ((b^n)^c) (f^k * h^(n-2)) (b^c) := by
+  intro m read unique inside
   have law : Puncture.Recovers (fun x => answer (run x p initial).value) := by
     simpa only [correct] using useful
-  have onceThrough (x) := once (x := x) col varies answer law
-    (Nat.le_of_not_gt fun h => no ⟨x,h⟩)
-  apply Nat.not_le_of_gt short
+  have onceThrough (i) := once col varies answer law (limited _ (inside i))
   refine overdrawn (d := d) data hint keys p initial answer law
     (fun x y same => by rw [correct,correct]; exact invariant _ _ same)
-    base closed onceThrough control ?_
-  intro x
-  have used := (onceThrough x).used
-  obtain ⟨clock,rs,paid,early,cost⟩ := offer x used
+    closed read unique onceThrough (fun i => control _ (inside i)) ?_
+  intro i
+  have used := (onceThrough i).used
+  obtain ⟨clock,rs,paid,early,cost⟩ := offer _ (inside i) used
   obtain ⟨w,ok,total⟩ := paid.assign ((places.loads _ _).trans used)
   exact ⟨clock,w,ok,early,by rw [total]; exact cost⟩
 

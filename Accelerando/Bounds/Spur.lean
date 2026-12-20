@@ -90,22 +90,31 @@ theorem volume [Inhabited A] {X Z : Type} {g m : Nat}
   obtain ⟨fixed,value⟩ := Expr.identify (reads one.1) second agree hints
   exact ⟨fixed,congrArg answer value⟩
 
+theorem subset [Inhabited A] [Inhabited B] {X : Type} {g : Nat}
+    (source : Code X g) (data : Code V b) (hint : Code A a) (branch : Code B f)
+    (answer : S → Y) {target : Input n c V → Y} (useful : Puncture.Recovers target)
+    (read : X → Input n c V) (unique : ∀ i j, read i = read j → i = j)
+    (correct : ∀ i, answer (q.run (read i)) = target (read i))
+    (early : ∀ i, ∃ rows, q.Deficit (read i) d k rows) :
+    g*b^c ≤ (b^n)^c * (f^k * a^(n-2)) := by
+  let note := fun x => (q.key x k, ((q.output x).wire x).broadcast n d)
+  refine volume source data ((branch.array k).pair (hint.array (n-2)))
+    (q := q) (d := d) answer useful read unique correct (fun i => Classical.choose (early i))
+    (fun i => ⟨k,Classical.choose_spec (early i)⟩) (note ∘ read) ?_
+  intro i j same
+  obtain ⟨route,hints⟩ := Prod.mk.inj same
+  exact ⟨selected (Classical.choose_spec (early i)).2.1 route,hints⟩
+
 theorem converse [Inhabited A] [Inhabited B]
     (data : Code V b) (hint : Code A a) (branch : Code B f)
     (pos : 0 < b) (answer : S → Y)
     (useful : Puncture.Recovers (fun x => answer (q.run x)))
     (early : ∀ x, ∃ rows, q.Deficit x d k rows) :
     b^c ≤ f^k * a^(n-2) := by
-  let rows x := Classical.choose (early x)
-  have ready : ∀ x, q.Deficit x d k (rows x) := fun x => Classical.choose_spec (early x)
-  let note := fun x => (q.key x k, ((q.output x).wire x).broadcast n d)
-  refine Nat.le_of_mul_le_mul_left
-    (volume ((data.array n).array c) data ((branch.array k).pair (hint.array (n-2)))
-      (q := q) (d := d) answer useful id (fun _ _ h => h) (fun _ => rfl)
-      rows (fun x => ⟨k,ready x⟩) note ?_) (Nat.pow_pos (Nat.pow_pos pos))
-  intro x y same
-  obtain ⟨route,hints⟩ := Prod.mk.inj same
-  exact ⟨selected (ready x).2.1 route,hints⟩
+  exact Nat.le_of_mul_le_mul_left
+    (subset ((data.array n).array c) data hint branch (q := q)
+      answer useful id (fun _ _ h => h) (fun _ => rfl) early)
+    (Nat.pow_pos (Nat.pow_pos pos))
 
 end Program
 end Accelerando.Spur
