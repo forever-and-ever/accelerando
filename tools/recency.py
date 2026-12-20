@@ -163,3 +163,10 @@ def run(tmp: Path, samples: Path | None, *, table: bool) -> bool:
         f"Clear scalar: {'pass' if passed else 'miss'} (1.03× and least MAE); collision and paired are extrapolations."
     )
     return passed
+
+
+def replay(tmp: Path) -> None:
+    for name in ("arbl", "grouping", "rows", "reuse"):
+        load(tmp, name)
+    if not run(tmp, None, table=False):
+        raise ValueError("frozen 12-line history result did not reproduce")

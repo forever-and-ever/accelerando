@@ -389,6 +389,7 @@ def main(tmp: Path) -> bool:
         maskstudy.replay(product).report(table=False)
         surface.replay(surface.certify(tmp))
         cycles.replay(clockwork.certify(tmp))
+        recency.replay(tmp)
         graviton.check(tmp)
         calls.replay(tmp, image)
         run([sys.executable, ROOT / "tools/cards.py", tmp / "site"], check=True)
