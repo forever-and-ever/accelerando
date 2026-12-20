@@ -1432,6 +1432,22 @@ Retain the same releases and add five ticks to the response bound. Check the int
 under the same model without specializing competitors or ignoring
 control flow. This construction need not minimize isolated latency.
 
+### Emitting panels
+
+A tile is an independent five-instruction sequence. At pair index
+j, use LDP Q0,Q1 from A and LDP Q2,Q3 from B, both at byte offset
+32j. Combine (Q0,Q2) and (Q1,Q3) into Q0 and Q1 respectively. STP
+those two registers at offset 32j in D. A tile order must contain
+every index 0 through 15 exactly once. Use that order in every panel,
+with the same counted loop and return as the dense witness.
+
+Require correctness and the permuted-panel timing result for every
+order. Require distinct triples of operation, length and order to
+give different machine code. Number orders from zero, inserting j
+at the digit in radix j+1. Extract the digits in decreasing order
+of radix by quotient and remainder, starting with radix 16. The order is an optimization parameter
+for hardware measurements, not a parameter of the cost model.
+
 ### Dense caller experiment
 
 Freeze the assembled 8,192-byte specialization, five compiler

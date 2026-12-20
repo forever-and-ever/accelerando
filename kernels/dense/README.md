@@ -19,6 +19,21 @@ checks for length, alignment and aliasing. A pass that counts bits,
 combines compressed containers or clears tail bits does more work.
 Benchmark the whole caller: [hot and streaming results differ](../../evidence/dense/).
 
+## Generate one
+
+```sh
+bin/accelerando emit mask --op xor --bytes 8192 mine.S
+bin/accelerando emit mask --op xor --bytes 8192 --order 42 other.S
+```
+
+Each output is self-contained GNU assembly. The symbol name includes
+the order number. The command checks its linked bytes against the
+[Lean generator](../../Accelerando/Results/Dense/Factory.lean) before
+writing the file. Orders run from 0 through 20,922,789,887,999.
+Alternatively pass all sixteen tile indices as a comma-separated
+permutation. The default walks columns of a 4 × 4 array of pairs.
+Different orders can have different hardware costs.
+
 ## Certify your own panel
 
 ```sh

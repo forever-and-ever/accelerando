@@ -15,6 +15,7 @@ import census
 import clockwork
 import cycles
 import dense
+import factory
 import graviton
 import maskbench
 import maskstudy
@@ -45,6 +46,20 @@ def arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="accelerando", description=__doc__)
     commands = parser.add_subparsers(required=True, dest="command")
     commands.add_parser("list", help="list results")
+    emit = commands.add_parser(
+        "emit", help="generate, assemble and certify an A64 mask loop"
+    )
+    emit.add_argument("result", choices=["mask"])
+    emit.add_argument("--op", choices=tuple(dense.OPS), required=True)
+    emit.add_argument("--bytes", type=int, default=dense.SIZE, metavar="N")
+    emit.add_argument(
+        "--order",
+        type=factory.parse,
+        default=factory.index(factory.COLUMNS),
+        help="number or comma-separated permutation of 0..15 (default: columns)",
+    )
+    emit.add_argument("--json", action="store_true")
+    emit.add_argument("output", type=Path, metavar="NEW.S")
     history = commands.add_parser(
         "history", help="test store-history predictions for repeated XOR loops"
     )
@@ -131,6 +146,8 @@ def arguments() -> argparse.Namespace:
         elif name == "measure":
             cmd.add_argument("measure", type=Path, metavar="NEW.tsv")
     args = parser.parse_args()
+    if args.command == "emit":
+        return args
     if (
         getattr(args, "panel", None) is not None
         or getattr(args, "op", None) is not None
@@ -389,6 +406,14 @@ def main(tmp: Path) -> bool:
         return True
     targets = ("Historical",) if args.command == "check" else ()
     build(*targets)
+    if args.command == "emit":
+        item = factory.Recipe(args.op, args.bytes, args.order)
+        generated = factory.emit(tmp, item, args.output)
+        if args.json:
+            print(json.dumps(generated.result, indent=2))
+        else:
+            generated.report()
+        return True
     if args.command == "history":
         return recency.run(tmp, args.samples, table=args.table)
     if getattr(args, "result", None) == "mask":
@@ -442,6 +467,11 @@ def main(tmp: Path) -> bool:
         tandem.worker(tmp, versions)
         tandem.replay(paced, versions).report(table=False)
         product = dense.certify(tmp)
+        factory.emit(
+            tmp,
+            factory.Recipe("andnot", dense.MAX_BYTES, factory.index(factory.COLUMNS)),
+            tmp / "Proof.S",
+        )
         masks_checked = census.run(tmp, product)
         if masks_checked != {
             "total": 3160,

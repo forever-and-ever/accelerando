@@ -3,6 +3,7 @@
 import json
 from dataclasses import dataclass
 from fractions import Fraction
+from math import factorial
 from pathlib import Path
 from subprocess import CalledProcessError, run
 from typing import Any
@@ -177,7 +178,8 @@ def seal(
     *,
     external: bool,
 ) -> dict[str, Any]:
-    proof[1:1] = [f"#print axioms Accelerando.{p}" for p in axioms]
+    offset = proof.index("open Accelerando Dense AArch64.Block")
+    proof[offset:offset] = [f"#print axioms Accelerando.{p}" for p in axioms]
     source = tmp / "Mask.lean"
     source.write_text("\n".join(proof) + "\n")
     *lines, output = lean(source).splitlines()
@@ -219,7 +221,9 @@ def seal(
     return result
 
 
-def admit(tmp: Path, path: Path, name: str, op: str, size: int) -> Seal:
+def admit(
+    tmp: Path, path: Path, name: str, op: str, size: int, *, serial: int | None = None
+) -> Seal:
     """Certify an independently assembled panel. No whitelist of orders or encodings."""
     if op not in OPS or not 512 <= size <= MAX_BYTES or size % 512:
         raise ValueError("expected a mask operation and 512 times 1..65535 bytes")
@@ -258,13 +262,29 @@ def admit(tmp: Path, path: Path, name: str, op: str, size: int) -> Seal:
         "    (Strip.placement (scan binary).order φ a) 58 := Strip.lifetime parsed.2.1 _ _ _",
         f"#eval IO.println (Receipt.linked {n} (scan binary)).compress",
     ]
+    if serial is not None:
+        if not 0 <= serial < factorial(16):
+            raise ValueError("expected a tile order in range")
+        axioms += (
+            "Orders.distinct",
+            "Dense.Tiles.accepts",
+            "Dense.Tiles.family",
+            "Dense.Tiles.injective",
+        )
+        proof.insert(0, "import Accelerando.Results.Dense.Factory")
+        proof.insert(
+            -1,
+            f"example : binary = Tiles.indexed .{logic} {n} ⟨{serial},by decide⟩ := by decide +kernel",
+        )
     try:
         result = seal(tmp, symbols, proof, axioms, external=True)
     except CalledProcessError as error:
         if "proved that the proposition" not in str(error.output):
             raise
         raise ValueError(
-            f"{name}: the decoder did not establish a {size}-byte {op} panel; check the operation, loop envelope and register dataflow"
+            f"{name}: could not certify {op} on {size} bytes; check the loop envelope and register dataflow"
         ) from None
     result.update(external=[name], operation=op)
+    if serial is not None:
+        result.update(order=serial, generator="Accelerando.Dense.Tiles.indexed")
     return Seal(result)

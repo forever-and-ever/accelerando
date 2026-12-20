@@ -3,7 +3,7 @@ import Accelerando.ISA.AArch64.Panel
 namespace Accelerando.Dense
 open AArch64 AArch64.Block AArch64.Panel
 
-private def opcode : Logic → Nat
+def opcode : Logic → Nat
   | .xor => 0x6e201c00
   | .inter => 0x4e201c00
   | .union => 0x4ea01c00
