@@ -76,12 +76,12 @@ theorem sub_flat {xs ys : List X} (le : xs.Sublist ys) (f : X → List Y) :
   | cons x _ ih => exact ih.trans (List.sublist_append_right (f x) _)
   | cons_cons x _ ih => exact List.Sublist.append (List.Sublist.refl _) ih
 
-variable [DecidableEq R] {cap : Supply R} {r : R} {p : Plan R} {d a : Nat}
+variable [DecidableEq R] {cap : Supply R} {r : R} {p : Plan R} {d a lag : Nat}
 
 /-- Remove the common release from an absolute reservation table. -/
-theorem room (early : From a p) (done : Done p d) (clear : Clearance r 0 p)
+theorem room (early : From a p) (done : Done p d) (clear : Clearance r lag p)
     (ok : Fits cap (footprint .single p)) (rate : ∀ t, cap r t ≤ w) :
-    demand (meter r) p ≤ (d-a)*w := by
+    demand (meter r) p ≤ (d-lag-a)*w := by
   let undo := fun s : Slot R => {s with start := s.start-a}
   let q := p.map undo
   have recover : q.map (Slot.delay a) = p := by
@@ -105,7 +105,7 @@ theorem room (early : From a p) (done : Done p d) (clear : Clearance r 0 p)
     change v.start-a+v.route.duration ≤ _
     unfold Slot.finish at hi
     omega
-  have same : Clearance r 0 q := by
+  have same : Clearance r lag q := by
     intro s hs
     obtain ⟨v,mem,rfl⟩ := List.mem_map.mp hs
     exact clear v mem
@@ -114,7 +114,9 @@ theorem room (early : From a p) (done : Done p d) (clear : Clearance r 0 p)
     rw [List.map_map]
     rfl
   rw [equal]
-  exact same.volume (fun t => rate (a+t)) paid before
+  have bound := same.volume (fun t => rate (a+t)) paid before
+  rw [show d-lag-a = d-a-lag by omega]
+  exact bound
 
 variable {jobs : X → List (Job R)} {plan : X → Plan R} {xs : List X}
 
@@ -122,22 +124,21 @@ variable {jobs : X → List (Job R)} {plan : X → Plan R} {xs : List X}
     including requests later than the prefix being priced. -/
 theorem floor (unit : R) (ok : Batch cap jobs plan xs d) (rate : ∀ t, cap unit t ≤ w)
     (sorted : Ordered release xs) (early : ∀ x ∈ xs, From (release x) (plan x))
+    (trail : ∀ x ∈ xs, ∀ j ∈ jobs x, Trails unit lag j)
     (owed : ∀ x ∈ xs, 0 < charge x ∧ charge x ≤ demand (meter unit) (plan x)) :
-    finish w release charge 0 xs ≤ d*w := by
+    finish w release charge 0 xs ≤ (d-lag)*w := by
   have sub (ys : List X) (le : ys.Sublist xs) (t : Nat) (lo : ∀ x ∈ ys, t ≤ release x) :
-      demand charge ys ≤ (d-t)*w := by
+      demand charge ys ≤ (d-lag-t)*w := by
     have path : (ys.flatMap plan).Sublist (xs.flatMap plan) := sub_flat le _
     have before : Done (ys.flatMap plan) d := fun _ h => ok.done _ (path.subset h)
     have after : From t (ys.flatMap plan) := by
       intro s mem
       obtain ⟨x,hx,took⟩ := List.mem_flatMap.mp mem
       exact Nat.le_trans (lo x hx) (early x (le.subset hx) s took)
-    have clear : Clearance unit 0 (ys.flatMap plan) := by
-      intro s mem u used _
+    have clear : Clearance unit lag (ys.flatMap plan) := by
+      intro s mem
       obtain ⟨x,hx,took⟩ := List.mem_flatMap.mp mem
-      obtain ⟨i,slot⟩ := List.mem_iff_getElem?.mp took
-      obtain ⟨_,_,allowed,_⟩ := (ok.localFit x (le.subset hx)).slot slot
-      exact of_decide_eq_true (List.all_eq_true.mp (Bool.and_eq_true_iff.mp allowed).2 u used)
+      exact (ok.localFit x (le.subset hx)).clearance (trail x (le.subset hx)) s took
     have volume := room w after before clear (ok.pooled.thin (footprint_sublist path _)) rate
     rw [demand_bind] at volume
     exact Nat.le_trans (demand_mono fun x h => (owed x (le.subset h)).2) volume
@@ -150,8 +151,8 @@ theorem floor (unit : R) (ok : Batch cap jobs plan xs d) (rate : ∀ t, cap unit
   have cut := sub (x::v) sy (release x) (List.forall_mem_cons.mpr ⟨Nat.le_refl _,last⟩)
   have pos := (owed x (sy.subset List.mem_cons_self)).1
   change charge x + demand charge v ≤ _ at cut
-  have live : release x ≤ d := by
-    by_cases h : release x ≤ d
+  have live : release x ≤ d-lag := by
+    by_cases h : release x ≤ d-lag
     · exact h
     rw [Nat.sub_eq_zero_of_le (by omega)] at cut
     simp at cut

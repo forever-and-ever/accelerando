@@ -4128,7 +4128,18 @@ Count service slots, starting at zero. With cursor b initially zero:
 Every suffix of a nondecreasing release list must fit its demand
 after its own first release. D is the largest resulting lower bound.
 It applies separately to each prefix, even to the completion of
-that prefix in a longer execution.
+that prefix in a longer execution. If every use of the bottleneck
+precedes route completion by at least h further ticks after its
+service tick, a nonempty prefix needs at least D + h. This is a
+clearance after the last use, not a latency tax per request.
+
+Compare **ordered delivery**: a partial result is available when
+its entire prefix can be delivered. For a request released at a,
+subtract a from both prefix completion times before taking a ratio.
+In particular, if the service certificate gives D + k, the gap is
+at most k − h when k ≥ h. A single request costing q service slots
+forces D ≥ a + ceil(q / w) for any prefix containing it. Thus an
+additive gap fits inside 10% once ceil(q / w) + h ≥ 10(k − h).
 
 On the constructive side, give a request the consecutive slots
 [open, b) of a periodic reservation calendar. An empty slot remains
@@ -4195,7 +4206,9 @@ initial input advice, reuse between calls or invisible helpers.
 The measured machine might combine unaligned stores or steer vector
 work differently. Also consider a weaker exclusion: permit a store
 to affect any 16 bytes. Its floor depends only on output size, not
-the address. Keep these claims distinct.
+the address. Keep these claims distinct. For any source the adversary
+can initialize each destination byte differently from its answer.
+This needs no control of any other entry state.
 
 ### Widening witness
 

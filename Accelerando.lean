@@ -23,6 +23,7 @@ import Accelerando.Results.Raid5.Spill
 import Accelerando.Results.Salvo.Receipt
 import Accelerando.Results.Sieve.Receipt
 import Accelerando.Results.Turn.Receipt
+import Accelerando.Results.Widen.Receipt
 import Accelerando.Results.Scan
 import Accelerando.Results.SadKernel
 import Accelerando.Schedule.Balance
