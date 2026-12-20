@@ -25,6 +25,25 @@ theorem radius_spec (x : Tree P A) (n d : Nat) :
     rw [show x.radius n d = d by omega]
     omega
 
+theorem positions (x : Tree P A) (k : Nat) : x.joins k + 1 ≤ 2^k := by
+  induction k generalizing x with
+  | zero => cases x <;> exact Nat.le_refl _
+  | succ k ih =>
+    cases x with
+    | join l r a g =>
+      have := Nat.add_le_add (ih l) (ih r)
+      rw [joins,Nat.pow_succ]
+      omega
+    | _ => exact Nat.pow_pos (by decide)
+
+theorem radius_low (x : Tree P A) (height : k ≤ d) (room : 2^k < n) :
+    k ≤ x.radius n d := by
+  apply Nat.le_of_not_gt
+  intro short
+  have := (x.radius_spec n d).2.2 (Nat.lt_of_lt_of_le short height)
+  have cap := Nat.le_trans (x.positions _) (Nat.pow_le_pow_right (by decide) short)
+  exact Nat.not_le_of_gt room (Nat.le_trans this cap)
+
 theorem frame_radius (x : Tree P A) (n d : Nat) :
     x.frame.radius n d = x.radius n d := by
   induction d with

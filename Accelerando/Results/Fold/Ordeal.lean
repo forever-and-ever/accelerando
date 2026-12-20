@@ -1,5 +1,6 @@
 import Accelerando.Models.V3.Timetable
 import Accelerando.Models.V3.Mirage
+import Accelerando.Models.V3.Mutiny
 import Accelerando.Results.Fold.Herald
 
 namespace Accelerando.Fold.Hedge
@@ -65,5 +66,42 @@ theorem wide (op : Words.Op) (width : 7 ≤ w) (u v : Nat) :
     (by decide) _ (recovers op 16)).1 x
   have cap := ((Gallery.optimal width (k := 3) (by decide) (by decide) _ (recovers op 16)).1 x).2
   exact ⟨correct,wider paid (Nat.le_refl _) a,wider cap (Nat.le_refl _) b⟩
+
+def spectrum (w u v : Nat) :=
+  if w ≤ 5 then (10 ≤ u ∧ 12 ≤ v) ∨ (11 ≤ u ∧ 11 ≤ v)
+  else if w = 6 then 10 ≤ u ∧ 11 ≤ v
+  else depth w ≤ u ∧ depth w ≤ v
+
+/-- Change only peak delivery. The three pieces have different
+    witnesses: two linked functions, a split message and a decision tree. -/
+theorem Frontier.spectrum {op : Words.Op} {rake brace : List Nat}
+    (win : Frontier op rake brace) (width : 4 ≤ w) (u v : Nat) :
+    Together op (Aperture w) u v ↔ Hedge.spectrum w u v := by
+  rw [Hedge.spectrum]
+  split
+  · next small =>
+    constructor
+    · rintro ⟨_,p,r,f,all⟩
+      have ok := fun x => (all x).1
+      have fast : 10 ≤ u := V3.Anvil.six (recovers op 16) p r f ok (.inr rfl)
+        (by omega) (fun x => (all x).2.1)
+      have quick : 11 ≤ v := V3.Anvil.six (recovers op 16) p r f ok (.inl rfl)
+        (by omega) (fun x => (all x).2.2)
+      by_cases done : 12 ≤ v
+      · exact .inl ⟨fast,done⟩
+      refine .inr ⟨Nat.le_of_not_gt (fun high => ?_),quick⟩
+      apply V3.Anvil.five (recovers op 16) p r f ok
+        (fun x => wider (all x).2.1 small (by omega))
+      intro x
+      obtain ⟨_,p,t,jobs,ready,_⟩ := (all x).2.2
+      exact ⟨p,t,jobs,Table.later ready (by omega)⟩
+    intro limits
+    obtain ⟨S,p,r,f,all⟩ := (win.crossing u v).mpr limits
+    exact ⟨S,p,r,f,fun x => ⟨(all x).1,
+      wider ((four _).mpr (all x).2.1) width (Nat.le_refl _),
+      wider ((four _).mpr (all x).2.2) width (Nat.le_refl _)⟩⟩
+  split
+  · next eq => subst w; exact six op u v
+  exact wide op (by omega) u v
 
 end Accelerando.Fold.Hedge

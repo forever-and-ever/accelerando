@@ -33,34 +33,13 @@ theorem schedules (rate : k = 3 ∨ k = 4) (range : 2 ≤ c ∧ c ≤ 4) :
   rcases rate with rfl|rfl <;>
     rcases (show c = 2 ∨ c = 3 ∨ c = 4 by omega) with rfl|rfl|rfl <;> decide +kernel
 
-private theorem shallow (e : Cone.Tree Scalar.Port A) (c : Nat)
-    (low : c < 2) : e.joins (c+1) ≤ 3 := by
-  have one (e : Cone.Tree Scalar.Port A) : e.joins 1 ≤ 1 := by
-    have zero (z : Cone.Tree Scalar.Port A) : z.joins 0 = 0 := by cases z <;> rfl
-    cases e <;> simp [Cone.Tree.joins,zero]
-  rcases (show c = 0 ∨ c = 1 by omega) with rfl|rfl
-  · exact Nat.le_trans (one e) (by decide)
-  cases e with
-  | join l r a g =>
-    rw [Cone.Tree.joins]
-    have := one l
-    have right := one r
-    omega
-  | _ => exact Nat.zero_le _
-
 theorem silence {x : Record} {e : Wire S A} (h : Issued t d k) (rate : k = 3 ∨ k = 4)
     (quick : e.ready t.reply ≤ horizon k) :
     Puncture.Free (e.screen x t.served 5 4) := by
   intro j
   let depth := (e.wire x).radius 5 4
   obtain ⟨low,_,above⟩ := (e.wire x).radius_spec 5 4
-  have reach : 2 ≤ depth := by
-    apply Nat.le_of_not_gt
-    intro short
-    have far := above (show depth < 4 by omega)
-    have := shallow (e.wire x) depth short
-    change 5 ≤ (e.wire x).joins (depth+1)+1 at far
-    omega
+  have reach : 2 ≤ depth := (e.wire x).radius_low (by decide) (by decide)
   let b := tariff k depth
   obtain ⟨pos,less,valid,limit⟩ := schedules rate ⟨reach,low⟩
   have cap : t.early.length ≤ k := by have := h.bound j (ticks := 1) (by decide); omega

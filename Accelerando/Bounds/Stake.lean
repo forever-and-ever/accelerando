@@ -93,51 +93,95 @@ theorem missing {e : Expr n c V S P A}
   simp only [all,if_true] at charged
   exact Nat.not_le_of_gt short charged
 
-theorem support_price {e : Expr n c V S P A}
-    (zero : ∀ p, due p ≤ s → ∀ i ∈ seen p, w i = 0)
-    (limit : ∀ p, due p ≤ s+1 → packet w seen p ≤ 2^(s+1))
-    (cost : e.ready due ≤ s+1) : support w seen e ≤ 2^(s+1) := by
-  cases e with
-  | lit => simp [support,exposed,view,bill,const]
-  | read p l r _ _ =>
-    rw [ready] at cost
-    refine Nat.le_trans (load_sum w seen p l r) ?_
-    unfold support
-    rw [clear (e := l) zero (by omega),clear (e := r) zero (by omega),Nat.add_zero]
-    exact limit p (by omega)
-  | gate l r h g _ _ =>
-    rw [ready] at cost
-    have bound := Nat.le_trans (together w seen (h.exposed 0 ++ g.exposed 0)
-      (l.exposed 0 ++ r.exposed 0)) (Nat.add_le_add (together _ _ _ _) (together _ _ _ _))
-    rw [clear (e := h) zero (by omega),clear (e := g) zero (by omega),
-      clear (e := l) zero (by omega),clear (e := r) zero (by omega)] at bound
-    exact Nat.le_trans bound (Nat.zero_le _)
-
 end Expr
 
-/-- The first four ticks beyond the base have free steering. At the
-    fifth each operand can contribute at most one non-free reply. -/
-theorem Stake.build {V S A : Type} {c : Nat}
+namespace Stake
+open Expr
+
+/-- Growth of a support whose first paid observation costs at most
+    2^(s+1)−fee. All four operands, including hint providers, count. -/
+def spread (s fee t : Nat) := if t ≤ s then 0 else (2^(s+1)-fee)*4^(t-(s+1))
+
+theorem step (s fee t : Nat) : 4*spread s fee t ≤ spread s fee (t+1) := by
+  by_cases free : t ≤ s
+  · simp [spread,free]
+  simp only [spread,if_neg free,if_neg (by omega : ¬ t+1 ≤ s),show
+    t+1-(s+1) = (t-(s+1))+1 by omega,Nat.pow_succ,Nat.mul_left_comm,Nat.mul_comm]
+  exact Nat.le_refl _
+
+theorem covers {t : Nat} (fixed : fee ≤ 2^s) (above : s < t) :
+    2^t ≤ fee + spread s fee t := by
+  induction t with
+  | zero => omega
+  | succ t ih =>
+    by_cases eq : t = s
+    · subst t
+      rw [spread,if_neg (by omega),Nat.sub_self,Nat.pow_zero,Nat.mul_one,Nat.pow_succ]
+      omega
+    have wide := step s fee t
+    have le : s+1 ≤ t := by omega
+    have := ih le
+    have price := Nat.pow_le_pow_right (by decide : 0 < 2) le
+    rw [Nat.pow_succ] at price ⊢
+    omega
+
+def Fits (s d fee : Nat) (due : P → Nat) (seen : P → List (Fin n)) (w : Weight n) :=
+  ∀ t, s ≤ t → t ≤ d → ∀ p, due p ≤ t →
+    fee + packet w seen p + 2*spread s fee (t-4) ≤ 2^t
+
+theorem charged {t : Nat} (fixed : fee ≤ 2^s)
+    (old : ∀ p, due p ≤ s → ∀ i ∈ seen p, w i = 0)
+    (fits : Fits s d fee due seen w) (stop : t ≤ d)
+    (e : Expr n c V S P A) (cost : e.ready due ≤ t) :
+    e.support w seen ≤ spread s fee t := by
+  induction e generalizing t with
+  | lit => simp [Expr.support,Expr.exposed,view,bill,const]
+  | read p l r _ _ left right =>
+    by_cases early : t ≤ s
+    · rw [Expr.support,Expr.clear old (Nat.le_trans cost early)]
+      exact Nat.zero_le _
+    rw [Expr.ready] at cost
+    apply Nat.le_trans (Expr.load_sum w seen p l r)
+    have price := fits t (by omega) stop p (by omega)
+    have a := left (t := t-4) (by omega) (by omega)
+    have b := right (t := t-4) (by omega) (by omega)
+    have := covers fixed (by omega : s < t)
+    omega
+  | gate l r h g _ _ left right extra aux =>
+    rw [Expr.ready] at cost
+    have cut := Nat.le_trans (together w seen (h.exposed 0 ++ g.exposed 0)
+        (l.exposed 0 ++ r.exposed 0)) (Nat.add_le_add (together _ _ _ _) (together _ _ _ _))
+    refine Nat.le_trans cut ?_
+    have lim := Nat.add_le_add
+        (Nat.add_le_add (extra (t := t-1) (by omega) (by omega)) (aux (t := t-1) (by omega) (by omega)))
+        (Nat.add_le_add (left (t := t-1) (by omega) (by omega)) (right (t := t-1) (by omega) (by omega)))
+    unfold Expr.support at lim
+    have inc := step s fee (t-1)
+    rw [show t-1+1 = t by omega] at inc
+    omega
+
+theorem build {V S A : Type} {c : Nat}
     (fixed : fee ≤ 2^s)
     (old : ∀ p, due p ≤ s → ∀ i ∈ seen p, w i = 0)
-    (simple : ∀ t, s ≤ t → t ≤ d → ∀ p, due p ≤ t →
-      fee + packet w seen p + (if s+4 < t then 2^(s+1)*2 else 0) ≤ 2^t)
-    (quiet : d ≤ s+5) :
+    (fits : Fits s d fee due seen w) :
     Stake (c := c) (S := S) (V := V) (A := A) s d fee due seen w := by
   refine ⟨fixed,old,fun t low high p inTime a b left right => ?_⟩
   have bound := Expr.load_sum w seen p a b
-  refine Nat.le_trans (Nat.add_le_add_left bound _) (Nat.le_trans ?_ (simple t low high p inTime))
-  rw [← Nat.add_assoc]
-  apply Nat.add_le_add_left
-  split
-  · next paid =>
-    have limit (p) (short : due p ≤ s+1) : packet w seen p ≤ 2^(s+1) := by
-      have := simple (s+1) (by omega) (by omega) p short
-      omega
-    rw [Nat.mul_two]
-    exact Nat.add_le_add (Expr.support_price old limit (by omega)) (Expr.support_price old limit (by omega))
-  unfold Expr.support
-  rw [Expr.clear (e := a) old (by omega),Expr.clear (e := b) old (by omega)]
-  exact Nat.zero_le _
+  have one := charged fixed old fits (t := t-4) (by omega) a (by omega)
+  have two := charged fixed old fits (t := t-4) (by omega) b (by omega)
+  have := fits t low high p inTime
+  omega
 
+theorem free {V S A : Type} {c : Nat} (x : Input n c V)
+    (margin : Margin (s+1) due seen w) :
+    Stake (c := c) (S := S) (V := V) (A := A) s d 0 due seen w := by
+  refine ⟨Nat.zero_le _,fun p early => ?_,fun t _ _ p time l r left right => ?_⟩
+  · have := margin.floor p
+    omega
+  let e := Expr.read p l r (fun _ _ _ => []) (fun a _ _ => a)
+  have price := (e.pay margin x).later (show e.ready due ≤ t by unfold e; rw [Expr.ready]; omega)
+  rw [Nat.zero_add]
+  exact price
+
+end Stake
 end Accelerando.Spur

@@ -105,4 +105,49 @@ theorem recorded (p : Code n c V S A B) {port : Ports}
     rw [closed (by omega)] at seen
     contradiction
 
+/-- Even a dead scalar load takes a place in the prefix. -/
+theorem singles (p : Code n c V S A B) {e : Event n c} {r : File S} {j : Nat}
+    (values : holds s x r) (hit : (run x p r).path[j]? = some e)
+    (small : e.form = .single) (before : i+j < k) : i+j ∈ (skim k x p i s).loads := by
+  induction p generalizing i j s r with
+  | ret a =>
+    cases j <;> simp [run] at hit
+    subst e; contradiction
+  | load g next ih =>
+    simp only [skim,if_pos (show i < k by omega),Book.load,List.mem_cons]
+    cases j with
+    | zero => exact .inl rfl
+    | succ j =>
+      rw [show i+(j+1)=i+1+j by omega]
+      exact .inr (ih (values.load g i) (j := j) hit (by omega))
+  | op g next ih =>
+    rw [skim,if_pos (by omega)]
+    cases j with
+    | zero =>
+      have eq : g.event n c = e := Option.some.inj hit
+      rw [← eq,Gate.event] at small
+      split at small <;> contradiction
+    | succ j =>
+      rw [show i+(j+1)=i+1+j by omega]
+      exact ih (values.op g) (j := j) hit (by omega)
+  | fuse g next ih =>
+    rw [skim,if_pos (by omega)]
+    cases j with
+    | zero =>
+      have eq : g.event n c = e := Option.some.inj hit
+      subst e; contradiction
+    | succ j =>
+      rw [show i+(j+1)=i+1+j by omega]
+      exact ih (values.fuse g) (j := j) hit (by omega)
+  | test a b pick next ih =>
+    rw [skim]
+    simp only [if_pos (show i < k by omega),Book.fork,values a,values b]
+    cases j with
+    | zero =>
+      simp only [run,Execution.prepend,List.getElem?_cons_zero,Option.some.injEq] at hit
+      subst e; contradiction
+    | succ j =>
+      rw [show i+(j+1)=i+1+j by omega]
+      exact ih _ values (j := j) hit (by omega)
+
 end Accelerando.AArch64.Anvil

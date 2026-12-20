@@ -104,9 +104,9 @@ theorem volume (c : Curve) (live : Issued x r k) (pos : 0 < c.waves) (j : Fin 8)
 
 /-- A finite obligation independent of the trace. -/
 def accepts (c : Curve) (s d fee : Nat) :=
-  fee ≤ 2^s ∧ d ≤ s+5 ∧ s ≤ d ∧ c.charge s = 0 ∧
+  fee ≤ 2^s ∧ s ≤ d ∧ c.charge s = 0 ∧
   ∀ t : Fin (d+1), s ≤ t.val →
-    fee+c.charge t.val+(if s+4 < t.val then 2^(s+1)*2 else 0) ≤ 2^t.val
+    fee+c.charge t.val+2*Stake.spread s fee (t.val-4) ≤ 2^t.val
 
 instance (c : Curve) (s d fee : Nat) : Decidable (c.accepts s d fee) := by
   unfold accepts; infer_instance
@@ -114,8 +114,8 @@ instance (c : Curve) (s d fee : Nat) : Decidable (c.accepts s d fee) := by
 theorem sound {V S A : Type} {c : Curve} {s d fee : Nat}
     (live : Issued x r k) (valid : c.accepts s d fee) (j : Fin 8) :
     Stake (c := 8) (S := S) (V := V) (A := A) s d fee x.reply (x.visible j) (c.row x j) := by
-  obtain ⟨base,last,_,free,fits⟩ := valid
-  refine Stake.build base (fun p early i hit => ?_) (fun t low high p early => ?_) last
+  obtain ⟨base,_,free,fits⟩ := valid
+  refine Stake.build base (fun p early i hit => ?_) (fun t low high p early => ?_)
   · have cost := Nat.le_trans (Spur.contains (w := c.row x j) (seen := x.visible j) hit)
       (c.quoted live j early)
     exact Nat.eq_zero_of_le_zero (free ▸ cost)

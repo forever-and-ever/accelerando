@@ -59,14 +59,14 @@ theorem origin (jobs : Issued t f k) (rate : k ≤ 4)
 abbrev first (p : Contender 16 S) (r : File S) (x : Record) (m : Nat) :=
   skim m x p 0 (Expr.lit ∘ r)
 
-theorem box {p : Contender 16 S} {r : File S} {m : Nat}
+theorem payload_size {p : Contender 16 S} {r : File S} {m : Nat}
     (jobs : Issued t f k)
     (early : ((compile p r).output x).ready t.reply ≤ d)
     (late : ∀ i slot, t.slots[i]? = some slot → m ≤ i → d ≤ slot.start)
     (full : ¬Puncture.Free (((compile p r).output x).fence x t.served 0)) :
-    8 ≤ (first p r x m).loads.length := by
-  apply Nat.le_of_not_gt
-  intro few
+    ∃ j, 16 ≤ ((first p r x m).loads.flatMap (t.rows j)).length := by
+  apply Classical.byContradiction
+  intro short
   apply full
   intro j
   apply Classical.byContradiction
@@ -96,6 +96,15 @@ theorem box {p : Contender 16 S} {r : File S} {m : Nat}
       exact List.mem_append_right _ yes
   have count := (List.nodup_finRange _).length_le_of_subset all
   rw [List.length_finRange] at count
+  exact short ⟨j,count⟩
+
+theorem box {p : Contender 16 S} {r : File S} {m : Nat}
+    (jobs : Issued t f k)
+    (early : ((compile p r).output x).ready t.reply ≤ d)
+    (late : ∀ i slot, t.slots[i]? = some slot → m ≤ i → d ≤ slot.start)
+    (full : ¬Puncture.Free (((compile p r).output x).fence x t.served 0)) :
+    8 ≤ (first p r x m).loads.length := by
+  obtain ⟨j,count⟩ := payload_size jobs early late full
   have := t.cargo j (first p r x m).loads
   omega
 

@@ -59,6 +59,13 @@ PROOFS = (
     "V3.Anvil.shelf",
     "V3.Anvil.Sale.demand",
     "V3.Anvil.seven",
+    "Spur.Stake.charged",
+    "V3.Anvil.Table.one",
+    "V3.Anvil.Hedge.breach",
+    "V3.Anvil.five",
+    "Fold.Hedge.Frontier.spectrum",
+    "Fold.Hedge.sum_spectrum",
+    "Fold.Hedge.xor_spectrum",
     "Fold.Hedge.wide",
     "V3.Anvil.Gallery.optimal",
     "V3.Anvil.Gallery.reversal",
@@ -206,6 +213,9 @@ def certify(tmp: Path, path: Path | None = None) -> Seal:
                 f"    (∀ u v, Predicted .{op} 7 3 3 u v ↔ (10 ≤ u ∧ 12 ≤ v) ∨ (11 ≤ u ∧ 11 ≤ v)) ∧",
                 f"    (∀ u v, Predicted .{op} 1 31 3 u v ↔ (10 ≤ u ∧ 12 ≤ v) ∨ (11 ≤ u ∧ 11 ≤ v)) :=",
                 f"  {op}.unbounded",
+                f"theorem {op}_spectrum (w : Nat) (width : 4 ≤ w) (u v : Nat) :",
+                f"    Together .{op} (V3.Anvil.Aperture w) u v ↔ spectrum w u v :=",
+                f"  {op}.spectrum width u v",
             ]
         )
     proof.extend(f"#print axioms Accelerando.{p}" for p in PROOFS)
@@ -279,7 +289,11 @@ def certify(tmp: Path, path: Path | None = None) -> Seal:
         },
         "countermodel": {
             "model": TARGET + "/aperture-v1",
-            "theorem": "Accelerando.V3.Anvil.Gallery.optimal",
+            "theorems": [
+                "Accelerando.Fold.Hedge.sum_spectrum",
+                "Accelerando.Fold.Hedge.xor_spectrum",
+            ],
+            "width_four_or_five": POINTS,
             "minimum": "floor(72 / width) for width >= 7",
             "width_six": {
                 "theorem": "Accelerando.Fold.Hedge.six",
@@ -287,7 +301,7 @@ def certify(tmp: Path, path: Path | None = None) -> Seal:
                 "strategy": "31 branch outcomes and 11 three-bit hints",
             },
             "example": {"width": 10, "first_use": 7, "witness_finish": 577},
-            "scope": "Register machine, perfect prediction, unlimited targets. No linked implementation.",
+            "scope": "Register machine, perfect prediction, no separate target cap. Linked optima only at widths 4–5.",
         },
         "symbols": symbols,
         "schedules": schedules,
