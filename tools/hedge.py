@@ -248,7 +248,7 @@ def certify(tmp: Path, path: Path | None = None) -> Seal:
         "models": [TARGET + "/anvil-v2/ports", TARGET + "/triad-v1"],
         "competitors": "Accelerando.Fold.Hedge.Feasible",
         "optimality": ["Accelerando.Fold.Hedge.sum", "Accelerando.Fold.Hedge.xor"],
-        "rules": rules("Word fold", "AAPCS64"),
+        "rules": rules("Simultaneous deadlines", "AAPCS64"),
         "contract_sha256": digest((ROOT / "semantics.md").read_bytes()),
         "toolchain": (ROOT / "lean-toolchain").read_text().strip(),
         "frontier": POINTS,

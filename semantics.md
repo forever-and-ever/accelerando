@@ -1968,10 +1968,18 @@ have to meet the full machine constraints.
 
 ### Generated word folds
 
-Extend the word-fold contract to each fixed length N from 1 to 16.
-Use variety-v1 (one of ports, pairs or open) and its corresponding
-four-wide streaming policy. Compared with the original experiment
-this changes the competitor projection, not the arithmetic or the ABI.
+| Rule | Obligation | Reason |
+|---|---|---|
+| Inputs | N contiguous little-endian 64-bit words, one fixed N from 1 through 16. | Specialize the whole call. |
+| Result | Sum modulo 2^64 or XOR. | Each byte affects the answer. |
+| Charge | Entry through return on one fixed variety-v1 profile, with corresponding four-wide policy for the witness. | Test the family across machine widths. |
+
+### Generated word folds on AAPCS64
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Arguments | X0 points at 8N readable bytes, aligned to eight without wrap. Return in X0. | A slice of ordinary 64-bit words. |
+| Projection | Exhibit an Anvil execution preserving the returned word and accounting for the instructions and their dependencies. | Include adaptive competitors beyond the witness decoder. |
 
 Load up to ρ consecutive words each tick starting at zero. Form
 as many pairs as possible *within* a wave. Collect each wave four
@@ -2156,6 +2164,19 @@ different placements. Do not give the program a machine identifier,
 elapsed time or different initial state.
 
 ### Simultaneous deadlines
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Inputs | 16 contiguous little-endian 64-bit words. | Fixed size, no length argument. |
+| Result | Sum modulo 2^64 or XOR. | Each byte affects the answer. |
+| Charge | Return and job completion from an empty scoreboard on ports and triad-v1; separate deadlines for first use. | A single instruction path must work on both. |
+
+### Simultaneous deadlines on AAPCS64
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Arguments | X0 points at 128 readable bytes, aligned to eight without wrap. Return in X0. | Allow either word parity. |
+| Projection | Same Anvil program and initial file at both capacities. Apply the front and speculation rules of the chosen experiment. | No machine identity is supplied to the program. |
 
 Use the anvil-v1 competitor machine. Compare the ports profile
 (four result slots) to **triad-v1**, the same back end with only
@@ -2668,8 +2689,22 @@ are optima of the rival language.
 
 ## When an extra read saves a tick
 
-A fourteen-word sum or XOR as above, here with a 16-byte-aligned
-entry pointer. A read slot is room for one eight-byte row: LDR
+### Phase and traffic
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Inputs | Fourteen little-endian 64-bit words, no padding. | Fixed 112-byte record. |
+| Result | Sum modulo 2^64 or bitwise XOR of the fourteen words. | The location of a digit within its column is immaterial. |
+| Charge | All jobs, result and return from an empty scoreboard. Meet three deadlines and one read-capacity bound. | A load needed only to adjust timing still costs time and traffic. |
+
+### Phase and traffic on AAPCS64
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Arguments | X0 points at 112 readable bytes aligned to eight, without wrap. Return in X0. | Keep the eight-byte ABI proof even when testing aligned pairs. |
+| Projection | Same Anvil program, record and file across phases. Seal the read result for the traffic theorem only. | Real scalar loads return data, not a calculation on the address operands. |
+
+A read slot is room for one eight-byte row: LDR
 consumes one, LDP and a wide probe two, even for a duplicate or a
 discarded destination. Count capacity, not distinct addresses.
 
@@ -2876,6 +2911,62 @@ This forces at least one extra read slot on ≥1,023/1,024 of
 all records in any program meeting ten, without requiring an actual
 duplicate read in an arbitrary rival: a partially filled slot
 also costs capacity.
+
+### Rotor measurements
+
+Freeze the linked bodies and both workers before the scored launches.
+On three fresh c9g.medium launches per worker use the 27-round,
+single-user-counter protocol of the fold experiment. An instance is
+a replicate, not evidence of a distinct physical CPU. Keep entire
+runs including slow cases.
+
+1. **Turn.** Time a ring of 32 hot records. The primary cells cross
+   two operations with four 16-byte-aligned offsets 0,16,32,48.
+   Also test the other four word-aligned offsets, changing placement
+   around the ring, and independent calls. Report both gross user
+   cycles and elapsed nanoseconds, no subtraction. Compare Prime
+   against deleting its duplicate load, NOP, MOV, moving the load
+   first or last in the load burst, changing the duplicate address
+   or the destination to XZR, both Clang controls, the three Trim
+   bodies and the two direct-model optima Hush and Jam. Trim2 keeps
+   precisely Prime's live loads and changes the arithmetic tree.
+   A paired win means strictly faster in both units. Require Prime
+   to beat deletion, NOP, MOV, both displacements and both Clang
+   controls in every primary cell for a successful intervention.
+   Address and destination changes are placebos, not win targets.
+   The bodies were selected with pilot timings; repeatability is
+   not blind accuracy.
+2. **Blind prediction.** In the same worker include one independently
+   generated cohort, no timing-based selection. Cross the two
+   operations, N = 8,10,12,13,14,15,16, each possible pair count
+   and two tree policies: FIFO tournament and random adjacent contraction.
+   Shuffle the loads and use aligned pairs. Use only the dependent
+   ring at offset zero. Score each unedited time forecast against
+   median cycles, publishing every miss above 1.2×. Use maximum
+   completion across phases for rotor-v1 and rotor-direct. Compare
+   with relay-v1 and triad-v1. No rounding, wrapper adjustment or
+   per-trace model choice. Require no misses under rotor-v1 for a
+   passing validation.
+3. **Sonar.** Probe the proposed mechanism without folding the
+   loaded data. On a separate worker put the next pointer in every
+   word. Read two waves with all 64 single/pair masks, plus one
+   trailing single. Select the first register from each of the six
+   jobs in turn; use it for the next address through a six-tick EOR
+   chain. Test the gross prediction including that chain, assuming
+   equiprobable phases. Also follow the two waves with four singles
+   instead of one. Race each reply in wave two against a reference
+   word delayed by a fixed OR chain. Both copies equal the next
+   address. An OR join followed by six EORs enforces the later
+   dependency. The control joins the delayed reference with itself.
+   Use an uncontested early pair or single for a nominal reference
+   arrival at tick seven when possible. With one pair in wave zero,
+   the predicted excess for the same lane two waves later is
+   one third of a cycle: two ordinary six-tick arrivals and one at
+   eight. Predeclare the lane by the position of that pair. Count
+   correct lane predictions by strict maximum excess over the
+   three lanes. Report negative and multiple-pair controls too.
+   This tests a consequence of replay, not the existence of these
+   ports or an observed phase register.
 
 ## Publication
 

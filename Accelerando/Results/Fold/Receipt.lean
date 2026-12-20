@@ -11,7 +11,7 @@ private def label {A : Type} [Repr A] (x : A) :=
 
 /-- All data for the joint audit and for reproducing oldest-ready
     choices. The receipts are displays, not the proof terms. -/
-private def plan (n : Nat) (d : Deck n) (p : V3.Scalar.Plan)
+def plan (n : Nat) (d : Deck n) (p : V3.Scalar.Plan)
     (rules : Model V3.Scalar.Trace V3.Unit) : Json := Id.run do
   let tr := trace d
   let dt := elapsed p

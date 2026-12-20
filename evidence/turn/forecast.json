@@ -1,0 +1,182 @@
+{
+  "accelerando_prime_sum14": {
+    "sha256": "d2dbf71d75d88c1db88a5b7f32eec0eb03919709e3400c803f7c1603923f2657",
+    "audit": "4cadc2119e9fcb294261d858afaf6f0f8cc0ccfd3eca3cebffeafc7e5451e6ef",
+    "slots": 15,
+    "rotor-v1": [
+      10,
+      10,
+      10
+    ],
+    "rotor-direct": [
+      10,
+      10,
+      11
+    ]
+  },
+  "accelerando_trim0_sum14": {
+    "sha256": "f9e300df176411b1f8fc5e1d21cb8ed7927b2db25a6b0f7e3cbc1bec2f4c5a7a",
+    "audit": "b46300ad31f87be9b82907c3a9c852de4c29262c37ee69299e78cdaa7662ea94",
+    "slots": 14,
+    "rotor-v1": [
+      11,
+      10,
+      10
+    ],
+    "rotor-direct": [
+      11,
+      10,
+      10
+    ]
+  },
+  "accelerando_trim1_sum14": {
+    "sha256": "6efbffe3bbc508761452d4de84e03296c57f3b39425b280a54c9f61aaef1e3d2",
+    "audit": "e7808aa7a8a0827dd32805633c2ceea501800cd86d75b3045dbe1a03bb630d5f",
+    "slots": 14,
+    "rotor-v1": [
+      10,
+      11,
+      10
+    ],
+    "rotor-direct": [
+      10,
+      11,
+      10
+    ]
+  },
+  "accelerando_trim2_sum14": {
+    "sha256": "40dc32ed8de535820c6ec208a7fde23d6e145ee030c779a6714d65ebf8f89f91",
+    "audit": "95879d97f4e6d72f07bd3ff82d2caa952a1b2e4c563614d585802dfd9e645e57",
+    "slots": 14,
+    "rotor-v1": [
+      10,
+      10,
+      11
+    ],
+    "rotor-direct": [
+      10,
+      10,
+      11
+    ]
+  },
+  "accelerando_hush_sum14": {
+    "sha256": "3e385686e803c531d99439a7446bad6a48d9968a38e926418e57b0e921f136b5",
+    "audit": "b31ce6a2a502298e0b949027741f47518f60c89f1c745d1157f6f0d61beaa558",
+    "slots": 14,
+    "rotor-v1": [
+      11,
+      10,
+      10
+    ],
+    "rotor-direct": [
+      10,
+      10,
+      10
+    ]
+  },
+  "accelerando_jam_sum14": {
+    "sha256": "e0191e4a5017ac6e130d3be34c0466967eb7c016e931fdbb991adc571997449f",
+    "audit": "d6d4b288fa539131b65668726bb5121f7d6d4280a425c592c2863ec8bd1d5ef3",
+    "slots": 14,
+    "rotor-v1": [
+      13,
+      13,
+      12
+    ],
+    "rotor-direct": [
+      10,
+      10,
+      10
+    ]
+  },
+  "accelerando_prime_xor14": {
+    "sha256": "cca100be23a8e316c3e787606eb8569a6ce88b2a74135a1ca2b329da2a5b935f",
+    "audit": "4cadc2119e9fcb294261d858afaf6f0f8cc0ccfd3eca3cebffeafc7e5451e6ef",
+    "slots": 15,
+    "rotor-v1": [
+      10,
+      10,
+      10
+    ],
+    "rotor-direct": [
+      10,
+      10,
+      11
+    ]
+  },
+  "accelerando_trim0_xor14": {
+    "sha256": "8af58aea1257256b132bec25469d266812b5c4f86c898002e1810ad18a1dc0d3",
+    "audit": "b46300ad31f87be9b82907c3a9c852de4c29262c37ee69299e78cdaa7662ea94",
+    "slots": 14,
+    "rotor-v1": [
+      11,
+      10,
+      10
+    ],
+    "rotor-direct": [
+      11,
+      10,
+      10
+    ]
+  },
+  "accelerando_trim1_xor14": {
+    "sha256": "01e5586a831023b0ec02b9514af78d4e6de46be9647bb38e6dffd885a204bb2c",
+    "audit": "e7808aa7a8a0827dd32805633c2ceea501800cd86d75b3045dbe1a03bb630d5f",
+    "slots": 14,
+    "rotor-v1": [
+      10,
+      11,
+      10
+    ],
+    "rotor-direct": [
+      10,
+      11,
+      10
+    ]
+  },
+  "accelerando_trim2_xor14": {
+    "sha256": "41ceca25f3665dbeb7d8c0c7bf0cee236e339842e83f2c54b34521abf36b8048",
+    "audit": "95879d97f4e6d72f07bd3ff82d2caa952a1b2e4c563614d585802dfd9e645e57",
+    "slots": 14,
+    "rotor-v1": [
+      10,
+      10,
+      11
+    ],
+    "rotor-direct": [
+      10,
+      10,
+      11
+    ]
+  },
+  "accelerando_hush_xor14": {
+    "sha256": "94190aaa57f0388dd661815b89b0ffde973c78a394973427fed837bd5061cfde",
+    "audit": "b31ce6a2a502298e0b949027741f47518f60c89f1c745d1157f6f0d61beaa558",
+    "slots": 14,
+    "rotor-v1": [
+      11,
+      10,
+      10
+    ],
+    "rotor-direct": [
+      10,
+      10,
+      10
+    ]
+  },
+  "accelerando_jam_xor14": {
+    "sha256": "0995b7f9bbe34ac4453909c3b0d305de8b2f24952e1217644b9c0bc09aed4c41",
+    "audit": "d6d4b288fa539131b65668726bb5121f7d6d4280a425c592c2863ec8bd1d5ef3",
+    "slots": 14,
+    "rotor-v1": [
+      13,
+      13,
+      12
+    ],
+    "rotor-direct": [
+      10,
+      10,
+      10
+    ]
+  }
+}

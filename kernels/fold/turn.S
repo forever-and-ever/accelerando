@@ -81,16 +81,16 @@
 .endm
 
 .macro trim2 op
-    ldr x1, [x0, #16]
-    ldp x2, x3, [x0, #0]
-    ldr x4, [x0, #24]
-    ldr x5, [x0, #48]
-    ldr x6, [x0, #56]
-    ldp x7, x8, [x0, #32]
-    ldp x9, x10, [x0, #64]
-    ldr x11, [x0, #80]
-    ldr x12, [x0, #88]
-    ldp x13, x14, [x0, #96]
+    ldr x1, [x0, #0]
+    ldp x2, x3, [x0, #64]
+    ldr x4, [x0, #16]
+    ldr x5, [x0, #40]
+    ldr x6, [x0, #8]
+    ldp x7, x8, [x0, #48]
+    ldp x9, x10, [x0, #96]
+    ldr x11, [x0, #24]
+    ldr x12, [x0, #32]
+    ldp x13, x14, [x0, #80]
     \op x1, x1, x2
     \op x3, x3, x6
     \op x8, x8, x4

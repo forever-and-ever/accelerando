@@ -30,8 +30,12 @@ import neoverse as nv
 import rate
 import recency
 import salvo
+import sonar
 import surface
 import tandem
+import turn
+import turnbench
+import turnstudy
 import validate
 import wordbench
 import wordstudy
@@ -98,7 +102,16 @@ def arguments() -> argparse.Namespace:
         results = ["raid5"]
         if proof or name in ("probe", "validate"):
             results.extend(
-                ("xor256", "xor4096", "mask", "hot-mask", "fold", "cascade", "hedge")
+                (
+                    "xor256",
+                    "xor4096",
+                    "mask",
+                    "hot-mask",
+                    "fold",
+                    "cascade",
+                    "hedge",
+                    "turn",
+                )
             )
         if proof:
             results.extend(("sad16", "json-prefix"))
@@ -136,6 +149,7 @@ def arguments() -> argparse.Namespace:
                     *arbitration.EXPERIMENTS,
                     "loops",
                     "grid",
+                    "sonar",
                 ],
             )
             cmd.add_argument("output", type=Path, metavar="NEW_ELF")
@@ -152,6 +166,7 @@ def arguments() -> argparse.Namespace:
             )
         elif name == "validate":
             cmd.add_argument("--samples", type=Path)
+            cmd.add_argument("--cohort", choices=["sonar"])
             cmd.add_argument("--table", action="store_true")
         elif name == "calibrate":
             cmd.add_argument(
@@ -174,6 +189,8 @@ def arguments() -> argparse.Namespace:
         or getattr(args, "op", None) is not None
     ) and (args.result != "mask" or not (args.panel and args.op and args.elf)):
         parser.error("use certify mask --panel SYMBOL --op OP --elf FILE")
+    if getattr(args, "cohort", None) == "sonar" and args.result != "turn":
+        parser.error("sonar is a turn cohort")
     if getattr(args, "result", None) in {"mask", "hot-mask"}:
         if (
             args.target not in (None, "neoverse-v3")
@@ -195,17 +212,18 @@ def arguments() -> argparse.Namespace:
         or getattr(args, "clock", None) == "weave-v1"
     ):
         parser.error("--bytes and weave-v1 are for mask")
-    if getattr(args, "result", None) in {"fold", "cascade", "hedge"}:
+    if getattr(args, "result", None) in {"fold", "cascade", "hedge", "turn"}:
         if (
             args.target not in (None, "neoverse-v3")
             or getattr(args, "model", None)
             or getattr(args, "clock", None)
-            or getattr(args, "cohort", None)
+            or (
+                getattr(args, "cohort", None) is not None
+                and (args.result != "turn" or args.cohort != "sonar")
+            )
             or getattr(args, "scope", None) == "region"
         ):
-            parser.error(
-                f"{args.result} uses an AAPCS64 function on neoverse-v3, one cohort"
-            )
+            parser.error(f"{args.result} uses an AAPCS64 function on neoverse-v3")
         return args
     if getattr(args, "result", None) == "xor4096":
         if (
@@ -458,6 +476,9 @@ def main(tmp: Path) -> bool:
     args = arguments()
     if args.command == "list":
         print("Time · AAPCS64 functions · level 6 or higher")
+        print(
+            f"turn  {turn.TARGET}/rotor-v1 × rotor-direct  kernels/fold/turn.S  14 words"
+        )
         print("hedge  anvil-v2/ports × triad-v1  kernels/fold/hedge.S  16 words")
         print(f"cascade  {cascade.NAMESPACE}  emit cascade  1…16 words")
         print(
@@ -507,6 +528,31 @@ def main(tmp: Path) -> bool:
         return recency.run(tmp, args.samples, table=args.table)
     if getattr(args, "result", None) in {"mask", "hot-mask"}:
         return masks(tmp, args)
+    if getattr(args, "result", None) == "turn":
+        if getattr(args, "cohort", None) == "sonar":
+            ping = sonar.worker(tmp)
+            if args.command == "probe":
+                copy_probe(ping, args.output)
+                return True
+            signal = sonar.compare(args.samples)
+            signal.report(table=args.table)
+            return all(r.selects for r in signal.lanes(1))
+        rotation = turn.certify(tmp, getattr(args, "elf", None))
+        rotation.replay()
+        if args.command in {"probe", "validate"}:
+            experiment = turnbench.panel(tmp, rotation)
+            rotor = experiment.worker(tmp)
+            if args.command == "probe":
+                copy_probe(rotor, args.output)
+                return True
+            comparison = turnstudy.compare(rotation, experiment, args.samples)
+            comparison.report(table=args.table)
+            return comparison.passes()
+        if getattr(args, "json", False):
+            print(json.dumps(rotation.result, indent=2))
+        else:
+            rotation.report()
+        return True
     if getattr(args, "result", None) == "hedge":
         pair = hedge.certify(tmp, getattr(args, "elf", None))
         pair.replay()

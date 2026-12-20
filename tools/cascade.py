@@ -222,7 +222,7 @@ def certify(tmp: Path, path: Path | None = None) -> Seal:
             "shared_front": TARGET + "/passage-v1",
             "rivals": "parallel branches, 2 outcomes, 8 hints; translated witness on the fixed entry family",
         },
-        "rules": rules("Word fold", "AAPCS64"),
+        "rules": rules("Generated word folds", "AAPCS64"),
         "lengths": list(LENGTHS),
         "contract_sha256": digest((ROOT / "semantics.md").read_bytes()),
         "toolchain": (ROOT / "lean-toolchain").read_text().strip(),

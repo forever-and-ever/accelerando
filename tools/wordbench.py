@@ -23,7 +23,9 @@ METHODS = ("accelerando", *CONTROLS, "pair", "split")
 CALLS = 1 << 17
 
 
-def compiler(tmp: Path) -> str:
+def compiler(
+    tmp: Path, source: Path = LAB / "control.c", sizes: tuple[int, ...] = SIZES
+) -> str:
     lines = []
     for tag in CONTROLS:
         obj = tmp / "controls.o"
@@ -41,7 +43,7 @@ def compiler(tmp: Path) -> str:
                 "-nostdlib",
                 *flags,
                 "-c",
-                LAB / "control.c",
+                source,
                 "-o",
                 obj,
             ],
@@ -49,16 +51,16 @@ def compiler(tmp: Path) -> str:
         )
         image = Image.read(obj, machine=183)
         for op in OPS:
-            for n in SIZES:
+            for n in sizes:
                 name = f"{op}{n}"
                 lines.append(f"{tag}_{name}\t{image.function(name).hex()}\n")
     return "".join(lines)
 
 
-def controls() -> dict[str, Body]:
+def controls(path: Path = COMPILER) -> dict[str, Body]:
     return {
         name: Body(name, bytes.fromhex(code))
-        for name, code in (row.split("\t") for row in COMPILER.read_text().splitlines())
+        for name, code in (row.split("\t") for row in path.read_text().splitlines())
     }
 
 

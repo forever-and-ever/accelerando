@@ -1,0 +1,4772 @@
+{
+  "inputs": {
+    "calibration/fold/caller.S": "3a96e7affd85dbc36361eb3e1e5926b8c0301582de671676a1ba54174cc9e03c",
+    "calibration/fold/driver.c": "0820b3414c407dab91b5ac05eba902929741787df342a7d6cb015736e5656cb5",
+    "calibration/schedule/counters.h": "d6c276d2ae603222299f0951b66b7f24560340bd9212a3cfc9c434c112ac23d6",
+    "calibration/schedule/trials.h": "37d2bedd4535d0b0241b21ff90f3f3ce3c13fd4c8263fb89d4be4ea4de725d0d"
+  },
+  "functions": {
+    "accelerando_prime_sum14": {
+      "bytes": 100,
+      "sha256": "d2dbf71d75d88c1db88a5b7f32eec0eb03919709e3400c803f7c1603923f2657",
+      "retired": 25
+    },
+    "accelerando_trim0_sum14": {
+      "bytes": 96,
+      "sha256": "f9e300df176411b1f8fc5e1d21cb8ed7927b2db25a6b0f7e3cbc1bec2f4c5a7a",
+      "retired": 24
+    },
+    "accelerando_trim1_sum14": {
+      "bytes": 96,
+      "sha256": "6efbffe3bbc508761452d4de84e03296c57f3b39425b280a54c9f61aaef1e3d2",
+      "retired": 24
+    },
+    "accelerando_trim2_sum14": {
+      "bytes": 96,
+      "sha256": "40dc32ed8de535820c6ec208a7fde23d6e145ee030c779a6714d65ebf8f89f91",
+      "retired": 24
+    },
+    "accelerando_hush_sum14": {
+      "bytes": 100,
+      "sha256": "3e385686e803c531d99439a7446bad6a48d9968a38e926418e57b0e921f136b5",
+      "retired": 25
+    },
+    "accelerando_jam_sum14": {
+      "bytes": 96,
+      "sha256": "e0191e4a5017ac6e130d3be34c0466967eb7c016e931fdbb991adc571997449f",
+      "retired": 24
+    },
+    "delete_sum14": {
+      "bytes": 96,
+      "sha256": "7ed709c33cc955450be2556b9a892faa52af707374efdb50aac013758b9e0a8e",
+      "retired": 24
+    },
+    "nop_sum14": {
+      "bytes": 100,
+      "sha256": "117a3e9a1d125217804fdf91986ea7f9118ae99ffbda85e2a53127a6a3ce314a",
+      "retired": 25
+    },
+    "mov_sum14": {
+      "bytes": 100,
+      "sha256": "b598a5bcce2463b15180b1ea09d8e4690454750b9937a6ced28c795f04b2618e",
+      "retired": 25
+    },
+    "first_sum14": {
+      "bytes": 100,
+      "sha256": "27b1b24c76c0263f8198d3769f6ca87875249f592e665fc5f56c399953e9e7ac",
+      "retired": 25
+    },
+    "last_sum14": {
+      "bytes": 100,
+      "sha256": "de6591d15145973307210db6f6ec1d399b4345ac38de846fac714e0e9ce4be3b",
+      "retired": 25
+    },
+    "plain_sum14": {
+      "bytes": 52,
+      "sha256": "cd01083c6613597f7fb4f236d53e6db1120a034855a9186a7d6fa8bdd19961bb",
+      "retired": 13
+    },
+    "scalar_sum14": {
+      "bytes": 84,
+      "sha256": "385c82b908ac35e30496d0a682ef10b9b9d669c962a1fdbf5567bd33010d892c",
+      "retired": 21
+    },
+    "another_sum14": {
+      "bytes": 100,
+      "sha256": "60505bc144802047c6adb6793d08878ccfb6ae73d2eaf6b4033f4569a8e24766",
+      "retired": 25
+    },
+    "zero_sum14": {
+      "bytes": 100,
+      "sha256": "1f99c062dbdc0f15c8921fea50a6dfef0e69e561e85428ef74aca583c9ddb24a",
+      "retired": 25
+    },
+    "accelerando_prime_xor14": {
+      "bytes": 100,
+      "sha256": "cca100be23a8e316c3e787606eb8569a6ce88b2a74135a1ca2b329da2a5b935f",
+      "retired": 25
+    },
+    "accelerando_trim0_xor14": {
+      "bytes": 96,
+      "sha256": "8af58aea1257256b132bec25469d266812b5c4f86c898002e1810ad18a1dc0d3",
+      "retired": 24
+    },
+    "accelerando_trim1_xor14": {
+      "bytes": 96,
+      "sha256": "01e5586a831023b0ec02b9514af78d4e6de46be9647bb38e6dffd885a204bb2c",
+      "retired": 24
+    },
+    "accelerando_trim2_xor14": {
+      "bytes": 96,
+      "sha256": "41ceca25f3665dbeb7d8c0c7bf0cee236e339842e83f2c54b34521abf36b8048",
+      "retired": 24
+    },
+    "accelerando_hush_xor14": {
+      "bytes": 100,
+      "sha256": "94190aaa57f0388dd661815b89b0ffde973c78a394973427fed837bd5061cfde",
+      "retired": 25
+    },
+    "accelerando_jam_xor14": {
+      "bytes": 96,
+      "sha256": "0995b7f9bbe34ac4453909c3b0d305de8b2f24952e1217644b9c0bc09aed4c41",
+      "retired": 24
+    },
+    "delete_xor14": {
+      "bytes": 96,
+      "sha256": "05210a8b83651c67a7e64be952bc2fe8347f41eefb6ff5df16a808b954e02d6d",
+      "retired": 24
+    },
+    "nop_xor14": {
+      "bytes": 100,
+      "sha256": "7e6f1602e34afaea3820d7dacdf123c4b2f0b421eb3a2083117b5aff2e4f7a0c",
+      "retired": 25
+    },
+    "mov_xor14": {
+      "bytes": 100,
+      "sha256": "1aa6f6a7a15e8b9704dd41607951763dc6ccddde99f4410cbe43eacc3575ffbb",
+      "retired": 25
+    },
+    "first_xor14": {
+      "bytes": 100,
+      "sha256": "55d6521b2d1632c18ba1c34079ea1e61ee929fe603741e1ddd2494e1b88cf2fe",
+      "retired": 25
+    },
+    "last_xor14": {
+      "bytes": 100,
+      "sha256": "1880817f87c2a780194e3d9c46bd6b186f7dc8d2f7a25133d478c991eaee713b",
+      "retired": 25
+    },
+    "plain_xor14": {
+      "bytes": 48,
+      "sha256": "9a574eee5501f9a66cd7c25e6e830ef453ea706eb17ee8c1e405a8783b27ff0e",
+      "retired": 12
+    },
+    "scalar_xor14": {
+      "bytes": 84,
+      "sha256": "6384d1ca3e3596549ac688a45791d4841121550b254820fec060867d879de3cd",
+      "retired": 21
+    },
+    "another_xor14": {
+      "bytes": 100,
+      "sha256": "fff1c5cc31013012415f4f9fdf69e04d9657fc4f42d2ddda8bd6ca422820aec9",
+      "retired": 25
+    },
+    "zero_xor14": {
+      "bytes": 100,
+      "sha256": "feb0abc12b3fbea871c037818131033a1ba881668f67a3f199af52179b07f683",
+      "retired": 25
+    },
+    "queue0_sum8": {
+      "bytes": 64,
+      "sha256": "180afe134d7edb01467a544db257edb87f7fcceba7ffd14ddfea8a4262d6089a",
+      "retired": 16
+    },
+    "queue0_xor8": {
+      "bytes": 64,
+      "sha256": "02239388c68ae9cb4edb5c333ab7538a4fb17d5ea97819d7e9256cf37d6625bd",
+      "retired": 16
+    },
+    "shuffle0_sum8": {
+      "bytes": 64,
+      "sha256": "ed57c5e0a3d585796c2b23e18fcddd24bf752a8591b59012e0bc3400e67c6a7d",
+      "retired": 16
+    },
+    "shuffle0_xor8": {
+      "bytes": 64,
+      "sha256": "da605249f42de99f003d70cb73ca799081f9cb2c15144aa3b353a297039cdf88",
+      "retired": 16
+    },
+    "queue1_sum8": {
+      "bytes": 60,
+      "sha256": "a28f866deade6c990941f69041dbffa750b810d554dd6e54fb9624bfab19d7be",
+      "retired": 15
+    },
+    "queue1_xor8": {
+      "bytes": 60,
+      "sha256": "2e21fe6908ee3ab4bd6f068162035e69af20dd126c7e6d06ec81f54e81bc0724",
+      "retired": 15
+    },
+    "shuffle1_sum8": {
+      "bytes": 60,
+      "sha256": "bcdfa5282fb3bdf2c78f66bed2a017dbaa4783435645a267f50dfa382ba522c5",
+      "retired": 15
+    },
+    "shuffle1_xor8": {
+      "bytes": 60,
+      "sha256": "adb480dad5bee830eabe522708dbf335c919590e5b08db5c0db076c9b3ec188a",
+      "retired": 15
+    },
+    "queue2_sum8": {
+      "bytes": 56,
+      "sha256": "fbb6473fe321192a142f02979443f2eb61300f4641f66db9d3b47651305a2fc5",
+      "retired": 14
+    },
+    "queue2_xor8": {
+      "bytes": 56,
+      "sha256": "02a5e4469521173b165a62439a5e1f8e5dfbc376ffb83a28e645f5457a327cae",
+      "retired": 14
+    },
+    "shuffle2_sum8": {
+      "bytes": 56,
+      "sha256": "003be5d39f19ab65a553cb97437e5b36e1bbe32a5f5cbb6e02fc1be15a404f32",
+      "retired": 14
+    },
+    "shuffle2_xor8": {
+      "bytes": 56,
+      "sha256": "6ff34298a85ab04c4a36b1bfa15f6b5fe5c132f879f7faf200312cd62cfcd21b",
+      "retired": 14
+    },
+    "queue3_sum8": {
+      "bytes": 52,
+      "sha256": "9e3b5f999c1d713a4fd7f1c6f8d4d0092af933e242144a5f04163d3e20a10c29",
+      "retired": 13
+    },
+    "queue3_xor8": {
+      "bytes": 52,
+      "sha256": "82ae5533b564ccfec8cf50b954501876219cb799804e19970d69f2aa9d581b08",
+      "retired": 13
+    },
+    "shuffle3_sum8": {
+      "bytes": 52,
+      "sha256": "dcb7edb93495ca10e3357f6d5823d29dd1c6fd24e9dbbf677e3e301f72121069",
+      "retired": 13
+    },
+    "shuffle3_xor8": {
+      "bytes": 52,
+      "sha256": "edd584e34c62493ad323682d6b9cda10f2de0db043752b4ac88297d20cf90ac7",
+      "retired": 13
+    },
+    "queue4_sum8": {
+      "bytes": 48,
+      "sha256": "3f7729e3224831a2169c44c45951424423aff77d57c2d8848a68afd26017016a",
+      "retired": 12
+    },
+    "queue4_xor8": {
+      "bytes": 48,
+      "sha256": "3193ab9e16b7f68842a160a226f80b9942a92e182ce360a6abbca9e561e2a41d",
+      "retired": 12
+    },
+    "shuffle4_sum8": {
+      "bytes": 48,
+      "sha256": "6fc9ef4125fda1929d1206608fff325dd76ddef9c76514d77e4ef1606dcf4446",
+      "retired": 12
+    },
+    "shuffle4_xor8": {
+      "bytes": 48,
+      "sha256": "53e548df0f9ef3073728f5cc8a738f99096b2bdb813a7f9419f0d26a33e3475a",
+      "retired": 12
+    },
+    "queue0_sum10": {
+      "bytes": 80,
+      "sha256": "6f5f4093b5dfbfedc6b15da617a183c74e234a56550814cc4e4a45cdd70cd3e5",
+      "retired": 20
+    },
+    "queue0_xor10": {
+      "bytes": 80,
+      "sha256": "a7028731b67790711af47217b56da851e7dd4356c89fcc7d37d9774e0abc19fb",
+      "retired": 20
+    },
+    "shuffle0_sum10": {
+      "bytes": 80,
+      "sha256": "bc9bec06a8fa22ca19e73bc3637803209466ad2e0e2444603b1e5a6b3d64f14e",
+      "retired": 20
+    },
+    "shuffle0_xor10": {
+      "bytes": 80,
+      "sha256": "1678abd51a0e15e692a1e03b2a587f12dd535b0e6849f5f1abc9b90507e3b33e",
+      "retired": 20
+    },
+    "queue1_sum10": {
+      "bytes": 76,
+      "sha256": "c875490f44177e5b070efa9c18460a39baf257b55101fa6aa3bf060804c14ab0",
+      "retired": 19
+    },
+    "queue1_xor10": {
+      "bytes": 76,
+      "sha256": "2fea6d70905cf8bd2d135fbf9f2054cef3393bb862cd446c469bd127cf749659",
+      "retired": 19
+    },
+    "shuffle1_sum10": {
+      "bytes": 76,
+      "sha256": "c8c4278f1a9c189e61b8e7c14500b64ae988006b0d8e76e297bbc8f8b9f698e6",
+      "retired": 19
+    },
+    "shuffle1_xor10": {
+      "bytes": 76,
+      "sha256": "f499a489d0564811ad57c9b42edf641d6accc2bb635f7aeae7faffc57d297f98",
+      "retired": 19
+    },
+    "queue2_sum10": {
+      "bytes": 72,
+      "sha256": "cbebbd14ab9fa665f480cc2542cfdd27f88bfd25a56b05df449bfb6b8df89db9",
+      "retired": 18
+    },
+    "queue2_xor10": {
+      "bytes": 72,
+      "sha256": "a7998ee53915a47f04e74c87b74da513266f438d8c57449d554676cba8ca528a",
+      "retired": 18
+    },
+    "shuffle2_sum10": {
+      "bytes": 72,
+      "sha256": "8ecc428b85ee026308678257c83f7d776f3648c33ec2dcaa21793dc44774f572",
+      "retired": 18
+    },
+    "shuffle2_xor10": {
+      "bytes": 72,
+      "sha256": "ea8d3b3ba381d4e947e9b6bcbfe679c6f7bb9f1abfc54c23a7d5be3e42225fbd",
+      "retired": 18
+    },
+    "queue3_sum10": {
+      "bytes": 68,
+      "sha256": "4844a6a632b2fba7768493fb16a51fb0ee15e094c6a9d336e09ae0967008f119",
+      "retired": 17
+    },
+    "queue3_xor10": {
+      "bytes": 68,
+      "sha256": "373472b83df81e7abb44b98264c94a28c597f8006b687a9ef98c148b0fb43062",
+      "retired": 17
+    },
+    "shuffle3_sum10": {
+      "bytes": 68,
+      "sha256": "1ba083357b23fb434e0870039f7b85a9907cdee359674947bebbd7e3ec314669",
+      "retired": 17
+    },
+    "shuffle3_xor10": {
+      "bytes": 68,
+      "sha256": "c4d6bae9c6d0804ada6a28936ef4d3f6e5e12784526388f5334b283f63e868ae",
+      "retired": 17
+    },
+    "queue4_sum10": {
+      "bytes": 64,
+      "sha256": "528f52eb3c60a2fc5f760f3ebc15ee97e3647a2cdd7ba05139256b4244d46646",
+      "retired": 16
+    },
+    "queue4_xor10": {
+      "bytes": 64,
+      "sha256": "0b7300c826afdadbfc548d3db422c383881c9df2152e70a0896724ffc18e0fd0",
+      "retired": 16
+    },
+    "shuffle4_sum10": {
+      "bytes": 64,
+      "sha256": "dfd61d63dd27b127b2f4806726f75b10cc1c166350c4a9e1cda790e6d7059d23",
+      "retired": 16
+    },
+    "shuffle4_xor10": {
+      "bytes": 64,
+      "sha256": "c085d8a4ae057cd2d4b2bb731b1e837c8950adcfb0829fcf1edaeea1d91d5dfc",
+      "retired": 16
+    },
+    "queue5_sum10": {
+      "bytes": 60,
+      "sha256": "a5ee7ee2f39d96db20730764e686a52a3fd1a8c17ffd3304038e7910b9cdbc61",
+      "retired": 15
+    },
+    "queue5_xor10": {
+      "bytes": 60,
+      "sha256": "11925d2e66ce590865b4a9d254d197472cd4f6e04fa79d75010427db3b53e217",
+      "retired": 15
+    },
+    "shuffle5_sum10": {
+      "bytes": 60,
+      "sha256": "14686bb6c6ac46bb1a246c087c6265c81487eb0eda3c135f127a8dc202599bb0",
+      "retired": 15
+    },
+    "shuffle5_xor10": {
+      "bytes": 60,
+      "sha256": "2c388a90c514122d16f607707a8bd52b0aa6c3a80dc51f0cc9c3da5f06d25be8",
+      "retired": 15
+    },
+    "queue0_sum12": {
+      "bytes": 96,
+      "sha256": "ede7d94e79d5f6671eb9e1873302c71fb8981822c631458b53fa37db68dd244d",
+      "retired": 24
+    },
+    "queue0_xor12": {
+      "bytes": 96,
+      "sha256": "7b4b817643aafef326ccf16434f2f976bf39ff6ed73d71092f8fac13978237da",
+      "retired": 24
+    },
+    "shuffle0_sum12": {
+      "bytes": 96,
+      "sha256": "86e1a3907d51617e94be08e582e9ba4dc844a6bbbc5616ff0cdd1c967629fa3c",
+      "retired": 24
+    },
+    "shuffle0_xor12": {
+      "bytes": 96,
+      "sha256": "e5454ddc80be91acdd74913f95183bec2147a91ca8a1eae82890bbd277bcdb8e",
+      "retired": 24
+    },
+    "queue1_sum12": {
+      "bytes": 92,
+      "sha256": "b17292107f679e3cc839b5e3856971110dcbaea8d6ff86c1e31969bf425c9a22",
+      "retired": 23
+    },
+    "queue1_xor12": {
+      "bytes": 92,
+      "sha256": "ffd46f490989ff9c1111d4975bcb13b9413fdf5726040678109d35d167ca07f3",
+      "retired": 23
+    },
+    "shuffle1_sum12": {
+      "bytes": 92,
+      "sha256": "b4dad076c9380f3f1ee70d16a59665b0f4ab68dabbbb70658127181e89c7f715",
+      "retired": 23
+    },
+    "shuffle1_xor12": {
+      "bytes": 92,
+      "sha256": "2cfdfa0888c39c1ca252cdb1076d6a13d31704a335d5d17b8b7995b252b29e7b",
+      "retired": 23
+    },
+    "queue2_sum12": {
+      "bytes": 88,
+      "sha256": "498e93cc0031fc6029fbe17845ccef47645888c4f5b58cf837758544be159c0d",
+      "retired": 22
+    },
+    "queue2_xor12": {
+      "bytes": 88,
+      "sha256": "c02883bdf2dcbed99539c809348e3c54c7b1cdb37a86422011b294de39761af8",
+      "retired": 22
+    },
+    "shuffle2_sum12": {
+      "bytes": 88,
+      "sha256": "6571ba1ceb369861d1ad28877d2275a360ac425acb56e09dc48fe36052316de4",
+      "retired": 22
+    },
+    "shuffle2_xor12": {
+      "bytes": 88,
+      "sha256": "29433d0804bfb2e9d52ac240811dfa35a282e526916ca2eb534af07b41e37807",
+      "retired": 22
+    },
+    "queue3_sum12": {
+      "bytes": 84,
+      "sha256": "302269302550070cc99439b83a4f4034c30c2e06629f239e76fc6192f62b57bf",
+      "retired": 21
+    },
+    "queue3_xor12": {
+      "bytes": 84,
+      "sha256": "bded41bc5931eaa41494bc1526684c6d03df27ff06e62984867443477d4f1b50",
+      "retired": 21
+    },
+    "shuffle3_sum12": {
+      "bytes": 84,
+      "sha256": "362ccf61b920bb2488772728b9d6034759548ec939dc39e98f9d3a7b9b7db531",
+      "retired": 21
+    },
+    "shuffle3_xor12": {
+      "bytes": 84,
+      "sha256": "00c4a8f2c42c66af18b2c6b93faee508b77cce4aa1c825f5ecea4c7dcb1b1501",
+      "retired": 21
+    },
+    "queue4_sum12": {
+      "bytes": 80,
+      "sha256": "94e52f05544d730d4e0ccefcdb3ca702704839b85daeeca07778e979c8eb04cd",
+      "retired": 20
+    },
+    "queue4_xor12": {
+      "bytes": 80,
+      "sha256": "5a52ae5debdca31a4581965243dbcb6ec5514473e3df4af160f3f773d9bb6252",
+      "retired": 20
+    },
+    "shuffle4_sum12": {
+      "bytes": 80,
+      "sha256": "c2ed0e524763ad3fb4cd0ce018135a49c5959eaf8160a6e813e31a5469d92b78",
+      "retired": 20
+    },
+    "shuffle4_xor12": {
+      "bytes": 80,
+      "sha256": "2f3bbe1760c4fd6e2ce35bf8d86b7b818ff5af4357588b8faaec900f7367a977",
+      "retired": 20
+    },
+    "queue5_sum12": {
+      "bytes": 76,
+      "sha256": "4757ba9345cb6f166e18910e91e040c29afe9af5f7f64f1e692a6a61032f0a05",
+      "retired": 19
+    },
+    "queue5_xor12": {
+      "bytes": 76,
+      "sha256": "5b6a942b8ec5aa211d04714650c25ec19c920ba0dd487d0d2ebfed0c17c0eead",
+      "retired": 19
+    },
+    "shuffle5_sum12": {
+      "bytes": 76,
+      "sha256": "21c8861733b5ffed77edba00aa251337d4ed6494291941248765609c482168cc",
+      "retired": 19
+    },
+    "shuffle5_xor12": {
+      "bytes": 76,
+      "sha256": "c88a75364b54c918f139754937277bccba289df0e5fdcdd2449d6e0a7f381f2e",
+      "retired": 19
+    },
+    "queue6_sum12": {
+      "bytes": 72,
+      "sha256": "1f0e565aa99c38d3b1ee47f5e612230551274655c1df489740e3729e36cbe5e5",
+      "retired": 18
+    },
+    "queue6_xor12": {
+      "bytes": 72,
+      "sha256": "1dcd7d25b65660910c66d80aea7b0ba4168686fb5cb9956382e0154c01eaa433",
+      "retired": 18
+    },
+    "shuffle6_sum12": {
+      "bytes": 72,
+      "sha256": "a3edf1e0565a3d10bad267864205a5268003fd12f667e2b0421880b07f56dad6",
+      "retired": 18
+    },
+    "shuffle6_xor12": {
+      "bytes": 72,
+      "sha256": "fe60d4e24432c49f0ede50a13bf7740bb57e09a9d19b0fb0946e18775d68a879",
+      "retired": 18
+    },
+    "queue0_sum13": {
+      "bytes": 104,
+      "sha256": "2ecaf474b83f7f96bf5b24d7b53a1906e5021f26f586a1e0c777c81c6961d492",
+      "retired": 26
+    },
+    "queue0_xor13": {
+      "bytes": 104,
+      "sha256": "4a6451cf43a01e15ea6785cba2789dd68cfd0d7d5c4163c9c977572bca1f95d7",
+      "retired": 26
+    },
+    "shuffle0_sum13": {
+      "bytes": 104,
+      "sha256": "4251c7bd773cc1525463f011db2621f26181d2f12c08acec2de92c1a9c250fa8",
+      "retired": 26
+    },
+    "shuffle0_xor13": {
+      "bytes": 104,
+      "sha256": "53465111a729f9d3c8c8c985064b91f685f2967067428ede933621b72bf796ed",
+      "retired": 26
+    },
+    "queue1_sum13": {
+      "bytes": 100,
+      "sha256": "b4aa4b9b1d70d683b14e152314fd718d39829599281fca9c891f6a89caaf7414",
+      "retired": 25
+    },
+    "queue1_xor13": {
+      "bytes": 100,
+      "sha256": "0a13039e0407641fdb84967c32db991a0ad6e944bc79b1df75c1d79ca10040ac",
+      "retired": 25
+    },
+    "shuffle1_sum13": {
+      "bytes": 100,
+      "sha256": "b42537c57995738c723bc40fe7c658f2da2ba1c9dae0917eb4edadde79632d63",
+      "retired": 25
+    },
+    "shuffle1_xor13": {
+      "bytes": 100,
+      "sha256": "26c1b59ce0542c1110e4f807001f6b2d503bc17a429aff6d0ef4c5b9a4980836",
+      "retired": 25
+    },
+    "queue2_sum13": {
+      "bytes": 96,
+      "sha256": "72e69f352db8ea28cd56db582a8bdceedb56b79a4c1f2c335daa650965959846",
+      "retired": 24
+    },
+    "queue2_xor13": {
+      "bytes": 96,
+      "sha256": "3de5cbf1e5a74229d53d04db30a58f31df153791e5367d43cb7ed03d47182547",
+      "retired": 24
+    },
+    "shuffle2_sum13": {
+      "bytes": 96,
+      "sha256": "06da992713a91de9a7b296c64b4464f957bc06f26cadeeca226f671ed7169124",
+      "retired": 24
+    },
+    "shuffle2_xor13": {
+      "bytes": 96,
+      "sha256": "d8b86b6e39791e600bebc60dc26f53176389acc1b74ea693859b62965fcb75b8",
+      "retired": 24
+    },
+    "queue3_sum13": {
+      "bytes": 92,
+      "sha256": "17dabcf29e08857d8987753e84b5a11fc043a62452919d0ce97bbea5eeed49e2",
+      "retired": 23
+    },
+    "queue3_xor13": {
+      "bytes": 92,
+      "sha256": "8b6ebbb8d88e4572369a3ea6c0304e83b9c852cfa2c0d6aa474981f66fc6108f",
+      "retired": 23
+    },
+    "shuffle3_sum13": {
+      "bytes": 92,
+      "sha256": "4dc77c5dbe1417c0386d7f6d73129620e7f4e3ca0c314a98763d7174b8d761f9",
+      "retired": 23
+    },
+    "shuffle3_xor13": {
+      "bytes": 92,
+      "sha256": "d7fbb434de3336003b4e577e366a73392ba56fc6ef867e8b21c6526af09c30ed",
+      "retired": 23
+    },
+    "queue4_sum13": {
+      "bytes": 88,
+      "sha256": "c8d1dbd331f0a234836054f373483023d7a758594e17612a114bf54daa1cdff2",
+      "retired": 22
+    },
+    "queue4_xor13": {
+      "bytes": 88,
+      "sha256": "3c23661b410a5a8e9400487510a703c1a9ab8cf14531e7031a346b7acc7f55f7",
+      "retired": 22
+    },
+    "shuffle4_sum13": {
+      "bytes": 88,
+      "sha256": "44c2b125372ceab6a931950588949e75d8742c93ce130b134adccc24310d2dd7",
+      "retired": 22
+    },
+    "shuffle4_xor13": {
+      "bytes": 88,
+      "sha256": "2744a8b07cfe883824ca82b879913e6f1098d4a3fb4f808556eb2d34dea902f7",
+      "retired": 22
+    },
+    "queue5_sum13": {
+      "bytes": 84,
+      "sha256": "d2da433deab2b2b1310a895c8fd721880101861918d8c5ad3eedf5c665b73f8a",
+      "retired": 21
+    },
+    "queue5_xor13": {
+      "bytes": 84,
+      "sha256": "118656e633fbe40ea1f32e18002072c43bfa7bf52e8d3e2f83801dac85338c4b",
+      "retired": 21
+    },
+    "shuffle5_sum13": {
+      "bytes": 84,
+      "sha256": "00a505e4a603ebd69a7b5fb71f601c50f2d6f4d42924cf404b99a590066323ea",
+      "retired": 21
+    },
+    "shuffle5_xor13": {
+      "bytes": 84,
+      "sha256": "846fc2a8a1900598a3f37121e98d2251621041cb24274a17ccce996ada4d9caa",
+      "retired": 21
+    },
+    "queue6_sum13": {
+      "bytes": 80,
+      "sha256": "ca07c348330168cf92adc986ebf3309ac797a7a606111150afc1b66169f1c0aa",
+      "retired": 20
+    },
+    "queue6_xor13": {
+      "bytes": 80,
+      "sha256": "7b22f39799d6e78f6935ee3f1d3ef212c7912e024dccf865dce13fe2c0d8b63c",
+      "retired": 20
+    },
+    "shuffle6_sum13": {
+      "bytes": 80,
+      "sha256": "e7581889245ec0a26de08736a379cf0feb497975ff84c86df4afe05effe62b7c",
+      "retired": 20
+    },
+    "shuffle6_xor13": {
+      "bytes": 80,
+      "sha256": "ca4821f5ccabc0a575993b6dc8091e4ad6af03055322296adfd9e9cf7ecca6ea",
+      "retired": 20
+    },
+    "queue0_sum14": {
+      "bytes": 112,
+      "sha256": "d63f84202abd68cb2540fa4073941516e10d0312b15eaf4a87b071cb113e43e4",
+      "retired": 28
+    },
+    "queue0_xor14": {
+      "bytes": 112,
+      "sha256": "1059f4afb267a84f270348dc150cc1adac9cb1ecd187c2a518ab7a79385cf536",
+      "retired": 28
+    },
+    "shuffle0_sum14": {
+      "bytes": 112,
+      "sha256": "a2970a6803829c889393b8f9394fce2f0a9ecd8ceb4c77a7d8e956246b0ababc",
+      "retired": 28
+    },
+    "shuffle0_xor14": {
+      "bytes": 112,
+      "sha256": "17f6b5c3d908e242cb8f88e1a3e57c70dd8bdb535140b14698eb1f9b230f64d2",
+      "retired": 28
+    },
+    "queue1_sum14": {
+      "bytes": 108,
+      "sha256": "fada623306981922059c3779920ab6ee4e7902c9a5930ff3fcf6b865ed820b65",
+      "retired": 27
+    },
+    "queue1_xor14": {
+      "bytes": 108,
+      "sha256": "b4bd704249ed3092b96992bb1ee97e05862871e9dc974c9cd906bdbbd9992b5d",
+      "retired": 27
+    },
+    "shuffle1_sum14": {
+      "bytes": 108,
+      "sha256": "a651b98867cfb4fe511d56e432ed89ddebe8fb26c5acffc80f880b7987303300",
+      "retired": 27
+    },
+    "shuffle1_xor14": {
+      "bytes": 108,
+      "sha256": "3c89104abbbf5e5e077b537388a6ebcbcd05132b35945362c556a3d36b5e6fbb",
+      "retired": 27
+    },
+    "queue2_sum14": {
+      "bytes": 104,
+      "sha256": "25f867c441d218db61494f11a3990d07ca5ce4041c526b525eb0d7729e9fbf37",
+      "retired": 26
+    },
+    "queue2_xor14": {
+      "bytes": 104,
+      "sha256": "40f34e19e0eb56cb3ac5bb136300ca64ae071afef16df6b29e55b661ad2a92d1",
+      "retired": 26
+    },
+    "shuffle2_sum14": {
+      "bytes": 104,
+      "sha256": "3e6aa58037e03e0f6917fd83cf7a8ba19c715b999ebf2ebcda8cc099cd17d030",
+      "retired": 26
+    },
+    "shuffle2_xor14": {
+      "bytes": 104,
+      "sha256": "45181c257fab18f8fc65bd76432e85846708043504b7170ec127b68ef9d99b69",
+      "retired": 26
+    },
+    "queue3_sum14": {
+      "bytes": 100,
+      "sha256": "caec7a028bfa450934cb39ed34805a2fc1b3add40764ec2fea44a0f11cc388c5",
+      "retired": 25
+    },
+    "queue3_xor14": {
+      "bytes": 100,
+      "sha256": "b2349eb5b11cf467364e7eddde9f50cf53e67fe03c1650a172c0ae9fa01d6d77",
+      "retired": 25
+    },
+    "shuffle3_sum14": {
+      "bytes": 100,
+      "sha256": "addae6301e666266723c75960ce1c6be7baecc002d0be0feb2b83371c234faf5",
+      "retired": 25
+    },
+    "shuffle3_xor14": {
+      "bytes": 100,
+      "sha256": "ae9605fa0cec07af98509cab6d61f5c935e3c6fdd6975977e299117fefd90c7c",
+      "retired": 25
+    },
+    "queue4_sum14": {
+      "bytes": 96,
+      "sha256": "7824fef1af1e34150951e8832283cf7e74cd727d27622863dceec2d6b68c8ef0",
+      "retired": 24
+    },
+    "queue4_xor14": {
+      "bytes": 96,
+      "sha256": "11da4f3cc1aa282537b5183f5fdd15faebab07d75522f50d88e694c60fb261ab",
+      "retired": 24
+    },
+    "shuffle4_sum14": {
+      "bytes": 96,
+      "sha256": "7101b5c396b73a9175e4d1e0f2d480348d06e1500ccb2d9cf3cb304dcb7aebe6",
+      "retired": 24
+    },
+    "shuffle4_xor14": {
+      "bytes": 96,
+      "sha256": "d0c00389413434d389a7139e19c8e63c1ea62076eac7aaec3d3a47e4fdf1936c",
+      "retired": 24
+    },
+    "queue5_sum14": {
+      "bytes": 92,
+      "sha256": "ce742bbfc4e3ad988ac2da70038af76165008035ffbe496992cfbbb96e22b47d",
+      "retired": 23
+    },
+    "queue5_xor14": {
+      "bytes": 92,
+      "sha256": "102aded1c4d070952755527a91f4d06d62371e9a6ee5cc154de9c6f6cd4d5175",
+      "retired": 23
+    },
+    "shuffle5_sum14": {
+      "bytes": 92,
+      "sha256": "ce112a1558158818cf5c19fdcb036f695f41189497ba9fcd23c2fa0a3fca79fe",
+      "retired": 23
+    },
+    "shuffle5_xor14": {
+      "bytes": 92,
+      "sha256": "99bca7fb2cc0759645feb6ad85acd181a0c41b6138264d45931b33cff04994d8",
+      "retired": 23
+    },
+    "queue6_sum14": {
+      "bytes": 88,
+      "sha256": "663430f141ab9686bfe22f3e2a4e727c1dd3ee4f0827229a045d31a49d151802",
+      "retired": 22
+    },
+    "queue6_xor14": {
+      "bytes": 88,
+      "sha256": "d0e3c1d529f2eeba36b7bba07f6f027969bb2f80c2268aae3c685a9994fd0a74",
+      "retired": 22
+    },
+    "shuffle6_sum14": {
+      "bytes": 88,
+      "sha256": "ab9c34169367574aabe2c2f9fb06e243a8e6ef6bccb779bcbde12aa10ef408e2",
+      "retired": 22
+    },
+    "shuffle6_xor14": {
+      "bytes": 88,
+      "sha256": "5111a3c2b7ec60aab9325990a29f87c5371d100fbed45fb11b1141a9db13e51f",
+      "retired": 22
+    },
+    "queue7_sum14": {
+      "bytes": 84,
+      "sha256": "1b966a0732a103afab0c06e19e18abea378b58605c162f8649c282bdc1b7c260",
+      "retired": 21
+    },
+    "queue7_xor14": {
+      "bytes": 84,
+      "sha256": "f9f8faf852b1c780191600c9a7d929d9e92faca87631b40661b7d8536e165ed8",
+      "retired": 21
+    },
+    "shuffle7_sum14": {
+      "bytes": 84,
+      "sha256": "b0425bcc78b59f73964be5d4b6262dc2da05eaa482d365338e68bcb6bb59a532",
+      "retired": 21
+    },
+    "shuffle7_xor14": {
+      "bytes": 84,
+      "sha256": "e6e66d73bd9dfb54a49b5e13fb3aba57905540f948cac8c70ded820651bca384",
+      "retired": 21
+    },
+    "queue0_sum15": {
+      "bytes": 120,
+      "sha256": "e1fe2b3cf2371bdbc704ad504011870ad44287c8affdc1d6c19b7caf0cf0c240",
+      "retired": 30
+    },
+    "queue0_xor15": {
+      "bytes": 120,
+      "sha256": "7706543d2e60b21976884707fb9a129f6b41b265ce826090a3341558f2bcc384",
+      "retired": 30
+    },
+    "shuffle0_sum15": {
+      "bytes": 120,
+      "sha256": "bbde3859545f89ea67a5e1e4c1992583736457c559a0cbf0ec8c79a342c35c5a",
+      "retired": 30
+    },
+    "shuffle0_xor15": {
+      "bytes": 120,
+      "sha256": "138d833a14ed45c3285f841046b9cfc3084adc9ba134e426709264d0ffbd4fee",
+      "retired": 30
+    },
+    "queue1_sum15": {
+      "bytes": 116,
+      "sha256": "b90d24077c4f21cc0145821551c043ad1a722f43a382d86d1ec9109536243edc",
+      "retired": 29
+    },
+    "queue1_xor15": {
+      "bytes": 116,
+      "sha256": "65e9456d28d749535ed46b722ca66df8181ca145b6b5340ab3c680e7e286aefb",
+      "retired": 29
+    },
+    "shuffle1_sum15": {
+      "bytes": 116,
+      "sha256": "c84fc82c188a4030e7b66deb250b2c96f75b6d6cbaeaad92d59fbde444ee8f52",
+      "retired": 29
+    },
+    "shuffle1_xor15": {
+      "bytes": 116,
+      "sha256": "4236f4dd0e6502aea3b15532822439e7e5e0c7ac4251b837329812ac31d695f9",
+      "retired": 29
+    },
+    "queue2_sum15": {
+      "bytes": 112,
+      "sha256": "233fa275479a494a387ad947f75afbedab585e048c8811fe0e0d4810750c3c67",
+      "retired": 28
+    },
+    "queue2_xor15": {
+      "bytes": 112,
+      "sha256": "65e2a12316ec74507b513ed6c2802c77ec2bb1f8f30611a7002db8efde6fe282",
+      "retired": 28
+    },
+    "shuffle2_sum15": {
+      "bytes": 112,
+      "sha256": "6b8ba162d8a014182d033110a73c709cabd19dae2a687baec4af17da62ea8a74",
+      "retired": 28
+    },
+    "shuffle2_xor15": {
+      "bytes": 112,
+      "sha256": "3a97a7902157a6c0baa513f04d270f46f0a8bb905423dfcf8233980dc11e2e25",
+      "retired": 28
+    },
+    "queue3_sum15": {
+      "bytes": 108,
+      "sha256": "8ee8c35683b16ed427c6cb8ea9a7d606d176c0807f67a81782a30bd491a6d786",
+      "retired": 27
+    },
+    "queue3_xor15": {
+      "bytes": 108,
+      "sha256": "5a56294b14e0c576c8011e97bede05ef68025a59ab46d6fd5da6fce2f9c0af9d",
+      "retired": 27
+    },
+    "shuffle3_sum15": {
+      "bytes": 108,
+      "sha256": "cdd39c50b655b8920a9f5b40fb3d7213c1a8eead5798080698f3c161db916ce3",
+      "retired": 27
+    },
+    "shuffle3_xor15": {
+      "bytes": 108,
+      "sha256": "61c0ae51166213dd53d8ef9d53707f2bfb347aae1ab4c5f5fe4c1fd3d6f0ec9e",
+      "retired": 27
+    },
+    "queue4_sum15": {
+      "bytes": 104,
+      "sha256": "8b1f253314033d38c1f7afec1a8b23066f658ac25d074c2c351a52f2771d9e33",
+      "retired": 26
+    },
+    "queue4_xor15": {
+      "bytes": 104,
+      "sha256": "ae0c80ab6dbc9af9b31d57137bfaed34dd24551b514a11ace4bed1f64062df8e",
+      "retired": 26
+    },
+    "shuffle4_sum15": {
+      "bytes": 104,
+      "sha256": "c4fc316ba39b6e3f4fcb23f76eb92447ee9de115dca0f14dc13da7471aaabc53",
+      "retired": 26
+    },
+    "shuffle4_xor15": {
+      "bytes": 104,
+      "sha256": "0c4f04677a5f0987438c4bfad6fa01d6a34f834362fd079477b9cc2bddaf0780",
+      "retired": 26
+    },
+    "queue5_sum15": {
+      "bytes": 100,
+      "sha256": "712ab5c7964fffa63973aad1540c2a831b264ae460d71acd24dac00a06daea84",
+      "retired": 25
+    },
+    "queue5_xor15": {
+      "bytes": 100,
+      "sha256": "8107530d4084ce2611a9d64d20f0bf65188f9a91bb117db0d5004f1c9bc15663",
+      "retired": 25
+    },
+    "shuffle5_sum15": {
+      "bytes": 100,
+      "sha256": "05512a5d93e7ad2d70d3543d3e25c1a42ae7208302c8116cbe33f6941ce14cfd",
+      "retired": 25
+    },
+    "shuffle5_xor15": {
+      "bytes": 100,
+      "sha256": "541fa0170b6e0475735cf6d3c7b9b0beac2375ecc9168cff1b7a02ee1cccec02",
+      "retired": 25
+    },
+    "queue6_sum15": {
+      "bytes": 96,
+      "sha256": "90d59d0ec5adcd7e3ccb5faf63e6d1ea2450ba19d1efea500f8de84c676786c0",
+      "retired": 24
+    },
+    "queue6_xor15": {
+      "bytes": 96,
+      "sha256": "60e9edcc3f1d8cdb665bc6715059b52e47d7aa5ee0fe24625bd63f6c59ae3e08",
+      "retired": 24
+    },
+    "shuffle6_sum15": {
+      "bytes": 96,
+      "sha256": "a365df6cd351715f615b7cc07e097c4eccd2f4fc34d8a484cde79279b3f022d1",
+      "retired": 24
+    },
+    "shuffle6_xor15": {
+      "bytes": 96,
+      "sha256": "988d3f34fab1e5e0d22676393506bf598e31c4006c0ef1a54bbb23950533b7c0",
+      "retired": 24
+    },
+    "queue7_sum15": {
+      "bytes": 92,
+      "sha256": "68d319bfadee4a8e33cbeac398060198f3b7effd2f76b1748daa5821c1496435",
+      "retired": 23
+    },
+    "queue7_xor15": {
+      "bytes": 92,
+      "sha256": "e3413d43ba175251ba1a06b822affefc830d1376c1b9023a061be014dfa496f3",
+      "retired": 23
+    },
+    "shuffle7_sum15": {
+      "bytes": 92,
+      "sha256": "c99f345b76666ece1ac24dcee422edcf51162c4822f701d2ad9773b1eccfb53b",
+      "retired": 23
+    },
+    "shuffle7_xor15": {
+      "bytes": 92,
+      "sha256": "777b22076706d5b23e2cdaa2053f74ca4ab8087e906625a2c4294edfd5a951a2",
+      "retired": 23
+    },
+    "queue0_sum16": {
+      "bytes": 128,
+      "sha256": "41edfe27d13e09d3e27e23aa32980007fb2392260adcc06f7d7db55e81e55215",
+      "retired": 32
+    },
+    "queue0_xor16": {
+      "bytes": 128,
+      "sha256": "fdca8680e2fabee50bb4b979cac53f5033a91c2d11b385473ddcaa1de837c992",
+      "retired": 32
+    },
+    "shuffle0_sum16": {
+      "bytes": 128,
+      "sha256": "54b860b120d6a1d9a3bcfa876ea7d205a11a5ba95326bea6b07187a422a395f9",
+      "retired": 32
+    },
+    "shuffle0_xor16": {
+      "bytes": 128,
+      "sha256": "b20f8296d8f2c075bc43c64b7e1999d46ed3d4f7512ba605aeaac056ac40b7a5",
+      "retired": 32
+    },
+    "queue1_sum16": {
+      "bytes": 124,
+      "sha256": "bff798067d6261d9f758768b13294dc26cdc7bef450d0f15500aa28dbb4aeaef",
+      "retired": 31
+    },
+    "queue1_xor16": {
+      "bytes": 124,
+      "sha256": "5b038006165a21cec5e2a2d87f0573d344b58917f72f1a4d7544d2fd70dfc816",
+      "retired": 31
+    },
+    "shuffle1_sum16": {
+      "bytes": 124,
+      "sha256": "3a74cf51dc7a88c21729fde49d05212c19d743bc105ded1602e976c16d3dee58",
+      "retired": 31
+    },
+    "shuffle1_xor16": {
+      "bytes": 124,
+      "sha256": "c7cc0821e1c2f427c96d1771d50ad976b4317a4cefa1cc6e19042f14a241b24a",
+      "retired": 31
+    },
+    "queue2_sum16": {
+      "bytes": 120,
+      "sha256": "d66c98294e3df7db50aead696c9b1db01e1f33933f3e797e4eaef45af1b1cd8c",
+      "retired": 30
+    },
+    "queue2_xor16": {
+      "bytes": 120,
+      "sha256": "e803fa5515d560e3b01abdb47a6a99239b17f1f4f5c25de532b34ac76a565d72",
+      "retired": 30
+    },
+    "shuffle2_sum16": {
+      "bytes": 120,
+      "sha256": "d705510445ea301e9e328cd5b4fd188397190445d87d9498c3a1cfd00fdef550",
+      "retired": 30
+    },
+    "shuffle2_xor16": {
+      "bytes": 120,
+      "sha256": "3a902f99316e3e3a73850912347ea130031b0905e9dda0c1c6b06e7f6df6a964",
+      "retired": 30
+    },
+    "queue3_sum16": {
+      "bytes": 116,
+      "sha256": "167e8306b453fa4f4807e5835c4c0f733456ae41172ca631743b5805a7d4e64f",
+      "retired": 29
+    },
+    "queue3_xor16": {
+      "bytes": 116,
+      "sha256": "19eaa9b112248bc48f9587a18fd71767a5af7733d8e3b8b738ada1c44b4bab40",
+      "retired": 29
+    },
+    "shuffle3_sum16": {
+      "bytes": 116,
+      "sha256": "afbd1856084fdb4afe89c968295a8846190357329ea08f6ab880eb04be218012",
+      "retired": 29
+    },
+    "shuffle3_xor16": {
+      "bytes": 116,
+      "sha256": "bdf7c26b24a2975af0396047365cd5cf7cffe43cc7fae9db5bc07a954d638e08",
+      "retired": 29
+    },
+    "queue4_sum16": {
+      "bytes": 112,
+      "sha256": "99ca530d7f9d502481044d61c4cb906290c2288b7067dbf5893aa484b49cc4c6",
+      "retired": 28
+    },
+    "queue4_xor16": {
+      "bytes": 112,
+      "sha256": "bae7ce9d916f4b87d6664c0e9183ac0dfca26bb97255a4b5be4357ee57634c3a",
+      "retired": 28
+    },
+    "shuffle4_sum16": {
+      "bytes": 112,
+      "sha256": "fdae7a64348309244595ba8a2f69272db85016691c1f083879e2ac8edac6d367",
+      "retired": 28
+    },
+    "shuffle4_xor16": {
+      "bytes": 112,
+      "sha256": "c8cb2c660ffa072832b97887320fa108d927ecf43047c170c2bd958e3598474c",
+      "retired": 28
+    },
+    "queue5_sum16": {
+      "bytes": 108,
+      "sha256": "5e462c090cacf5ebfe68e87ee717ea1f74f57a0fba82f301e9b0df6aee86d18a",
+      "retired": 27
+    },
+    "queue5_xor16": {
+      "bytes": 108,
+      "sha256": "02ff33cc8596121fa968d36f0eb0daede25f42671c7ffa295956b56015f636d3",
+      "retired": 27
+    },
+    "shuffle5_sum16": {
+      "bytes": 108,
+      "sha256": "720e341edde8da37d78eace13d18cb51acaf86b3c2867d1e3543dbc6a452966d",
+      "retired": 27
+    },
+    "shuffle5_xor16": {
+      "bytes": 108,
+      "sha256": "c26443caa57a2a47664cb175e8fa97be079f7fffd6b3821b85c0f74d4ddfce2a",
+      "retired": 27
+    },
+    "queue6_sum16": {
+      "bytes": 104,
+      "sha256": "98422486855e415d2f243dcc89f581b89f4a502e300de6e309986cb5eeb4cf13",
+      "retired": 26
+    },
+    "queue6_xor16": {
+      "bytes": 104,
+      "sha256": "b5b74ac0d8a5491646d4f437f3832609672acad020904d117acf3ef902439362",
+      "retired": 26
+    },
+    "shuffle6_sum16": {
+      "bytes": 104,
+      "sha256": "715609f8707b2779cff0b5734a1c0fe1c014635c93e2408dc3daa59221f45daf",
+      "retired": 26
+    },
+    "shuffle6_xor16": {
+      "bytes": 104,
+      "sha256": "c236c86e427fb2a701ff8d1cffabad717c71ca3ba69b3daef8a4d5c843f6193b",
+      "retired": 26
+    },
+    "queue7_sum16": {
+      "bytes": 100,
+      "sha256": "2e8a14e5728e3ec030e7d49a851bcc139bb0d2a2d1b5ba2a345a3bdc2bf28e01",
+      "retired": 25
+    },
+    "queue7_xor16": {
+      "bytes": 100,
+      "sha256": "3456f14b3261d6c820b6afdaac5421f62a0d01bff59b153180888fe3e642b519",
+      "retired": 25
+    },
+    "shuffle7_sum16": {
+      "bytes": 100,
+      "sha256": "96fe5291dbd09708654965f76b5af0350078c48876c822b04da2213b8e5ef4a5",
+      "retired": 25
+    },
+    "shuffle7_xor16": {
+      "bytes": 100,
+      "sha256": "be28180c4f84120f5d9c5044d2f6702a8e9ca223b1ed385a4003022ba23a0d5c",
+      "retired": 25
+    },
+    "queue8_sum16": {
+      "bytes": 96,
+      "sha256": "c22ee25382cad894e7ca639e965192d2699f94c0749817432eb6b1fa28678d2f",
+      "retired": 24
+    },
+    "queue8_xor16": {
+      "bytes": 96,
+      "sha256": "7e9d18b66a12eae40ef95b1c2a0af833aa05dd480981993fbec75b37d3f2e29a",
+      "retired": 24
+    },
+    "shuffle8_sum16": {
+      "bytes": 96,
+      "sha256": "bf7fd84739205a69e9353616b9565c556010216a7d5cf4cee5ee51ac4275d543",
+      "retired": 24
+    },
+    "shuffle8_xor16": {
+      "bytes": 96,
+      "sha256": "8e36a15c40ed7c28994ebaad5e6aeece38b30bb3c5d92c6b007831c6ebfb2456",
+      "retired": 24
+    }
+  },
+  "callers": {
+    "0": "fd7bbea9f35301a9f30300aaf40301aa00000094940600f1c1ffff54f35341a9fd7bc2a8c0035fd6",
+    "1": "fd7bbea9f35301a9f30300aaf40301aae00313aa00000094940600f1a1ffff54f35341a9fd7bc2a8c0035fd6"
+  },
+  "cases": "fbcd182c4ae68847c1a78848d3445dd99b826c49183c8a97bfd46a02093d9f20",
+  "controls": {
+    "calibration/turn/clang23.tsv": "4f2baa0ce0dcf2a73c977142d6abb8c864dc0092fab663fb572cb14b506fff28",
+    "calibration/turn/control.c": "dd573bae4bde4332cf332174ad34294e4dcf62cfa7e8b57c568c3214e061107b",
+    "calibration/fold/control.c": "801c021abed709e227a557013977450ca55adba5970ae4eac116ea29b1c67c84"
+  },
+  "blind": {
+    "ring0_queue0_sum8": {
+      "relay-v1": [
+        9
+      ],
+      "rotor-direct": [
+        9,
+        9,
+        9
+      ],
+      "rotor-v1": [
+        9,
+        9,
+        9
+      ],
+      "triad-v1": [
+        9
+      ]
+    },
+    "ring0_queue0_xor8": {
+      "relay-v1": [
+        9
+      ],
+      "rotor-direct": [
+        9,
+        9,
+        9
+      ],
+      "rotor-v1": [
+        9,
+        9,
+        9
+      ],
+      "triad-v1": [
+        9
+      ]
+    },
+    "ring0_shuffle0_sum8": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        10,
+        10,
+        10
+      ],
+      "rotor-v1": [
+        10,
+        10,
+        10
+      ],
+      "triad-v1": [
+        10
+      ]
+    },
+    "ring0_shuffle0_xor8": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        10,
+        10,
+        10
+      ],
+      "rotor-v1": [
+        10,
+        10,
+        10
+      ],
+      "triad-v1": [
+        10
+      ]
+    },
+    "ring0_queue1_sum8": {
+      "relay-v1": [
+        9
+      ],
+      "rotor-direct": [
+        9,
+        9,
+        9
+      ],
+      "rotor-v1": [
+        9,
+        9,
+        9
+      ],
+      "triad-v1": [
+        9
+      ]
+    },
+    "ring0_queue1_xor8": {
+      "relay-v1": [
+        9
+      ],
+      "rotor-direct": [
+        9,
+        9,
+        9
+      ],
+      "rotor-v1": [
+        9,
+        9,
+        9
+      ],
+      "triad-v1": [
+        9
+      ]
+    },
+    "ring0_shuffle1_sum8": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        10,
+        10,
+        11
+      ],
+      "rotor-v1": [
+        10,
+        10,
+        11
+      ],
+      "triad-v1": [
+        10
+      ]
+    },
+    "ring0_shuffle1_xor8": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        10,
+        10,
+        11
+      ],
+      "rotor-v1": [
+        10,
+        10,
+        11
+      ],
+      "triad-v1": [
+        10
+      ]
+    },
+    "ring0_queue2_sum8": {
+      "relay-v1": [
+        8
+      ],
+      "rotor-direct": [
+        8,
+        10,
+        9
+      ],
+      "rotor-v1": [
+        8,
+        10,
+        9
+      ],
+      "triad-v1": [
+        9
+      ]
+    },
+    "ring0_queue2_xor8": {
+      "relay-v1": [
+        8
+      ],
+      "rotor-direct": [
+        8,
+        10,
+        9
+      ],
+      "rotor-v1": [
+        8,
+        10,
+        9
+      ],
+      "triad-v1": [
+        9
+      ]
+    },
+    "ring0_shuffle2_sum8": {
+      "relay-v1": [
+        9
+      ],
+      "rotor-direct": [
+        9,
+        10,
+        10
+      ],
+      "rotor-v1": [
+        9,
+        10,
+        10
+      ],
+      "triad-v1": [
+        9
+      ]
+    },
+    "ring0_shuffle2_xor8": {
+      "relay-v1": [
+        9
+      ],
+      "rotor-direct": [
+        9,
+        10,
+        10
+      ],
+      "rotor-v1": [
+        9,
+        10,
+        10
+      ],
+      "triad-v1": [
+        9
+      ]
+    },
+    "ring0_queue3_sum8": {
+      "relay-v1": [
+        9
+      ],
+      "rotor-direct": [
+        9,
+        10,
+        9
+      ],
+      "rotor-v1": [
+        9,
+        10,
+        9
+      ],
+      "triad-v1": [
+        9
+      ]
+    },
+    "ring0_queue3_xor8": {
+      "relay-v1": [
+        9
+      ],
+      "rotor-direct": [
+        9,
+        10,
+        9
+      ],
+      "rotor-v1": [
+        9,
+        10,
+        9
+      ],
+      "triad-v1": [
+        9
+      ]
+    },
+    "ring0_shuffle3_sum8": {
+      "relay-v1": [
+        9
+      ],
+      "rotor-direct": [
+        9,
+        9,
+        10
+      ],
+      "rotor-v1": [
+        9,
+        9,
+        10
+      ],
+      "triad-v1": [
+        10
+      ]
+    },
+    "ring0_shuffle3_xor8": {
+      "relay-v1": [
+        9
+      ],
+      "rotor-direct": [
+        9,
+        9,
+        10
+      ],
+      "rotor-v1": [
+        9,
+        9,
+        10
+      ],
+      "triad-v1": [
+        10
+      ]
+    },
+    "ring0_queue4_sum8": {
+      "relay-v1": [
+        8
+      ],
+      "rotor-direct": [
+        9,
+        9,
+        9
+      ],
+      "rotor-v1": [
+        9,
+        9,
+        9
+      ],
+      "triad-v1": [
+        10
+      ]
+    },
+    "ring0_queue4_xor8": {
+      "relay-v1": [
+        8
+      ],
+      "rotor-direct": [
+        9,
+        9,
+        9
+      ],
+      "rotor-v1": [
+        9,
+        9,
+        9
+      ],
+      "triad-v1": [
+        10
+      ]
+    },
+    "ring0_shuffle4_sum8": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        11,
+        12,
+        10
+      ],
+      "rotor-v1": [
+        11,
+        12,
+        10
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_shuffle4_xor8": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        11,
+        12,
+        10
+      ],
+      "rotor-v1": [
+        11,
+        12,
+        10
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_queue0_sum10": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        10,
+        10,
+        10
+      ],
+      "rotor-v1": [
+        10,
+        10,
+        10
+      ],
+      "triad-v1": [
+        10
+      ]
+    },
+    "ring0_queue0_xor10": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        10,
+        10,
+        10
+      ],
+      "rotor-v1": [
+        10,
+        10,
+        10
+      ],
+      "triad-v1": [
+        10
+      ]
+    },
+    "ring0_shuffle0_sum10": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        11,
+        11,
+        11
+      ],
+      "rotor-v1": [
+        11,
+        11,
+        11
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_shuffle0_xor10": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        11,
+        11,
+        11
+      ],
+      "rotor-v1": [
+        11,
+        11,
+        11
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_queue1_sum10": {
+      "relay-v1": [
+        9
+      ],
+      "rotor-direct": [
+        9,
+        9,
+        11
+      ],
+      "rotor-v1": [
+        9,
+        9,
+        11
+      ],
+      "triad-v1": [
+        10
+      ]
+    },
+    "ring0_queue1_xor10": {
+      "relay-v1": [
+        9
+      ],
+      "rotor-direct": [
+        9,
+        9,
+        11
+      ],
+      "rotor-v1": [
+        9,
+        9,
+        11
+      ],
+      "triad-v1": [
+        10
+      ]
+    },
+    "ring0_shuffle1_sum10": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        12
+      ],
+      "rotor-v1": [
+        13,
+        12,
+        12
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_shuffle1_xor10": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        12
+      ],
+      "rotor-v1": [
+        13,
+        12,
+        12
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_queue2_sum10": {
+      "relay-v1": [
+        9
+      ],
+      "rotor-direct": [
+        10,
+        9,
+        9
+      ],
+      "rotor-v1": [
+        10,
+        9,
+        9
+      ],
+      "triad-v1": [
+        10
+      ]
+    },
+    "ring0_queue2_xor10": {
+      "relay-v1": [
+        9
+      ],
+      "rotor-direct": [
+        10,
+        9,
+        9
+      ],
+      "rotor-v1": [
+        10,
+        9,
+        9
+      ],
+      "triad-v1": [
+        10
+      ]
+    },
+    "ring0_shuffle2_sum10": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        11,
+        11,
+        12
+      ],
+      "rotor-v1": [
+        11,
+        11,
+        12
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_shuffle2_xor10": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        11,
+        11,
+        12
+      ],
+      "rotor-v1": [
+        11,
+        11,
+        12
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_queue3_sum10": {
+      "relay-v1": [
+        9
+      ],
+      "rotor-direct": [
+        10,
+        10,
+        9
+      ],
+      "rotor-v1": [
+        10,
+        10,
+        9
+      ],
+      "triad-v1": [
+        10
+      ]
+    },
+    "ring0_queue3_xor10": {
+      "relay-v1": [
+        9
+      ],
+      "rotor-direct": [
+        10,
+        10,
+        9
+      ],
+      "rotor-v1": [
+        10,
+        10,
+        9
+      ],
+      "triad-v1": [
+        10
+      ]
+    },
+    "ring0_shuffle3_sum10": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        12,
+        13,
+        12
+      ],
+      "rotor-v1": [
+        12,
+        13,
+        12
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_shuffle3_xor10": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        12,
+        13,
+        12
+      ],
+      "rotor-v1": [
+        12,
+        13,
+        12
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_queue4_sum10": {
+      "relay-v1": [
+        9
+      ],
+      "rotor-direct": [
+        10,
+        10,
+        10
+      ],
+      "rotor-v1": [
+        10,
+        10,
+        10
+      ],
+      "triad-v1": [
+        10
+      ]
+    },
+    "ring0_queue4_xor10": {
+      "relay-v1": [
+        9
+      ],
+      "rotor-direct": [
+        10,
+        10,
+        10
+      ],
+      "rotor-v1": [
+        10,
+        10,
+        10
+      ],
+      "triad-v1": [
+        10
+      ]
+    },
+    "ring0_shuffle4_sum10": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        12,
+        11,
+        11
+      ],
+      "rotor-v1": [
+        12,
+        11,
+        11
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_shuffle4_xor10": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        12,
+        11,
+        11
+      ],
+      "rotor-v1": [
+        12,
+        11,
+        11
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_queue5_sum10": {
+      "relay-v1": [
+        9
+      ],
+      "rotor-direct": [
+        10,
+        10,
+        9
+      ],
+      "rotor-v1": [
+        10,
+        10,
+        9
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_queue5_xor10": {
+      "relay-v1": [
+        9
+      ],
+      "rotor-direct": [
+        10,
+        10,
+        9
+      ],
+      "rotor-v1": [
+        10,
+        10,
+        9
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_shuffle5_sum10": {
+      "relay-v1": [
+        9
+      ],
+      "rotor-direct": [
+        11,
+        10,
+        10
+      ],
+      "rotor-v1": [
+        11,
+        10,
+        10
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_shuffle5_xor10": {
+      "relay-v1": [
+        9
+      ],
+      "rotor-direct": [
+        11,
+        10,
+        10
+      ],
+      "rotor-v1": [
+        11,
+        10,
+        10
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_queue0_sum12": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        10,
+        10,
+        10
+      ],
+      "rotor-v1": [
+        10,
+        10,
+        10
+      ],
+      "triad-v1": [
+        10
+      ]
+    },
+    "ring0_queue0_xor12": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        10,
+        10,
+        10
+      ],
+      "rotor-v1": [
+        10,
+        10,
+        10
+      ],
+      "triad-v1": [
+        10
+      ]
+    },
+    "ring0_shuffle0_sum12": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        10,
+        10,
+        10
+      ],
+      "rotor-v1": [
+        10,
+        10,
+        10
+      ],
+      "triad-v1": [
+        10
+      ]
+    },
+    "ring0_shuffle0_xor12": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        10,
+        10,
+        10
+      ],
+      "rotor-v1": [
+        10,
+        10,
+        10
+      ],
+      "triad-v1": [
+        10
+      ]
+    },
+    "ring0_queue1_sum12": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        10,
+        10,
+        11
+      ],
+      "rotor-v1": [
+        10,
+        10,
+        11
+      ],
+      "triad-v1": [
+        10
+      ]
+    },
+    "ring0_queue1_xor12": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        10,
+        10,
+        11
+      ],
+      "rotor-v1": [
+        10,
+        10,
+        11
+      ],
+      "triad-v1": [
+        10
+      ]
+    },
+    "ring0_shuffle1_sum12": {
+      "relay-v1": [
+        13
+      ],
+      "rotor-direct": [
+        13,
+        13,
+        13
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        13
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_shuffle1_xor12": {
+      "relay-v1": [
+        13
+      ],
+      "rotor-direct": [
+        13,
+        13,
+        13
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        13
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_queue2_sum12": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        11,
+        11,
+        11
+      ],
+      "rotor-v1": [
+        11,
+        11,
+        11
+      ],
+      "triad-v1": [
+        10
+      ]
+    },
+    "ring0_queue2_xor12": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        11,
+        11,
+        11
+      ],
+      "rotor-v1": [
+        11,
+        11,
+        11
+      ],
+      "triad-v1": [
+        10
+      ]
+    },
+    "ring0_shuffle2_sum12": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        12
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        14
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_shuffle2_xor12": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        12
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        14
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_queue3_sum12": {
+      "relay-v1": [
+        9
+      ],
+      "rotor-direct": [
+        11,
+        9,
+        11
+      ],
+      "rotor-v1": [
+        11,
+        9,
+        11
+      ],
+      "triad-v1": [
+        10
+      ]
+    },
+    "ring0_queue3_xor12": {
+      "relay-v1": [
+        9
+      ],
+      "rotor-direct": [
+        11,
+        9,
+        11
+      ],
+      "rotor-v1": [
+        11,
+        9,
+        11
+      ],
+      "triad-v1": [
+        10
+      ]
+    },
+    "ring0_shuffle3_sum12": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        11,
+        13,
+        11
+      ],
+      "rotor-v1": [
+        11,
+        13,
+        11
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_shuffle3_xor12": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        11,
+        13,
+        11
+      ],
+      "rotor-v1": [
+        11,
+        13,
+        11
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_queue4_sum12": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        11,
+        11,
+        11
+      ],
+      "rotor-v1": [
+        11,
+        11,
+        11
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_queue4_xor12": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        11,
+        11,
+        11
+      ],
+      "rotor-v1": [
+        11,
+        11,
+        11
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_shuffle4_sum12": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        11,
+        13,
+        11
+      ],
+      "rotor-v1": [
+        11,
+        13,
+        11
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_shuffle4_xor12": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        11,
+        13,
+        11
+      ],
+      "rotor-v1": [
+        11,
+        13,
+        11
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_queue5_sum12": {
+      "relay-v1": [
+        9
+      ],
+      "rotor-direct": [
+        11,
+        11,
+        10
+      ],
+      "rotor-v1": [
+        11,
+        11,
+        10
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_queue5_xor12": {
+      "relay-v1": [
+        9
+      ],
+      "rotor-direct": [
+        11,
+        11,
+        10
+      ],
+      "rotor-v1": [
+        11,
+        11,
+        10
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_shuffle5_sum12": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        12,
+        10,
+        11
+      ],
+      "rotor-v1": [
+        12,
+        10,
+        11
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_shuffle5_xor12": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        12,
+        10,
+        11
+      ],
+      "rotor-v1": [
+        12,
+        10,
+        11
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_queue6_sum12": {
+      "relay-v1": [
+        9
+      ],
+      "rotor-direct": [
+        11,
+        10,
+        10
+      ],
+      "rotor-v1": [
+        11,
+        10,
+        10
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_queue6_xor12": {
+      "relay-v1": [
+        9
+      ],
+      "rotor-direct": [
+        11,
+        10,
+        10
+      ],
+      "rotor-v1": [
+        11,
+        10,
+        10
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_shuffle6_sum12": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        11,
+        11,
+        10
+      ],
+      "rotor-v1": [
+        11,
+        11,
+        10
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_shuffle6_xor12": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        11,
+        11,
+        10
+      ],
+      "rotor-v1": [
+        11,
+        11,
+        10
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_queue0_sum13": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        11,
+        11,
+        11
+      ],
+      "rotor-v1": [
+        11,
+        11,
+        11
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_queue0_xor13": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        11,
+        11,
+        11
+      ],
+      "rotor-v1": [
+        11,
+        11,
+        11
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_shuffle0_sum13": {
+      "relay-v1": [
+        13
+      ],
+      "rotor-direct": [
+        13,
+        13,
+        13
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        13
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_shuffle0_xor13": {
+      "relay-v1": [
+        13
+      ],
+      "rotor-direct": [
+        13,
+        13,
+        13
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        13
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_queue1_sum13": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        13,
+        11,
+        11
+      ],
+      "rotor-v1": [
+        13,
+        11,
+        11
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_queue1_xor13": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        13,
+        11,
+        11
+      ],
+      "rotor-v1": [
+        13,
+        11,
+        11
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_shuffle1_sum13": {
+      "relay-v1": [
+        13
+      ],
+      "rotor-direct": [
+        13,
+        13,
+        14
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        14
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_shuffle1_xor13": {
+      "relay-v1": [
+        13
+      ],
+      "rotor-direct": [
+        13,
+        13,
+        14
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        14
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_queue2_sum13": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        12
+      ],
+      "rotor-v1": [
+        12,
+        12,
+        12
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_queue2_xor13": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        12
+      ],
+      "rotor-v1": [
+        12,
+        12,
+        12
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_shuffle2_sum13": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        12
+      ],
+      "rotor-v1": [
+        12,
+        12,
+        12
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_shuffle2_xor13": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        12
+      ],
+      "rotor-v1": [
+        12,
+        12,
+        12
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_queue3_sum13": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        11,
+        11,
+        11
+      ],
+      "rotor-v1": [
+        11,
+        11,
+        11
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_queue3_xor13": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        11,
+        11,
+        11
+      ],
+      "rotor-v1": [
+        11,
+        11,
+        11
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_shuffle3_sum13": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        12,
+        13,
+        12
+      ],
+      "rotor-v1": [
+        12,
+        13,
+        12
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_shuffle3_xor13": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        12,
+        13,
+        12
+      ],
+      "rotor-v1": [
+        12,
+        13,
+        12
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_queue4_sum13": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        12,
+        11,
+        11
+      ],
+      "rotor-v1": [
+        12,
+        11,
+        11
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_queue4_xor13": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        12,
+        11,
+        11
+      ],
+      "rotor-v1": [
+        12,
+        11,
+        11
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_shuffle4_sum13": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        14,
+        13,
+        13
+      ],
+      "rotor-v1": [
+        14,
+        13,
+        13
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_shuffle4_xor13": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        14,
+        13,
+        13
+      ],
+      "rotor-v1": [
+        14,
+        13,
+        13
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_queue5_sum13": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        12,
+        11,
+        11
+      ],
+      "rotor-v1": [
+        12,
+        11,
+        11
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_queue5_xor13": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        12,
+        11,
+        11
+      ],
+      "rotor-v1": [
+        12,
+        11,
+        11
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_shuffle5_sum13": {
+      "relay-v1": [
+        13
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        12
+      ],
+      "rotor-v1": [
+        12,
+        12,
+        12
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_shuffle5_xor13": {
+      "relay-v1": [
+        13
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        12
+      ],
+      "rotor-v1": [
+        12,
+        12,
+        12
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_queue6_sum13": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        11,
+        11,
+        11
+      ],
+      "rotor-v1": [
+        11,
+        11,
+        11
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_queue6_xor13": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        11,
+        11,
+        11
+      ],
+      "rotor-v1": [
+        11,
+        11,
+        11
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_shuffle6_sum13": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        12,
+        11,
+        11
+      ],
+      "rotor-v1": [
+        12,
+        11,
+        11
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_shuffle6_xor13": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        12,
+        11,
+        11
+      ],
+      "rotor-v1": [
+        12,
+        11,
+        11
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_queue0_sum14": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        11,
+        11,
+        11
+      ],
+      "rotor-v1": [
+        11,
+        11,
+        11
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_queue0_xor14": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        11,
+        11,
+        11
+      ],
+      "rotor-v1": [
+        11,
+        11,
+        11
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_shuffle0_sum14": {
+      "relay-v1": [
+        13
+      ],
+      "rotor-direct": [
+        13,
+        13,
+        13
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        13
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_shuffle0_xor14": {
+      "relay-v1": [
+        13
+      ],
+      "rotor-direct": [
+        13,
+        13,
+        13
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        13
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_queue1_sum14": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        11,
+        11,
+        12
+      ],
+      "rotor-v1": [
+        11,
+        11,
+        12
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_queue1_xor14": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        11,
+        11,
+        12
+      ],
+      "rotor-v1": [
+        11,
+        11,
+        12
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_shuffle1_sum14": {
+      "relay-v1": [
+        14
+      ],
+      "rotor-direct": [
+        14,
+        15,
+        14
+      ],
+      "rotor-v1": [
+        14,
+        15,
+        14
+      ],
+      "triad-v1": [
+        14
+      ]
+    },
+    "ring0_shuffle1_xor14": {
+      "relay-v1": [
+        14
+      ],
+      "rotor-direct": [
+        14,
+        15,
+        14
+      ],
+      "rotor-v1": [
+        14,
+        15,
+        14
+      ],
+      "triad-v1": [
+        14
+      ]
+    },
+    "ring0_queue2_sum14": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        13,
+        11,
+        11
+      ],
+      "rotor-v1": [
+        13,
+        11,
+        11
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_queue2_xor14": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        13,
+        11,
+        11
+      ],
+      "rotor-v1": [
+        13,
+        11,
+        11
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_shuffle2_sum14": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        12,
+        13,
+        12
+      ],
+      "rotor-v1": [
+        12,
+        12,
+        12
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_shuffle2_xor14": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        12,
+        13,
+        12
+      ],
+      "rotor-v1": [
+        12,
+        12,
+        12
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_queue3_sum14": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        11,
+        12,
+        11
+      ],
+      "rotor-v1": [
+        11,
+        12,
+        11
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_queue3_xor14": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        11,
+        12,
+        11
+      ],
+      "rotor-v1": [
+        11,
+        12,
+        11
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_shuffle3_sum14": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        13,
+        12,
+        13
+      ],
+      "rotor-v1": [
+        13,
+        12,
+        13
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_shuffle3_xor14": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        13,
+        12,
+        13
+      ],
+      "rotor-v1": [
+        13,
+        12,
+        13
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_queue4_sum14": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        12,
+        11,
+        11
+      ],
+      "rotor-v1": [
+        12,
+        12,
+        11
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_queue4_xor14": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        12,
+        11,
+        11
+      ],
+      "rotor-v1": [
+        12,
+        12,
+        11
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_shuffle4_sum14": {
+      "relay-v1": [
+        13
+      ],
+      "rotor-direct": [
+        13,
+        13,
+        13
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        13
+      ],
+      "triad-v1": [
+        14
+      ]
+    },
+    "ring0_shuffle4_xor14": {
+      "relay-v1": [
+        13
+      ],
+      "rotor-direct": [
+        13,
+        13,
+        13
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        13
+      ],
+      "triad-v1": [
+        14
+      ]
+    },
+    "ring0_queue5_sum14": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        11
+      ],
+      "rotor-v1": [
+        13,
+        12,
+        12
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_queue5_xor14": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        11
+      ],
+      "rotor-v1": [
+        13,
+        12,
+        12
+      ],
+      "triad-v1": [
+        11
+      ]
+    },
+    "ring0_shuffle5_sum14": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        12
+      ],
+      "rotor-v1": [
+        14,
+        14,
+        13
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_shuffle5_xor14": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        12
+      ],
+      "rotor-v1": [
+        14,
+        14,
+        13
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_queue6_sum14": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        12,
+        11,
+        11
+      ],
+      "rotor-v1": [
+        12,
+        11,
+        11
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_queue6_xor14": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        12,
+        11,
+        11
+      ],
+      "rotor-v1": [
+        12,
+        11,
+        11
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_shuffle6_sum14": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        11,
+        12,
+        12
+      ],
+      "rotor-v1": [
+        11,
+        12,
+        12
+      ],
+      "triad-v1": [
+        14
+      ]
+    },
+    "ring0_shuffle6_xor14": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        11,
+        12,
+        12
+      ],
+      "rotor-v1": [
+        11,
+        12,
+        12
+      ],
+      "triad-v1": [
+        14
+      ]
+    },
+    "ring0_queue7_sum14": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        11,
+        11,
+        11
+      ],
+      "rotor-v1": [
+        11,
+        11,
+        11
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_queue7_xor14": {
+      "relay-v1": [
+        10
+      ],
+      "rotor-direct": [
+        11,
+        11,
+        11
+      ],
+      "rotor-v1": [
+        11,
+        11,
+        11
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_shuffle7_sum14": {
+      "relay-v1": [
+        13
+      ],
+      "rotor-direct": [
+        14,
+        12,
+        14
+      ],
+      "rotor-v1": [
+        14,
+        12,
+        14
+      ],
+      "triad-v1": [
+        16
+      ]
+    },
+    "ring0_shuffle7_xor14": {
+      "relay-v1": [
+        13
+      ],
+      "rotor-direct": [
+        14,
+        12,
+        14
+      ],
+      "rotor-v1": [
+        14,
+        12,
+        14
+      ],
+      "triad-v1": [
+        16
+      ]
+    },
+    "ring0_queue0_sum15": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        12
+      ],
+      "rotor-v1": [
+        12,
+        12,
+        12
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_queue0_xor15": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        12
+      ],
+      "rotor-v1": [
+        12,
+        12,
+        12
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_shuffle0_sum15": {
+      "relay-v1": [
+        13
+      ],
+      "rotor-direct": [
+        13,
+        13,
+        13
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        13
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_shuffle0_xor15": {
+      "relay-v1": [
+        13
+      ],
+      "rotor-direct": [
+        13,
+        13,
+        13
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        13
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_queue1_sum15": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        12
+      ],
+      "rotor-v1": [
+        12,
+        13,
+        12
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_queue1_xor15": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        12
+      ],
+      "rotor-v1": [
+        12,
+        13,
+        12
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_shuffle1_sum15": {
+      "relay-v1": [
+        13
+      ],
+      "rotor-direct": [
+        13,
+        14,
+        13
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        13
+      ],
+      "triad-v1": [
+        14
+      ]
+    },
+    "ring0_shuffle1_xor15": {
+      "relay-v1": [
+        13
+      ],
+      "rotor-direct": [
+        13,
+        14,
+        13
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        13
+      ],
+      "triad-v1": [
+        14
+      ]
+    },
+    "ring0_queue2_sum15": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        12,
+        11,
+        13
+      ],
+      "rotor-v1": [
+        13,
+        11,
+        13
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_queue2_xor15": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        12,
+        11,
+        13
+      ],
+      "rotor-v1": [
+        13,
+        11,
+        13
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_shuffle2_sum15": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        14,
+        12,
+        12
+      ],
+      "rotor-v1": [
+        14,
+        12,
+        12
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_shuffle2_xor15": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        14,
+        12,
+        12
+      ],
+      "rotor-v1": [
+        14,
+        12,
+        12
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_queue3_sum15": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        11,
+        12,
+        11
+      ],
+      "rotor-v1": [
+        12,
+        12,
+        11
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_queue3_xor15": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        11,
+        12,
+        11
+      ],
+      "rotor-v1": [
+        12,
+        12,
+        11
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_shuffle3_sum15": {
+      "relay-v1": [
+        14
+      ],
+      "rotor-direct": [
+        14,
+        14,
+        15
+      ],
+      "rotor-v1": [
+        17,
+        16,
+        15
+      ],
+      "triad-v1": [
+        15
+      ]
+    },
+    "ring0_shuffle3_xor15": {
+      "relay-v1": [
+        14
+      ],
+      "rotor-direct": [
+        14,
+        14,
+        15
+      ],
+      "rotor-v1": [
+        17,
+        16,
+        15
+      ],
+      "triad-v1": [
+        15
+      ]
+    },
+    "ring0_queue4_sum15": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        13,
+        13,
+        12
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        12
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_queue4_xor15": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        13,
+        13,
+        12
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        12
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_shuffle4_sum15": {
+      "relay-v1": [
+        13
+      ],
+      "rotor-direct": [
+        13,
+        13,
+        14
+      ],
+      "rotor-v1": [
+        14,
+        14,
+        15
+      ],
+      "triad-v1": [
+        14
+      ]
+    },
+    "ring0_shuffle4_xor15": {
+      "relay-v1": [
+        13
+      ],
+      "rotor-direct": [
+        13,
+        13,
+        14
+      ],
+      "rotor-v1": [
+        14,
+        14,
+        15
+      ],
+      "triad-v1": [
+        14
+      ]
+    },
+    "ring0_queue5_sum15": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        11,
+        11,
+        12
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        13
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_queue5_xor15": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        11,
+        11,
+        12
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        13
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_shuffle5_sum15": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        11,
+        11,
+        12
+      ],
+      "rotor-v1": [
+        11,
+        11,
+        12
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_shuffle5_xor15": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        11,
+        11,
+        12
+      ],
+      "rotor-v1": [
+        11,
+        11,
+        12
+      ],
+      "triad-v1": [
+        12
+      ]
+    },
+    "ring0_queue6_sum15": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        12
+      ],
+      "rotor-v1": [
+        12,
+        13,
+        13
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_queue6_xor15": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        12
+      ],
+      "rotor-v1": [
+        12,
+        13,
+        13
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_shuffle6_sum15": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        13,
+        13,
+        12
+      ],
+      "rotor-v1": [
+        14,
+        14,
+        13
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_shuffle6_xor15": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        13,
+        13,
+        12
+      ],
+      "rotor-v1": [
+        14,
+        14,
+        13
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_queue7_sum15": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        11
+      ],
+      "rotor-v1": [
+        12,
+        12,
+        11
+      ],
+      "triad-v1": [
+        14
+      ]
+    },
+    "ring0_queue7_xor15": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        11
+      ],
+      "rotor-v1": [
+        12,
+        12,
+        11
+      ],
+      "triad-v1": [
+        14
+      ]
+    },
+    "ring0_shuffle7_sum15": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        13,
+        13,
+        12
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        12
+      ],
+      "triad-v1": [
+        15
+      ]
+    },
+    "ring0_shuffle7_xor15": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        13,
+        13,
+        12
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        12
+      ],
+      "triad-v1": [
+        15
+      ]
+    },
+    "ring0_queue0_sum16": {
+      "relay-v1": [
+        13
+      ],
+      "rotor-direct": [
+        13,
+        13,
+        13
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        13
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_queue0_xor16": {
+      "relay-v1": [
+        13
+      ],
+      "rotor-direct": [
+        13,
+        13,
+        13
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        13
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_shuffle0_sum16": {
+      "relay-v1": [
+        13
+      ],
+      "rotor-direct": [
+        13,
+        13,
+        13
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        13
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_shuffle0_xor16": {
+      "relay-v1": [
+        13
+      ],
+      "rotor-direct": [
+        13,
+        13,
+        13
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        13
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_queue1_sum16": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        13
+      ],
+      "rotor-v1": [
+        12,
+        12,
+        14
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_queue1_xor16": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        13
+      ],
+      "rotor-v1": [
+        12,
+        12,
+        14
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_shuffle1_sum16": {
+      "relay-v1": [
+        15
+      ],
+      "rotor-direct": [
+        15,
+        15,
+        15
+      ],
+      "rotor-v1": [
+        15,
+        15,
+        15
+      ],
+      "triad-v1": [
+        16
+      ]
+    },
+    "ring0_shuffle1_xor16": {
+      "relay-v1": [
+        15
+      ],
+      "rotor-direct": [
+        15,
+        15,
+        15
+      ],
+      "rotor-v1": [
+        15,
+        15,
+        15
+      ],
+      "triad-v1": [
+        16
+      ]
+    },
+    "ring0_queue2_sum16": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        12
+      ],
+      "rotor-v1": [
+        12,
+        13,
+        12
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_queue2_xor16": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        12
+      ],
+      "rotor-v1": [
+        12,
+        13,
+        12
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_shuffle2_sum16": {
+      "relay-v1": [
+        13
+      ],
+      "rotor-direct": [
+        13,
+        14,
+        13
+      ],
+      "rotor-v1": [
+        13,
+        14,
+        13
+      ],
+      "triad-v1": [
+        14
+      ]
+    },
+    "ring0_shuffle2_xor16": {
+      "relay-v1": [
+        13
+      ],
+      "rotor-direct": [
+        13,
+        14,
+        13
+      ],
+      "rotor-v1": [
+        13,
+        14,
+        13
+      ],
+      "triad-v1": [
+        14
+      ]
+    },
+    "ring0_queue3_sum16": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        13,
+        13,
+        13
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        13
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_queue3_xor16": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        13,
+        13,
+        13
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        13
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_shuffle3_sum16": {
+      "relay-v1": [
+        15
+      ],
+      "rotor-direct": [
+        15,
+        15,
+        15
+      ],
+      "rotor-v1": [
+        15,
+        16,
+        15
+      ],
+      "triad-v1": [
+        16
+      ]
+    },
+    "ring0_shuffle3_xor16": {
+      "relay-v1": [
+        15
+      ],
+      "rotor-direct": [
+        15,
+        15,
+        15
+      ],
+      "rotor-v1": [
+        15,
+        16,
+        15
+      ],
+      "triad-v1": [
+        16
+      ]
+    },
+    "ring0_queue4_sum16": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        12
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        12
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_queue4_xor16": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        12
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        12
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_shuffle4_sum16": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        14,
+        14,
+        13
+      ],
+      "rotor-v1": [
+        14,
+        15,
+        13
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_shuffle4_xor16": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        14,
+        14,
+        13
+      ],
+      "rotor-v1": [
+        14,
+        15,
+        13
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_queue5_sum16": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        12
+      ],
+      "rotor-v1": [
+        12,
+        12,
+        12
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_queue5_xor16": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        12
+      ],
+      "rotor-v1": [
+        12,
+        12,
+        12
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_shuffle5_sum16": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        13,
+        13,
+        13
+      ],
+      "rotor-v1": [
+        12,
+        13,
+        13
+      ],
+      "triad-v1": [
+        14
+      ]
+    },
+    "ring0_shuffle5_xor16": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        13,
+        13,
+        13
+      ],
+      "rotor-v1": [
+        12,
+        13,
+        13
+      ],
+      "triad-v1": [
+        14
+      ]
+    },
+    "ring0_queue6_sum16": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        12
+      ],
+      "rotor-v1": [
+        12,
+        12,
+        12
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_queue6_xor16": {
+      "relay-v1": [
+        12
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        12
+      ],
+      "rotor-v1": [
+        12,
+        12,
+        12
+      ],
+      "triad-v1": [
+        13
+      ]
+    },
+    "ring0_shuffle6_sum16": {
+      "relay-v1": [
+        14
+      ],
+      "rotor-direct": [
+        14,
+        14,
+        14
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        14
+      ],
+      "triad-v1": [
+        15
+      ]
+    },
+    "ring0_shuffle6_xor16": {
+      "relay-v1": [
+        14
+      ],
+      "rotor-direct": [
+        14,
+        14,
+        14
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        14
+      ],
+      "triad-v1": [
+        15
+      ]
+    },
+    "ring0_queue7_sum16": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        12
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        13
+      ],
+      "triad-v1": [
+        14
+      ]
+    },
+    "ring0_queue7_xor16": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        12
+      ],
+      "rotor-v1": [
+        13,
+        13,
+        13
+      ],
+      "triad-v1": [
+        14
+      ]
+    },
+    "ring0_shuffle7_sum16": {
+      "relay-v1": [
+        13
+      ],
+      "rotor-direct": [
+        14,
+        14,
+        14
+      ],
+      "rotor-v1": [
+        15,
+        15,
+        15
+      ],
+      "triad-v1": [
+        16
+      ]
+    },
+    "ring0_shuffle7_xor16": {
+      "relay-v1": [
+        13
+      ],
+      "rotor-direct": [
+        14,
+        14,
+        14
+      ],
+      "rotor-v1": [
+        15,
+        15,
+        15
+      ],
+      "triad-v1": [
+        16
+      ]
+    },
+    "ring0_queue8_sum16": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        11
+      ],
+      "rotor-v1": [
+        12,
+        12,
+        11
+      ],
+      "triad-v1": [
+        15
+      ]
+    },
+    "ring0_queue8_xor16": {
+      "relay-v1": [
+        11
+      ],
+      "rotor-direct": [
+        12,
+        12,
+        11
+      ],
+      "rotor-v1": [
+        12,
+        12,
+        11
+      ],
+      "triad-v1": [
+        15
+      ]
+    },
+    "ring0_shuffle8_sum16": {
+      "relay-v1": [
+        13
+      ],
+      "rotor-direct": [
+        13,
+        14,
+        13
+      ],
+      "rotor-v1": [
+        13,
+        14,
+        13
+      ],
+      "triad-v1": [
+        15
+      ]
+    },
+    "ring0_shuffle8_xor16": {
+      "relay-v1": [
+        13
+      ],
+      "rotor-direct": [
+        13,
+        14,
+        13
+      ],
+      "rotor-v1": [
+        13,
+        14,
+        13
+      ],
+      "triad-v1": [
+        15
+      ]
+    }
+  }
+}
