@@ -56,11 +56,11 @@ theorem gain (h : c.Envelope g limit unit) (t : Nat) :
   have := h.scarce t
   cases h : c.live t <;> simp [h] at * <;> omega
 
-theorem serve (h : c.Envelope g limit unit) (ok : g.Valid)
+theorem serveAt (fund : ∀ u i, g.supply u i ≤ limit u (c.atTick i)) (ok : g.Valid)
     (simple : ∀ x, Instant (g.jobs x)) (sorted : Ordered release xs)
     (time : c.floor g release xs + g.lag ≤ c.count d) :
     c.Served g limit release xs d := by
-  have ok' := c.batch (ok.complete (c.count ∘ release) xs) (fun x _ => simple x.2) h.funded
+  have ok' := c.batch (ok.complete (c.count ∘ release) xs) (fun x _ => simple x.2) fund
   constructor
   · exact ⟨ok'.localFit,ok'.pooled,fun s mem =>
       Nat.le_trans (ok'.done _ mem) (c.deadline.mpr time)⟩
@@ -69,6 +69,12 @@ theorem serve (h : c.Envelope g limit unit) (ok : g.Valid)
   unfold dispatch placeAt
   rw [← List.map_flatMap]
   exact c.causal ok sorted
+
+theorem serve (h : c.Envelope g limit unit) (ok : g.Valid)
+    (simple : ∀ x, Instant (g.jobs x)) (sorted : Ordered release xs)
+    (time : c.floor g release xs + g.lag ≤ c.count d) :
+    c.Served g limit release xs d :=
+  serveAt h.funded ok simple sorted time
 
 /-- Clairvoyant rivals may schedule on every wall tick. They only
     owe the individual jobs, release times and actual supply. -/
