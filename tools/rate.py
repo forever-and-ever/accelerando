@@ -1,5 +1,6 @@
 """Generate the independent-transfer pilot for the V3 issue model."""
 
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 from subprocess import run
 from tempfile import TemporaryDirectory
@@ -133,15 +134,19 @@ def words(pilot: bool) -> dict[str, str]:
     } | {f"{word}_dense": "dense" for word in ORDER}
 
 
-def pilot(output: Path, *, first: bool = True) -> None:
+def experiments(first: bool) -> Iterator[tuple[str, int, list[str]]]:
+    for name, layout in words(first).items():
+        yield name, UNROLL, transfers(name.split("_")[0], layout)
+
+
+def link(output: Path, probes: Iterable[tuple[str, int, list[str]]]) -> None:
     with TemporaryDirectory() as td:
         tmp = Path(td)
         lines = [".text"]
         roster = []
-        for name, layout in words(first).items():
-            body = transfers(name.split("_")[0], layout)
+        for name, unroll, body in probes:
             lines.append(loop(name, body))
-            roster.append(f"CASE({name}, {UNROLL}, {len(body) + 2})\n")
+            roster.append(f"CASE({name}, {unroll}, {len(body) + 2})\n")
         (tmp / "cases.h").write_text("".join(roster))
         code = tmp / "suite.S"
         code.write_text("\n".join(lines))

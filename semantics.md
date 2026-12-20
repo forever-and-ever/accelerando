@@ -691,6 +691,59 @@ also exceed 2.4. In the alias layout low address bits coincide in all
 three arrays; the model assigns no penalty. Keep the machine forecasts
 unchanged even if these risks materialize.
 
+## Discriminating address effects
+
+These are calibration experiments. Keep the issue-v1 holdouts fixed.
+Use the same counters, base addresses and round protocol. A group is
+one independent memory operation, a pair, or a triple (listed by the
+generator). Separate three possible limits:
+
+* Transaction count: no dependence on the low address bits.
+* Banked reads: each aligned 16-byte sector competes with other reads
+  of the same bank. Try bank periods of 32, 64, 128 and 256 bytes.
+  A bank issues at most one distinct read per tick.
+* Shared service: stores also consume that bank. Distinguish a single
+  combined port from separate read and write ports.
+
+Compare identical instructions with different strides and phases.
+First measure streams with four offsets per operand and vary their
+spacing. Then use two independent arrays and a third for stores; shift
+only the second array or the store, keeping their stride fixed. Vary
+the number of distinct addresses, up to and including exact duplicates.
+Repeating one address can allow coalescing and cannot establish service
+for fresh data. A proposed limit is refuted by a faster sustained rate,
+not established by a slower one. Report departures as well as fits.
+
+### Transfer size and reuse distance
+
+A follow-up isolates sustained traffic to a pair of 16-byte sectors.
+Here a group spans one, two or four adjacent sectors per operand. Use
+vector singles or paired Q instructions. Vary the distance between
+groups (32 or 128 bytes, 64 or 128 for four sectors), and issue runs of
+2–24 distinct groups before repeating an address. For two sectors also
+measure the actual XOR with and without pairing, phase shifts of the
+second input or output, and separate versions with both halves loaded
+before the other input or with corresponding halves interleaved.
+Include the stores in the measured group. Do not use the calibration
+to infer CPU mechanisms unique to these sequences.
+
+### Address sharing
+
+Split pairing of the input loads from pairing of the output stores.
+For eight disjoint triples, step each array by 128 bytes. Put the
+first input at relative offset 0; put the other arrays at offsets
+0, 32, 64 or 96 modulo 128. Also run dense groups stepping 32 bytes.
+Each operation reads four Q registers, writes two, and optionally
+computes the two XORs.
+
+An address slot per 16-byte beat implies at least 6/4 = 1.5 cycles.
+One slot per paired store or one slot per paired load instead permits
+4/3 cycles under the three-load limit. When testing either saving keep
+the other operation unpaired. A rate faster than 1.5 refutes the
+unconditional six-slot floor for that case. Pairing can also alter
+instruction count and scheduling; failure to beat the floor does not
+identify how many slots were used.
+
 ## Publication
 
 The live results admit only level 6 or stronger time certificates with
