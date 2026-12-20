@@ -78,6 +78,18 @@ theorem expand (op : Op) (v : Digits) :
 def result (op : Op) {n : Nat} (x : Board n 8 Byte) :=
   op.fuse.gather (fun i => pack (fun j => x j i)) (List.finRange n)
 
+/-- Each column of a record can be permuted independently. This
+    includes addition with carries across columns. -/
+theorem shuffled {n : Nat} (op : Op) (x y : Board n 8 Byte)
+    (h : ∀ j, ((List.finRange n).map (x j)).Perm ((List.finRange n).map (y j))) :
+    result op x = result op y := by
+  simp only [result,expand op]
+  rw [op.fuse.transpose (fun i j => place j (x j i)),
+    op.fuse.transpose (fun i j => place j (y j i))]
+  apply congrArg (op.fuse.gather · _)
+  funext j
+  simpa only [Fuse.map,Function.comp_def] using op.fuse.perm (place j) (h j)
+
 theorem recovers (op : Op) (n : Nat) : Recovers (result op (n := n)) := by
   refine op.fuse.recovers ?_ place _ _ (expand op) injective
   intro a b c

@@ -3,7 +3,7 @@ import Accelerando.ISA.AArch64.Anvil
 namespace Accelerando.AArch64.Anvil
 open Spur
 
-abbrev Terms (n c : Nat) (V S A : Type) := File (Expr n c V S Ports A)
+abbrev Terms (n c : Nat) (V S A : Type) (P : Type := Ports) := File (Expr n c V S P A)
 
 variable {n c : Nat} {V S A B : Type} {x : Input n c V} {p : Code n c V S A B}
 
@@ -11,13 +11,13 @@ def Read.assign (r : Read n c V S) (atJob : Nat) (s : Terms n c V S A) :=
   putPair r.dst (fun b =>
     Expr.read (atJob,b) (s r.base) (s r.index) (r.select b) (r.take b)) s
 
-def Gate.assign (g : Gate S A) (s : Terms n c V S A) :=
+def Gate.assign {P : Type} (g : Gate S A) (s : Terms n c V S A P) :=
   put g.dst (Expr.gate (s g.left) (s g.right) (s g.extra) (s g.other) g.hint g.compute) s
 
-def binary (quiet : A) (f : S → S → S) (l r : Expr n c V S Ports A) :=
+def binary {P : Type} (quiet : A) (f : S → S → S) (l r : Expr n c V S P A) :=
   Expr.gate l r l l (fun _ _ => quiet) fun u v _ => f u v
 
-def Compound.assign (g : Compound S A) (s : Terms n c V S A) :=
+def Compound.assign {P : Type} (g : Compound S A) (s : Terms n c V S A P) :=
   put g.dst (binary g.quiet g.merge (binary g.quiet g.lo (s g.a) (s g.b))
     (binary g.quiet g.hi (s g.c) (s g.d))) s
 

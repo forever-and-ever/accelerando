@@ -1,4 +1,5 @@
 import Accelerando.Bounds.Circuit
+import Accelerando.Bounds.FaceValue
 import Accelerando.Bounds.Service
 import Accelerando.Core.LexCost
 import Accelerando.Models.Counted

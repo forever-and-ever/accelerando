@@ -26,6 +26,12 @@ theorem append (v : I → A) (xs ys : List I) :
   | nil => exact (f.neutral _).symm
   | cons i xs ih => simp only [List.cons_append,gather,ih,f.assoc]
 
+theorem map (v : I → A) (u : J → I) (xs : List J) :
+    f.gather v (xs.map u) = f.gather (v ∘ u) xs := by
+  induction xs with
+  | nil => rfl
+  | cons i xs ih => rw [List.map_cons,gather,gather,ih]; rfl
+
 theorem perm (v : I → A) {xs ys : List I} (p : xs.Perm ys) :
     f.gather v xs = f.gather v ys := by
   induction p with

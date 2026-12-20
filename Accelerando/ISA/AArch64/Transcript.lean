@@ -78,22 +78,27 @@ theorem replay (same : ∀ j, ∀ i ∈ fetched j (run x p r).path, x j i = y j 
   | test a b pick next ih =>
     exact ih _ _ (fun j i hit => same j i (List.mem_append_right _ hit))
 
+theorem inspected (j : Fin c) (varies : ∀ a : V, ∃ b, a ≠ b)
+    (answer : S → Y) (useful : Puncture.Recovers (fun x => answer (run x p r).value))
+    (x : Input n c V) :
+    List.finRange n ⊆ fetched j (run x p r).path := by
+  intro i _
+  apply Classical.byContradiction
+  intro no
+  obtain ⟨v,change⟩ := varies (x j i)
+  let y := fun k h => if k = j ∧ h = i then v else x k h
+  have same := replay (y := y) p r (x := x) (by
+    intro k h hit
+    rw [show y k h = x k h from if_neg (by rintro ⟨rfl,rfl⟩; contradiction)])
+  have eq := useful (fun _ => i) x y (by intro k h ne; simp [y,ne]) (congrArg answer same)
+  exact change ((congrFun (congrFun eq j) i).trans (if_pos ⟨rfl,rfl⟩))
+
 theorem compulsory (j : Fin c) (varies : ∀ a : V, ∃ b, a ≠ b)
     (answer : S → Y) (useful : Puncture.Recovers (fun x => answer (run x p r).value))
     (x : Input n c V) :
     let t := report x p r
     n + 2*(t.choices.length + t.hints.length + 1) ≤ 2*(run x p r).path.length := by
-  have cover : List.finRange n ⊆ fetched j (run x p r).path := by
-    intro i _
-    apply Classical.byContradiction
-    intro no
-    obtain ⟨v,change⟩ := varies (x j i)
-    let y := fun k h => if k = j ∧ h = i then v else x k h
-    have same := replay (y := y) p r (x := x) (by
-      intro k h hit
-      rw [show y k h = x k h from if_neg (by rintro ⟨rfl,rfl⟩; contradiction)])
-    have eq := useful (fun _ => i) x y (by intro k h ne; simp [y,ne]) (congrArg answer same)
-    exact change ((congrFun (congrFun eq j) i).trans (if_pos ⟨rfl,rfl⟩))
+  have cover := inspected p r j varies answer useful x
   have seen := (List.nodup_finRange n).length_le_of_subset cover
   rw [List.length_finRange] at seen
   exact Nat.le_trans (Nat.add_le_add_right seen _) (budget p r x j)
