@@ -24,6 +24,8 @@ import Accelerando.Results.Salvo.Receipt
 import Accelerando.Results.Turn.Receipt
 import Accelerando.Results.Scan
 import Accelerando.Results.SadKernel
+import Accelerando.Schedule.Balance
+import Accelerando.Schedule.Debit
 import Accelerando.Schedule.Endpoints
 import Accelerando.Schedule.Examples
 import Accelerando.Schedule.Prophecy

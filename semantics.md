@@ -3921,3 +3921,117 @@ To apply this to instructions, justify the circuit projection, including
 implicit dataflow, and the number of gates charged per instruction.
 An adaptive execution need not be a fixed circuit. Token coverage by
 itself establishes neither functional correctness nor execution time.
+
+## Register scoreboards and elastic schedules
+
+An instruction has an ordered dispatch and an execution. Each occupies
+its prescribed resources on its start tick; both have positive delivery
+times. Dispatches are nondecreasing; a dispatched instruction may execute
+immediately. Each operand denotes the **latest earlier writer** of its name,
+or a ready live-in. Execution waits for all those writers to deliver. Read
+all sources before binding any outputs. This implements true dependencies
+with perfect renaming: neither reuse of a name nor a predicted branch
+orders unrelated executions. Model barriers, address dependencies,
+forwarding and other compulsory orderings with additional names or
+expand them into more instructions. Finishing requires every job.
+
+A certificate may summarize a cut through this graph by an upper bound
+on the last dispatch time and one on the delivery time of each live
+name. Suffixes may rely on those bounds. A cut does not drain the
+machine. Jobs on both sides can still contend.
+
+Account separately for each (resource, absolute tick). A balance is
+a nonnegative integer at every such cell. A segment can advance from
+one balance to another only if the increase in **every** cell pays for
+all its reservations there. Internal balances cancel over concatenation.
+A stream of calls may take its balances from a single cumulative curve
+indexed by a progress counter. Require the increase over every prefix
+to fit the physical budget. For a train, also require a proof after
+folding all the cells modulo the proposed period.
+
+## Long ASCII / Sieve / aperture of the call
+
+At entry X0 holds a byte pointer p, X1 a length n. Ordinary Linux
+AAPCS64 rules above, SVE available. Require n ≤ 2^63−1, p+n < 2^64,
+and read permission throughout [p,p+n). Forbid access to the bytes
+outside the slice as part of an input load, even on a readable page.
+Return 1 in W0 if every byte is below 128, 0 otherwise. Preserve all
+input bytes. All contents and all alignments qualify subject to
+
+    Q = ceil(((p mod 16) + n) / 16) ≥ 176.
+
+The size threshold makes room for seven compressed pairs of loop
+iterations. It is a sufficient condition on a schedule, not a timing
+measurement. The function has no encoding or UTF-8 precondition.
+
+### Neoverse V3 / sieve-v1
+
+Optimistic independent-call throughput on ready L1 data and hot code,
+128-bit SVE, no interference. Include setup, all path control, final
+test and return. Predict the whole control path perfectly. Schedule
+register dependencies as above. Each operation uses one of ten ordered
+dispatch slots. Admit at most six loads, four control transfers and five
+SIMD operations at dispatch per tick. The SIMD group consists of vector
+loads, vector stores and vector computations, including comparisons from
+vector to predicate. A predicate-only operation does not use this group.
+These combined limits are hypotheses, not a claim about physical ports.
+
+| Execution | Delivery | Issue resources |
+|---|---:|---|
+| Load X or smaller | 4 | read, address, result |
+| Load X pair | 4 | read, address, pair, two results |
+| Load Q or masked byte vector | 6 | read, address, result |
+| Scalar store | 1 | write, address, data |
+| Vector store | 2 | write, address, vector |
+| Simple integer or flags | 1 | integer |
+| Vector or vector compare | 2 | vector |
+| Predicate synthesis | 2 | predicate |
+| Branch including test-bit and return | 1 | branch |
+
+Per cycle issue up to three reads, two writes, four addresses,
+two store data, four load results, two load pairs, six integer,
+four vector, one predicate and three branch operations.
+Each load observes at most one **aligned 16-byte sector**. Split
+crossings and wider accesses, including implicit or helper accesses.
+Pay for the actual active sectors of a masked operation and at least
+one operation even for an empty mask. Each store commits at most
+16 bytes. Do not assume that an unaligned load avoiding a line boundary
+really needs two issues. The split rule and the SIMD limit are
+independent of the tested function.
+
+Rivals can present arbitrary accounted executions, with arbitrary
+operation functions and fan-in. Require that a trace on an all-ASCII
+input, with its observed sectors fixed, can be replayed with the same
+answer. Input-dependent control, helper work and temporarily saved
+registers are allowed. No ISA enumeration or assumed reduction tree.
+As with issue-v1, coverage of arbitrary hardware code by these rules
+is a projection assumption. The cost is worst over contents at fixed
+address and length. Control variation, the timing of a particular
+caller and cache fills are separate experiments.
+
+### Sieve witness
+
+The first and last sectors use WHILELO.B and zeroing LD1B on their
+respective nonempty intersections with the slice. Six full Q loads
+complete eight vector accumulators. Partition Q−8 as 12k+r with r<12.
+Each iteration reads four triples of two Q loads and one X pair;
+accumulate OR into eight vector and two scalar chains. Select groups
+of 8, 4, 2, 1 Q loads for the remainder with TBZ. Combine the scalar
+accumulators and mask the high bit of each byte. OR the vector chains
+and compare signed bytes against zero under PTRUE VL16. CCMP tests
+the scalar mask when no vector sign bit is set; otherwise it clears Z.
+CSET returns Z. The instruction projection may retain just the OR
+of byte sign bits in data registers: it commutes with both kinds of
+OR, masking, zeroing and the final zero test. Keep exact address,
+count, flag and branch semantics on the executed path.
+
+With a the number of sectors already admitted, reserve the i-th
+sector read at tick 15 + floor((a+i)/3), starting at i=0. The first
+eight loads in program order are the two edges then the six full
+vectors. A pair ends every loop triple. Charge the extra result to
+the first position in its tick. Three dispatch cycles cover entry,
+seven per pair for the first fourteen iterations, four per remaining
+iteration, and at most six for the exit. The body can keep issuing
+while dispatch crosses a call boundary. The target is an interval
+of Q/3 cycles, and a constant additive fill and drain cost on **any**
+finite mixture of legal lengths, alignments and contents.
