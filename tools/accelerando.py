@@ -10,8 +10,10 @@ from tempfile import TemporaryDirectory
 
 import arm
 import calls
+import clockwork
 import graviton
 import neoverse as nv
+import rate
 import validate
 from distinguish import diagnose
 from gate import (
@@ -48,9 +50,12 @@ def arguments() -> argparse.Namespace:
     ):
         cmd = commands.add_parser(name, help=description)
         proof = name in {"bounds", "certify"}
-        cmd.add_argument(
-            "result", choices=["raid5", "sad16", "json-prefix"] if proof else ["raid5"]
-        )
+        results = ["raid5"]
+        if proof or name == "probe":
+            results.append("xor256")
+        if proof:
+            results.extend(("sad16", "json-prefix"))
+        cmd.add_argument("result", choices=results)
         if proof:
             cmd.add_argument(
                 "--target", choices=["zen2", *nv.CORES, "aarch64", "x86_64"]
@@ -68,7 +73,8 @@ def arguments() -> argparse.Namespace:
         if name == "probe":
             cmd.add_argument("--target", choices=nv.CORES, required=True)
             cmd.add_argument(
-                "--cohort", choices=[graviton.PILOT, *nv.SUITES], default="trial"
+                "--cohort",
+                choices=[graviton.PILOT, *nv.SUITES, "pilot", "layout", "loops"],
             )
             cmd.add_argument("output", type=Path, metavar="NEW_ELF")
         elif name == "certify":
@@ -87,6 +93,20 @@ def arguments() -> argparse.Namespace:
         elif name == "measure":
             cmd.add_argument("measure", type=Path, metavar="NEW.tsv")
     args = parser.parse_args()
+    if getattr(args, "result", None) == "xor256":
+        if args.target not in (None, "neoverse-v3") or getattr(args, "model", None):
+            parser.error("xor256 replays all issue-v1 profiles on neoverse-v3")
+        if getattr(args, "scope", None) == "region":
+            parser.error("xor256 has a function contract")
+        if args.command == "probe":
+            args.cohort = args.cohort or "loops"
+            if args.cohort not in ("pilot", "layout", "loops"):
+                parser.error("use pilot, layout or loops for xor256")
+        return args
+    if args.command == "probe":
+        args.cohort = args.cohort or "trial"
+        if args.cohort not in (graviton.PILOT, *nv.SUITES):
+            parser.error("not a raid5 cohort")
     if args.command in {"bounds", "certify"}:
         if args.result in {"sad16", "json-prefix"}:
             target = "aarch64" if args.result == "sad16" else "x86_64"
@@ -170,10 +190,33 @@ def neoverse(tmp: Path, args: argparse.Namespace) -> bool:
     return True
 
 
+def bitmap(tmp: Path, args: argparse.Namespace) -> bool:
+    if args.command == "probe":
+        if args.cohort == "loops":
+            clockwork.certify(tmp).replay()
+            path = tmp / "worker"
+        else:
+            path = tmp / "pilot"
+            rate.pilot(path, first=args.cohort == "pilot")
+        with args.output.open("xb") as out:
+            out.write(path.read_bytes())
+        args.output.chmod(0o700)
+        return True
+    seal = clockwork.certify(tmp, getattr(args, "elf", None))
+    seal.replay()
+    if getattr(args, "json", False):
+        print(json.dumps(seal.result, indent=2))
+    else:
+        seal.report()
+    return True
+
+
 def main(tmp: Path) -> bool:
     args = arguments()
     if args.command == "list":
-        print("Function (--scope function)")
+        print("Time · level 6 · AAPCS64 functions")
+        print(f"xor256  {clockwork.NAMESPACE}  kernels/bitset/xor256.S")
+        print("Other objectives · function (--scope function)")
         for call in (calls.scanner(), calls.sad(), calls.zen(), calls.arm()):
             for clock in call.models:
                 sources = str(call.source.relative_to(ROOT))
@@ -193,6 +236,8 @@ def main(tmp: Path) -> bool:
         return True
     targets = ("Historical",) if args.command == "check" else ()
     build(*targets)
+    if getattr(args, "result", None) == "xor256":
+        return bitmap(tmp, args)
     if getattr(args, "scope", None) == "function":
         calls.certify(
             tmp,
@@ -232,6 +277,7 @@ def main(tmp: Path) -> bool:
     if proof.receipt() != json.loads((EVIDENCE / "raid5.json").read_text()):
         raise ValueError("receipt does not match evidence/raid5.json")
     if args.command == "check":
+        clockwork.certify(tmp).replay()
         graviton.check(tmp)
         calls.replay(tmp, image)
         run([sys.executable, ROOT / "tools/cards.py", tmp / "site"], check=True)

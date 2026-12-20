@@ -122,6 +122,586 @@ stack guards) may carry no input advice. Include all transitively executed
 work. Do not require clean upper YMM lanes or a particular store sequence;
 a replacement must provide ordinary ordering to its caller.
 
+# Time
+
+A model, a workload and a proof scope are independent choices. A model
+level describes **which executions can meet a deadline**, not how close
+the answer is to a particular chip.
+
+| Level | Model | Question |
+|---|---|---|
+| 0 | Information | Which input distinctions matter? |
+| 1 | Traffic | How many transfers must cross an interface? |
+| 2 | Instruction count | How many instructions execute? |
+| 3 | Serial price | What is the sum of individual prices? |
+| 4 | Capacity | How much service must each resource supply? |
+| 5 | Pressure and span | What do separate resource, dependency and window limits predict? |
+| 6 | Joint schedule | When can all events finish together under one legal assignment? |
+| 7 | Causal machine | When will a specified policy finish, starting from a specified state? |
+| 8 | Implementation | When does a particular clocked hardware design finish? |
+
+A timed chip is an experiment, not the next theorem. Tiers need not
+predict increasing numbers. Reserve "refinement" for a proved comparison.
+
+## Joint schedules
+
+The trace is the whole priced execution. Lower it to a finite list of
+jobs. Each has a release tick, incoming edges and a finite choice of
+routes. A placement gives one start tick and one allowed route to **each**
+job. A route has positive duration and a multiset of reservations.
+Each reserves a quantity of one resource at a nonnegative offset strictly
+before completion. Several reservations can occupy a pipe for several
+ticks. Latency need not equal occupancy. Issue, dispatch, address, data
+and retirement can be separate jobs; the lowering says which.
+
+Time starts at zero. A job with start s and duration d completes at s+d.
+An incoming edge names a job, its start or finish, and a minimum lag.
+The named time plus lag cannot exceed the consumer's start. Every start
+respects its release. Sum all reservations at each (resource, tick),
+including duplicates. No sum may exceed its supply. There is no implicit
+port, instruction order, data dependence or free last operation. The
+target must account for the entire trace, including independent work.
+
+* **Latency:** one invocation, no predecessors in earlier invocations.
+  Finish by D means all jobs complete by D. The optimistic price is
+  the least such D, zero for an empty execution.
+* **Initiation interval:** specify a repeated trace and its inter-call
+  edges. In a periodic schedule of period P > 0, every job repeats P
+  ticks later. An edge back k invocations adds kP to the consumer's
+  available time. Charge reservations modulo P, including simultaneous
+  uses from overlapping invocations. Offsets may exceed P. This proves
+  feasibility for identical repetitions at that period; excluding
+  shorter periodic schedules alone does not exclude nonperiodic ones.
+
+For a fixed latency deadline the alternatives and start ticks are
+finite. A solver may propose placements. Replay checks the assignments,
+edges and capacity sums, not the solver's verdict. A set of nonnegative
+prices on resource ticks bounds every legal assignment: the total
+weighted reservations cannot exceed the total weighted supply. A lower
+bound on the former can refute a deadline even when each resource's
+whole-trace demand and the longest dependency path fit separately.
+
+For a fixed graph, form a domain per job from all its allowed
+placements finishing by D. Discard a choice if an incoming edge has no
+supporting source in its current domain. In the opposite direction,
+discard a producer if a named consumer has no support for that edge.
+A refutation may repeat either rule, exhaustively split a domain, or close a branch by assigning
+nonnegative resource prices and a floor to each job. Every remaining
+choice must pay its floor, and the floors must sum to more than supply
+at those prices. An empty domain can pay an arbitrarily high floor.
+Check both sides of every split. This does not enumerate programs.
+
+## Separating examples
+
+One producer occupies its port at tick 0 and releases three consumers
+after two ticks. They each need one tick on either of two other ports.
+The independent path and service bounds fit three ticks. A joint
+schedule needs four: by tick 3 only one issue tick is available to
+the consumers.
+
+Two jobs each need two ports for one tick. The first chooses AB or CD;
+the second AC or BD. Sending half of each job down each route uses each
+port once. An integral schedule needs two ticks: every pair of choices
+intersects. One split on the first route exposes a capacity cut.
+
+A fully pipelined job occupies its only port for one tick and returns
+after 240. Independent copies can start every tick. Requiring the previous
+result before each start raises the minimum period to 240 without
+changing the isolated latency of the operation.
+
+## Deadline certificates
+
+For the specified workload the clock defines a predicate "trace can
+finish by D". An infeasible trace has no finite price, not price zero.
+Admitted implementations must have finite schedules on all legal runs.
+Witness and rivals face the same lowering and clock. Prove:
+
+1. The witness is admitted and implements the contract.
+2. Every legal witness run admits a plan finishing by U.
+3. Every admitted correct implementation has a legal run for which
+   **every** plan finishes at or after L.
+
+If L = U this excludes a cheaper worst case. It does not assert a
+unique program, a pointwise minimum or a physical speed guarantee.
+Ruling out schedules of just the witness proves a different theorem.
+A relaxation for (3) must account locally for the rival's operations or
+exhibit a simulation; do not assume a global budget for the answer.
+
+One clock refines another if every deadline met in the former can
+also be met in the latter, possibly by a different plan. This transports
+lower bounds, not attainability. Recheck the witness and totality after
+adding constraints. A causal policy that always produces legal schedules
+is one possible refinement. A fitted price or a changed workload is not
+one by default.
+
+### From schedules to a policy
+
+A controller starts in a fixed state. At each tick it receives only the
+observation exposed at that tick, updates its state and chooses the job
+indices and routes to start. Equal observation prefixes must give equal
+decision prefixes. A controlled plan must be legal and reproduce all of
+its decisions, including empty ticks. This yields a refinement. For a
+level 7 claim also justify the observation boundary and initial state,
+show that the controller always produces a legal terminating run, and
+price any recovery and stall time through the stated completion event.
+A controller given tomorrow's trace is not causal.
+
+## Timed information
+
+A hard family exposes independent cells K with values V and observes
+result cells J of the same alphabet. Other entry information is fixed.
+An observation can suffice to copy a value without being early enough
+to **change** it. Use the following relaxation, independent of the
+witness instruction vocabulary.
+
+A path is a finite list of nodes with named predecessors. A node has a
+packet of signals, each a function on the family. At a reference input,
+justify the path by local rules. There is no deadline or global read
+budget in these rules.
+
+* A probe has at most w input keys on this path. When its predecessor
+  signals agree, agreeing on these keys preserves its packet. Even
+  without that agreement on keys, each changed signal must be a literal
+  reply or belong to a declared small alphabet (e.g. sign fill). Address
+  and forwarding choices must be represented in predecessors.
+* Computation and control can combine arbitrary amounts of data.
+  Equal predecessor packets give equal signals. A choice affecting
+  which path is followed has a successor using the choice. In particular
+  deciding whether to continue or return must resolve before the chosen
+  continuation. A plain unconditional return need not wait for the data
+  path. The invocation still pays for both.
+* An emission has w lanes. A lane carries a fixed literal or a fixed
+  signal of a predecessor. Any transformation, including a value select,
+  must have been paid upstream. Whether an output cell receives a lane
+  and which lane it receives may depend arbitrarily on the predecessor
+  packets. At most w distinct cells can receive a value on any input. An emission itself supplies no further variable signals.
+  Consumers of scratch, aliases and forwarding must trace the actual
+  sources, including address and selection dependencies.
+* While the control signals agree, some return must be possible with
+  every observed cell retaining its initial value unless some emission
+  targets it. Last offer in path order wins, independent of issue order.
+  No correctness of that answer is assumed.
+
+Each node needs a legal slot. Predecessors must finish before use.
+A target may impose an extra delay from a source to a non-emission
+consumer. The relaxed transfer to an emission pays no such delay.
+Further ordering edges, release times and reservations can restrict
+the schedules. Projecting a concrete competitor requires accounting
+for every way an input can affect its answer. A missing fast path,
+including a fused read and transform, invalidates that projection.
+
+### Two cuts
+
+Consider completion by D. Let F be the earliest probe completion.
+A probe is early if there is time for it to feed a transformation and
+then an effect. The first cut prices enough resource ticks to pay for
+all such keys. If their number is too small, change one missing key.
+All control and processed signals consumed by completion are unchanged.
+A literal bypass can still carry a new value.
+
+To check this locally assign each form a nonnegative transit allowance
+A and a nonnegative tail T ≤ A+1. Count the probe if finish + A + 2 ≤ D. Each
+edge from f to an ordinary emission g with lag L must have
+L + duration(g) ≥ 1 + T(f). Control choices have zero tail.
+If g is not an emission require L + duration(g) + T(g) ≥ 1 + A(f).
+Thus every node with finish + T < D has stable predecessors if it is
+not an emission: each predecessor finishes early enough even with
+its transit allowance, so induction applies. This includes a late
+adaptive read: its choice of keys is stable even when the bytes are
+not. These allowances are proof variables, never delays added to a
+schedule.
+
+For one result cell, count a fixed initial value, one possible old
+value per emission issued before F and every old lane value for later
+emissions. The second cut bounds this list even if late raw addresses
+can steer stores to different cells. On the altered input the only
+additional possibilities are literal input values and the declared
+alphabet. If varying the missing key requires more distinct results
+outside those possibilities than the list can hold, the deadline is
+impossible. The cuts are over the **same** schedule. The first counts
+when answers can be transformed; the second defeats a codebook of
+previously prepared answers.
+
+An exceptional emission can bypass the tail test. Grant it arbitrary
+results. The price is a separate list of exceptional destinations for
+each altered input. Its length cannot exceed the sum of exceptional
+emission widths. One useful test changes many unseen keys together:
+require the same new value outside the palette in more destinations
+than the exceptions can cover.
+
+Dropping the deadline gives the ordinary traffic cut. Agreement on all
+probed keys fixes the signals by induction, hence fixes control, selected
+lanes and the last-writer result. A sensitive key must occur. Every
+observed cell which changes on the reference run must be targeted by
+some emission. Charge both facts on this same run.
+
+### Front ends
+
+Prefix the issue jobs with a list of dispatch jobs. Renumber all old
+edges, including invalid references; none can refer to the prefix.
+Add gating edges to the issue jobs. Erasing the prefix gives a schedule
+of the original graph, without increasing elapsed time or the load on
+any resource tick. The same projection works for trains.
+
+## Independent calls
+
+Fix a trace and repeat independent invocations. No state or data may
+be shared to save work. Give each call its own intermediates and caller
+state; pool the machine's resources. This models independent ready work,
+not a stream of dependent results. Caller work is outside the boundary.
+
+A train of n > 0 invocations in P > 0 ticks specifies n independent
+one-shot placements with arbitrary offsets. Each placement must be
+legal. Fold **all** reservations together modulo P and check capacity
+again. This permits any unroll factor; no ordering between invocations
+is required. The interval is P/n, in cycles per invocation. With
+stationary supplies, the same placements, translated by multiples of P,
+serve any finite number k of trains. From first release at zero the
+last completion is at most (k−1)P plus the original completion bound.
+For a resource of rate r, obligatory service u per call implies
+n u ≤ P r. The analogous bound holds for any finite batch finishing
+by P; this part of the exclusion needs no periodicity.
+
+### A frontier of implementations
+
+A point is (single-call latency, independent-call interval). Two
+different schedules of **the same trace** may attain its coordinates.
+This is not a promise of bounding individual response times while
+sustaining that rate.
+
+* Supply one admitted correct implementation per point. Every legal run
+  must fit the latency and have a train meeting the stated interval.
+* For every admitted correct implementation with finite single-call
+  schedules there must be a legal run such that every achievable pair
+  for that run is weakly dominated by a listed point. This test grants
+  that run its own choice of latency schedule, train and unroll factor.
+* No two distinct entries may dominate one another. Compare rational
+  rates by cross multiplication.
+
+These are worst-case guarantees over traces, including repetitions of
+a single hard trace. They are not an average over mixtures of traces.
+A more permissive model transports exclusion to any refinement which
+preserves finite pricing. Replaying the same points under a stricter
+model establishes the whole frontier for every model in between.
+
+### Straight-line interpretation
+
+For pure fixed-width maps a symbolic execution may retain an expression
+for every lane. A wire names the producer, lane number and expression.
+A checked tape verifies every wire against an earlier definition.
+Reads introduce the selected keys, binary operations combine selected
+lanes, stores route wires to distinct destinations, and return has no
+output packet. Predecessors are precisely the referenced producers.
+Symbolic readback uses last-writer order. A checked output expression
+must evaluate to the observed result on arbitrary input; computing a
+matching expression without checking the links does not establish
+admission. This interpreter is a way to supply a witness, not the rival
+vocabulary.
+
+## Neoverse V3 discrimination experiment
+
+Use a single Graviton5 vCPU, hot data, 16-byte-aligned transfers. Count
+user cycles and retired instructions with pinned, unmultiplexed perf
+events. Rotate case order. Each sample runs 32768 iterations of a
+32-way unrolled group, after a warm-up. Keep all 27 rounds; compare the
+median cycles per group. The pilot is for choosing between models, not
+a holdout. Each group is a word: P = LDP X pair, X = LDR X,
+Q = LDR Q, S = STP X pair, T = STR Q. Vary the ratio and order. The
+regions issue independent transfers with distinct input and output
+ranges; do not infer single-call latency from their throughput.
+
+Let p count P, l count P+X+Q and s count S+T. Test these optimistic
+resource floors, in cycles per group, before interpreting any of them
+as an issue rule:
+
+* three loads: max(l/3, s/2, (l+s)/4);
+* two pairs: additionally p/2;
+* shared load credits: instead of l/3 use (2l+p)/6.
+
+These hypotheses come from the V3 optimization guide, sections 2–4.
+Two X pairs per cycle as a sustained rate does not specify what may
+issue beside a pair in one cycle. Preserve the raw measurements.
+
+The address follow-up separates instruction order from address stride.
+The pilot advances by 16 bytes per instruction modulo 512. Test dense
+counters per base, repeated fixed load offsets with dense stores, and
+one extra 16-byte skip per group. With dense counters also group four
+copies by instruction and permute the same multiset. This is still
+calibration, not validation. An observed rate above a posited capacity
+rules out that capacity for the workload; a slower rate alone cannot
+establish a stricter upper bound.
+
+## AArch64 / Neoverse V3 / issue-v1
+
+Target Linux AArch64 with 128-bit Advanced SIMD and 128-bit SVE.
+Warm code, ready arguments, predicted return, L1 data. Tick 0 starts
+dispatch; the last completed job ends the invocation. A store completes
+at modeled store execution, not at global visibility. Count the return.
+All times are integer core cycles. Take an optimal legal schedule,
+not the allocation chosen by the real out-of-order engine.
+
+### Execution
+
+| Form | Delivery | Reservations at issue | Role |
+|---|---:|---|---|
+| GPR load | 4 | load, address, result | Probe ≤8 bytes |
+| GPR pair load | 4 | load, address, pair, 2 results | Probe ≤16 bytes |
+| Vector load | 6 | load, address, result | Probe ≤16 bytes |
+| GPR store | 1 | store, address, store data | Emit ≤16 bytes |
+| Vector store | 2 | store, address, vector 0 or 1 | Emit ≤16 bytes |
+| Predicate store | 1 | store, address | Emit ≤2 bytes |
+| Integer | 1 | simple or multi | Compute |
+| Vector | 2 | any vector pipe | Compute |
+| Choice | 1 | branch | Path decision |
+| Return | 1 | branch | Leave |
+
+Per tick: 3 loads, 2 stores, 4 addresses **jointly**, 2 store data,
+6 simple, 2 multi, 4 individual vector pipes and 3 branches. Dispatch
+in program order, permitting same-tick issue. Each normalized operation
+uses one of ten dispatch slots. At most six loads and four branches
+dispatch together. This is optimistic, not a complete MOP/µOP mapping.
+Give out-of-order issue perfect renaming, unlimited queues and no extra
+cache, alignment, forwarding or retirement penalties. Dispatch jobs
+finish in one tick. A launch edge orders consecutive dispatches; each
+issue needs its own dispatch to have started. Independent invocations
+can interleave.
+
+Three hypotheses differ only in load issue limits:
+
+| ID | Pairs per tick | Result slots per tick |
+|---|---:|---:|
+| open | 3 | 6 |
+| pairs | 2 | 6 |
+| ports | 2 | 4 |
+
+Open gives a scalar pair the same capacity as a Q load. Pairs reads the
+guide's peak X-pair throughput as a cap. Ports also limits the number of
+simultaneous load results, counting two GPRs for a pair but one result for
+a Q load. The last is a hypothesis motivated by mixed-load measurements,
+not an identified physical register bank. Address-dependent losses in
+the pilot are not modeled. Keep all three predictions.
+
+True data and address inputs name their producers. Except as follows
+a dependent can start on producer completion. From a vector load to an
+integer operation, choice or return, add two ticks. From vector compute
+to a GPR store, add one. Other fabricated combinations for rivals can
+use the most favorable legal route. In particular raw replies can steer
+an emission immediately. Normalize zero-latency moves, byte permutations,
+zero fill and sign fill as literal wiring (extra alphabet 00, FF).
+For a charged literal transfer keep its job and pass along the original
+data source; do not use that job to hide a dependency. A move cannot
+synthesize an arbitrary new byte. A vector result can immediately feed a
+one-tick predicate store. Project a 128-bit SVE predicate load (two
+bytes) to the faster GPR probe. That narrow store is real, not a full vector store.
+
+### Scope of the projection
+
+Rates, operand classes and the latency hypotheses are informed by Arm's
+[Neoverse V3 guide](https://developer.arm.com/documentation/110079/0002),
+issue 4, §§2–4. They are laws of the models. Neither guide tables nor
+the experiments certify these laws for arbitrary hardware executions.
+The checked competitor is a locally accounted path in the timed
+information machine. Project helpers, implicit traffic, combined forms,
+memory dependencies, control and clobbers as well as explicit loads
+and stores. Split larger operations into charged pieces. Give private
+computation arbitrary fan-in and functionality in its domain. No path
+can read input through instruction fetch, reuse another invocation's
+answer or choose a new payload for free. In particular:
+
+* Reading 16 bytes at GPR latency needs a pair slot or multiple smaller
+  probes. No load returns a newly computed byte at load latency.
+* Producing a new GPR byte from a vector reply costs at least three
+  ticks. Two-tick transfers are literal. Vector arithmetic takes at
+  least two ticks from a load; fast accumulate forwarding does not
+  consume a fresh load at its recurrence latency.
+* A material path decision, including a value-dependent exit, precedes
+  its selected continuation. Predicted instructions may not turn an
+  uncharged raw value into an arbitrary choice of final payload.
+* The interpretation of all code outside the witness decoder as these
+  nodes, including its dependencies and issue costs, is an explicit
+  assumption. A counterexample to any bridge law narrows the machine
+  claim; it does not refute the result about that model.
+
+### V3 service cuts
+
+For a six-tick deadline use zero transit and tail, F = 4 and no
+exceptions. Only loads at tick 0 can feed a transformation: at most
+48 bytes. Each of the first four ticks offers at most two old values
+per output cell, the last two at most 32 each. With the initial value
+that is 73.
+
+For nine ticks use transit 2 on vector loads and tail 1 on vector
+computations, zero otherwise. Count every old lane value (F = 0).
+Treat the two-byte predicate store as exceptional: a vector comparison
+can supply a new predicate after two ticks and the predicate store
+takes only one. A vector load cannot otherwise supply a new output
+value by this deadline. Let L, W and P count load, store and GPR pair
+load jobs. At most 8(L+P) early bytes can matter. Each exceptional
+byte displaces seven other bytes of nominal store capacity, since its
+job carries two rather than sixteen. A train of n invocations in t
+ticks needs n(L+W) ≤ 4t, nP ≤ t times the pair limit, and n(L+P)
+≤ t times the result limit.
+
+## Symmetric difference of two 256-row bitmaps
+
+### Bitmap function
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Inputs | void f(unsigned char *dst, const unsigned char *a, const unsigned char *b). Each span is 32 bytes, 16-byte aligned and nonwrapping. Destination is disjoint from both inputs. The inputs may overlap. Read the inputs, write the destination. | Two immutable masks and one output. No padding or initialized destination is promised. |
+| Result | Replace precisely dst[0..32) with the bitwise XOR of the input spans. | A row belongs to exactly one input. |
+| Charge | All jobs from dispatch through completion, including return. Compare worst-case latency and independent-call interval. | An isolated reply and a stream of ready calls can prefer different implementations. |
+
+### Bitmap function on AAPCS64
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Arguments | X0 is dst, X1 is a, X2 is b. Return via the incoming link, with no register result. | Linux base PCS. |
+| Projection | Input memory, all output bytes and the ABI's exit view. The checked leaf may use X3–X17, V0–V7 and V16–V31 as scratch. This decoder limit does not constrain rivals. | No surviving value depends on the scratch registers at entry. |
+
+### Witness machine
+
+Decode little-endian A64 words from the symbol entry up to and including
+the sole final RET X30. Accept unsigned-offset LDR and STR of X or Q,
+nonnegative signed-offset LDP and STP of X or Q with no writeback,
+unshifted EOR X and EOR V.16B. Scratch destinations must be in the leaf set above;
+there is no operand interpretation of SP or ZR. Address loads through X1
+and X2 and stores through X0. Reject out-of-span accesses, repeated
+destinations of a pair load, and undefined data operands.
+
+An X value is eight consecutive bytes, a Q value sixteen. The low-address
+word goes to the first register of a pair. EOR combines corresponding
+bytes. Give each defined lane a wire; overwriting a register replaces its
+wires, not earlier uses. An X pair load issues one 16-byte probe, an X pair
+store one 16-byte emission. A Q pair becomes two adjacent Q accesses.
+The two pieces are independently schedulable in this model. Each scratch write is outside the preserved
+state. The only control change returned to the caller is resumption at
+the link. The machine projects away dead registers; leaving a field
+unchanged in a representative is not a preservation promise.
+
+### Exclusion experiment
+
+Give the inputs separate addresses with 64 independent bytes; fix the
+old destination to AA. Start with both inputs all FF. Every output
+changes. On changing one input byte from FF to the complement of any
+value in 1 through 80, the required output there is that value. It is
+neither an input byte nor zero or sign fill. This defeats the six-tick
+palette, even under open issue.
+
+A train using strictly less than two cycles per call has at most seven
+address operations per call. At least four are loads. The at most three
+stores have at most 48 lanes in total. Even allowing all those lanes,
+choose a value from 1 through 80 not among their old contents or AA.
+In turn, change **all** unseen bytes of each input to its complement.
+Each such output position must use an exceptional store. With E
+exceptional bytes, at most 2E input bytes can escape the early list.
+Thus completion by nine ticks requires 64 ≤ 8(L+P) + 2E, while
+32 + 7E ≤ 16W. Under ports, faster than two cycles implies L+P ≤ 7
+and E ≤ 2, a contradiction. Under pairs, faster than 7/4 implies
+L = 4, P ≤ 3 and E = 0, also impossible. Without a latency condition
+all three models still require six address jobs and hence 3/2 cycles
+per independent call.
+
+### Attainment
+
+| Issue model | Latency | Interval | Symbol |
+|---|---:|---:|---|
+| open | 7 | 3/2 | xor256_scalar |
+| pairs | 7 | 7/4 | xor256_split |
+| pairs | 10 | 3/2 | xor256_mixed |
+| ports | 7 | 2 | xor256_scalar |
+| ports | 10 | 3/2 | xor256_mixed |
+
+The scalar body uses four pair loads. Split breaks one pair into two
+loads. Mixed uses vector transfers on one half and scalar pairs on the
+other. A NEON-only control can also sustain 3/2 but has a longer path.
+The points cover all correct rivals in the stated class. Each pair
+of points for one model is incomparable. The proffered trains also
+dispatch in call order, wrapping from the last to the first across
+the period. The exclusion grants free interleaving. An untrusted solver may
+suggest start times and route numbers; a missing job, non-existent
+route or inconsistent assignment cannot certify a body.
+
+### Fixed-body forecasts
+
+For measurement also check both minima of each fixed graph, including
+the captured Clang output with paired Q loads and stores. Four Q
+loads need two issue ticks. All four would have to issue at zero to
+finish their consumers and stores by ten; reverse propagation and a
+single priced tick refute this for the NEON control. The mixed graph
+cannot finish by nine even with unlimited ports; propagate earliest
+times to its vector store. For the repeat interval use the graph's
+actual transfer counts and a checked train. This exercise concerns a
+given implementation, not the implementation-wide exclusion.
+
+### Measured loop
+
+The scored loop contains four copies of a body on four disjoint triples
+of bitmaps, SUBS on a private iteration count and a predicted B.NE.
+Shift the unsigned byte offsets in each body to name its own data.
+Remove RET from each copy. Normalize pair instructions as above.
+Execute the copies in order architecturally, with no issue-order
+constraint beyond the shared issue model. Renumber the data edges,
+add the counter-to-branch edge, wrap the decrement recurrence and
+require dispatch order across the period boundary. Compare steady state
+only. Both the exact interval bound and a periodic schedule are required
+for this loop; do not substitute a function's latency.
+
+Decode the measured bodies, checking each displacement relative to
+the declared base slot against the callable program. Check that the
+body leaves X15 (the counter) intact, the branch returns to the first
+copy, and only the outer setup and return lie outside the loop. The
+timing boundary excludes the outer setup and final return. The counter
+samples include that fixed overhead, without subtraction. Independently
+test the full callable symbols for correctness and report the cost of
+a direct caller. A change of boundary is not an accuracy test.
+
+Before collecting the validation set, freeze all five bodies, four
+placement rules, issue hypotheses and schedules. Per array the harness
+uses 32-byte slots 0–15. In dst/a/b order use:
+
+| Placement | Destination | Left | Right |
+|---|---|---|---|
+| dense | 0 1 2 3 | 0 1 2 3 | 0 1 2 3 |
+| spread | 0 4 8 12 | 0 4 8 12 | 0 4 8 12 |
+| rotate | 9 4 11 6 | 0 1 4 5 | 2 6 9 13 |
+| alias | 0 1 2 3 | 12 13 14 15 | 8 9 10 11 |
+
+The page offsets of the arrays are 448, 64 and 192 bytes respectively;
+alias gives equal low address bits, not overlapping buffers. Run two
+fresh launches. Use the pilot counter protocol with four bodies per
+iteration. Reject invalid runs (affinity, functionality, missing or
+multiplexed counters, missing samples, or retired instruction count
+off by more than 500 in a batch). Compute a median of 27 batches per
+case per launch. The worst error is the maximum over those medians of
+the larger of observed/predicted and predicted/observed. The target is
+1.2× on **every** case; do not drop a placement. Also report the loss
+of choosing among the bodies tied for the fastest prediction, against
+the best measured body on the same launch and layout.
+
+Two diagnostic chains make the next copy's input addresses depend on
+words reloaded from both output halves. In one chain leave the right
+input pointer independent. Store forwarding and the closing path are
+part of the measurements. Neither the raw chain time nor the difference
+is the isolated latency certified above.
+
+Register a risk from the transfer-only pilot: mixed may take more than
+1.8 cycles even in the dense layout, breaking the 1.2× gate. Split may
+also exceed 2.4. In the alias layout low address bits coincide in all
+three arrays; the model assigns no penalty. Keep the machine forecasts
+unchanged even if these risks materialize.
+
+## Publication
+
+The live results admit only level 6 or stronger time certificates with
+an attained implementation-wide minimum. The proof must be replayable
+against the exact linked code. Name the ABI, inputs, time boundary,
+competitor machine, extra restrictions and unverified bridges. Show the
+actual schedule or execution and the exclusion argument. Keep prediction
+tests and their failures distinct from the certificate. A work bound,
+a schedule for one trace, a solver status or a measured win cannot stand
+in for these obligations.
+
 # Byte scans
 
 For a slice of n bytes at base b, return the first offset with a
