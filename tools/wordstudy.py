@@ -125,3 +125,21 @@ def compare(seal: fold.Seal, samples: Path | None = None) -> Study:
         if c.method == "accelerando"
     ]
     return Study(seal.predictions(), rows)
+
+
+def replay(seal: fold.Seal) -> Study:
+    study = compare(seal)
+    primary = study.cohort("primary")
+    if (
+        len(primary) != 144
+        or [study.forecast(m).misses for m in MODELED] != [3, 96, 39, 42]
+        or not all(r.speedup("plain") >= Fraction(13, 10) for r in primary)
+        or sum(r.speedup("scalar") < Fraction(11, 10) for r in primary) != 15
+        or not all(r.speedup("scalar") > 1 for r in primary)
+        or not all(
+            r.speedup(m) > 1 for r in study.cohort("mixed") for m in bench.CONTROLS
+        )
+        or not all(r.speedup("plain") < 1 for r in study.cohort("independent"))
+    ):
+        raise ValueError("word-fold trials did not reproduce")
+    return study
