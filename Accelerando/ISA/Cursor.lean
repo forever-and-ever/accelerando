@@ -108,5 +108,30 @@ theorem Linear.run (regular : ∀ i, straight i → ∀ s pc, i ≠ c.ret ∧ c.
     rw [yes.2,List.length_cons,show pc+(path.length+1)=pc+1+path.length by omega]
     exact ih after safe.2
 
+/-- A compositional safety and effect summary for a linear block. -/
+def Block (c : Cursor I S) (ops : List I) (start stop : S → Prop) :=
+  ∀ s, start s → c.Safe s ops ∧ stop (ops.foldl c.step s)
+
+variable {a b d : S → Prop}
+
+theorem Safe.append (h : c.Safe s front) (t : c.Safe (front.foldl c.step s) back) :
+    c.Safe s (front++back) := by
+  induction front generalizing s with
+  | nil => exact t
+  | cons i xs ih => exact ⟨h.1,ih h.2 t⟩
+
+theorem Block.thenDo (left : c.Block front a b) (right : c.Block back b d) :
+    c.Block (front++back) a d := by
+  intro s atS
+  obtain ⟨u,w⟩ := left _ atS
+  obtain ⟨v,t⟩ := right _ w
+  exact ⟨u.append v,by rwa [List.foldl_append]⟩
+
+theorem Block.fetched (h : c.Block path a b) (start : a s)
+    (regular : ∀ i, straight i → ∀ state j, i ≠ c.ret ∧ c.next state j i = j+1)
+    (line : Linear straight image pc path) :
+    ∃ t, c.Path image pc s path (pc+path.length) t ∧ b t :=
+  ⟨_,Linear.run regular line (h s start).1,(h s start).2⟩
+
 end Cursor
 end Accelerando.ISA
