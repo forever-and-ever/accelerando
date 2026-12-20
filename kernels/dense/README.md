@@ -1,5 +1,32 @@
 # Dense bitmaps on Linux AArch64
 
+## Hot 8 KiB buffers
+
+For repeatedly used, 64-byte-aligned bitmaps on Graviton5, link
+[hot.S](hot.S) and include [hot.h](hot.h):
+
+```c
+accelerando_hot_andnot_8192(dst, a, b);  // dst[i] = a[i] & ~b[i]
+```
+
+The other operations are `and`, `or` and `xor`. The same span and
+alias rules apply as for the counted loop below. The selector tests
+address bits only. All four branches establish the same bytewise
+result through return. Keep the incumbent if alignment, working set
+or size varies outside the [measured envelope](../../evidence/hot).
+This is a Boolean pass; it does not maintain a population count.
+
+```sh
+bin/accelerando certify hot-mask --elf linked-program
+```
+
+To check a custom 1,576-byte selector, use `certify mask --panel`
+as below. The [entry layout](../../semantics.md#dispatch-by-address)
+is fixed. Each of the four 348-byte loops may use a different valid
+order and register allocation.
+
+## Counted loops
+
 Use the declaration in [mask.h](mask.h) and assemble [mask.S](mask.S)
 with the same `ACCELERANDO_MASK_BYTES` in both translation units.
 The default 8,192 bytes cover 65,536 rows. Call the function on three

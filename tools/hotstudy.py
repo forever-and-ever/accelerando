@@ -137,3 +137,28 @@ def compare(seal: dense.Seal, samples: Path | None = None) -> Study:
             for n in LAUNCHES
         },
     )
+
+
+def replay(seal: dense.Seal) -> Study:
+    study = compare(seal)
+    controls = {
+        group: [r for r in study.rows() if r.layout.startswith(group)]
+        for group in ("swap", "off", "shuffle")
+    }
+    selected = sum(
+        r.cost(bench.ARMS[int(r.layout[1])]) == min(map(r.cost, bench.ARMS))
+        for r in study.primary()
+    )
+    if (
+        len(study.primary()) != 48
+        or study.forecast().misses != 48
+        or list(study.tests().values()) != [True, True, True, False]
+        or selected != 44
+        or any(len(rs) != 12 for rs in controls.values())
+        or not all(
+            r.relative(r.closest) > 1 for g in ("swap", "shuffle") for r in controls[g]
+        )
+        or not all(r.relative(r.closest) < 1 for r in controls["off"])
+    ):
+        raise ValueError("selector trial results did not reproduce")
+    return study
