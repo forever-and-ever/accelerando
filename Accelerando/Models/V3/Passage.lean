@@ -53,15 +53,16 @@ theorem Arrival.passage (h : Arrival m cap es d) : Passage m cap es d := by
 
 abbrev Contender (n : Nat) (S : Type) := Machine n S (Fin 8) (Fin 2)
 
+theorem changeByte (v : BitVec 8) : ∃ z, v ≠ z := by
+  by_cases blank : v = 0
+  · exact ⟨1,blank ▸ (by decide : (0 : BitVec 8) ≠ 1)⟩
+  exact ⟨0,blank⟩
+
 theorem spare (p : Contender n S) (initial : File S) (answer : S → Y)
     (useful : Puncture.Recovers (fun x => answer (run x p initial).value))
     (small : n ≤ 16) (x : Scalar.Input n) (short : (run x p initial).path.length ≤ 44) :
     toll n 2 8 (report x p initial) ≤ 2^63 := by
-  have different (v : BitVec 8) : ∃ z, v ≠ z := by
-    by_cases blank : v = 0
-    · exact ⟨1,blank ▸ (by decide : (0 : BitVec 8) ≠ 1)⟩
-    exact ⟨0,blank⟩
-  have mass := compulsory p initial 0 different answer useful x
+  have mass := compulsory p initial 0 changeByte answer useful x
   unfold toll
   conv => lhs; rhs; lhs; rw [show (8 : Nat) = 2^3 by decide]
   rw [← Nat.pow_mul,← Nat.pow_add]

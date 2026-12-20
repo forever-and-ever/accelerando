@@ -2431,6 +2431,80 @@ instead: even an arbitrary union of hit paths occupies at most half
 the board space. Equivalently at least half the inputs individually
 resist all three attacks.
 
+### Removing the delivery assumption: herald-v1
+
+Give competitors unlimited instruction and branch-target delivery.
+Retain the oracle back end, with no deadline for unrelated work.
+Instead restrict the *information* that can steer control on a fresh
+input. The front end must commit to the correct answer expression
+by the deadline. Other jobs need not be predicted. Selecting even a
+deep expression is instantaneous and entails no redirect penalty.
+The expression describes the computation, not its value, and may
+include data-dependent addressing and fused hints as before.
+
+Give this front end an arbitrary A-bit string about the record on
+entry, then R bits per tick from tick five through the deadline.
+Its output must be a deterministic function of that history, fixed
+across inputs. It may remember everything; the messages can be
+arbitrary functions of the entire input. No information from timing,
+failed predictions, the caller or other channels is free.
+Three bits per tick is motivated by a machine resolving three binary
+branches per tick after first data at four. Treating three bits as the
+*entire* feedback, including which outcomes are available when, is an
+assumption. No such physical bound is inferred from resolution rate.
+
+At D the front end distinguishes at most 2^(A + R·max(D−4,0))
+expressions. Hence, even at unlimited width, the two-clock frontier
+is unchanged whenever
+
+    A + 6R + 14·log₂(H) < 64.
+
+Use the shorter schedule in the joint obstruction. Each clock may
+have its own front end. In particular H=8, R=3 admits **three**
+bits of foreknowledge. With H=2 it admits 31. The witnesses use
+no record-dependent control on each fixed entry family, so their
+completion schedules work even with zero feedback and no advice.
+The bound concerns a single program and protocols fixed before
+varying the record. Picking a different protocol on every input
+would be perfect prediction again.
+
+### A clock that rewards guessing: aperture-v1
+
+Vary only the instruction width W of passage-v1. There is still **no
+separate target-delivery cap**. This is a diagnostic of the oracle,
+not a forecast of physical branch throughput. On either back end, at
+every W ≥ 8 the exact first-use minimum for the sixteen-word answer
+is ⌊72/W⌋, including zero at W ≥ 73. This includes W=10 as an
+experiment in removing the control cap, not a claim that the chip
+can present ten branch targets per tick.
+
+*Upper.* Chain eight wide probes, carrying all digits accumulated so
+far in an address operand. Probes can compute arbitrary functions
+of those operands and the reply. Execute 64 binary tests of the exact
+answer and select a different initially constant register to return
+at each leaf. This is a finite program with 2^64 leaves in the
+rival language. All 73 jobs are charged, none escapes a resource
+limit. But only delivery and the selected constant matter to first
+use. The back end can run the probes and tests long afterwards.
+
+*Lower.* A faster program would deliver at most 72 instructions
+through return and make the value available by tick eight. At this
+horizon even the complete expression including hint providers has
+a missing row in every column:
+
+* By tick six all reads are covered by the first three scalar waves,
+  at most twelve rows per column. By tick seven any expression either
+  uses only that set, or is itself one scalar tap with no steering
+  observations.
+* At tick eight a gate has at most four such operands. If any uses
+  the early set there are at most three other rows, otherwise at
+  most four rows total. A tap sees at most two rows plus one per
+  address operand, since those operands are ready by four.
+
+The path alone must therefore transmit 64 bits. Mandatory reads
+and return leave only 63 decisions. This bound uses no estimate of
+prediction accuracy.
+
 ## Publication
 
 The live results admit only level 6 or stronger time certificates with

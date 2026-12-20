@@ -19,7 +19,7 @@ abbrev Population := (256^16)^8
 variable {S Y : Type} {target : Record → Y} {p : Contender 16 S} {r : File S}
     {records paths : Nat}
 
-theorem stress {x : Record} (hit : Hit (run x p r).path) :
+theorem stress {A B : Type} {p : Machine 16 S A B} {x : Record} (hit : Hit (run x p r).path) :
     ∃ k u, (compile p r).Deficit x 11 k u := by
   rcases hit with ⟨a,d,h,ok⟩|⟨a,d,h,ok⟩|⟨⟨a,d,h,ok⟩,b,e,j,go⟩
   · have endAt := execute h.jobs ok
@@ -33,6 +33,28 @@ theorem stress {x : Record} (hit : Hit (run x p r).path) :
 
 /-- Count distinct wins even with unlimited front-end width. A label
     needs to identify the answer expression, not the entire trace. -/
+theorem reach {h : Nat} (useful : Puncture.Recovers target)
+    (p : Machine 16 S (Fin (h+1)) (Fin 2)) (r : File S) (answer : S → Y)
+    (read : Fin records → Record) (unique : ∀ i j, read i = read j → i = j)
+    (correct : ∀ i, answer (run (read i) p r).value = target (read i))
+    (hit : ∀ i, Hit (run (read i) p r).path)
+    (label : Fin records → Fin paths)
+    (classified : ∀ i j, label i = label j →
+      (compile p r).output (read i) = (compile p r).output (read j)) :
+    records*(256^8) ≤ Population*(paths*(h+1)^14) := by
+  let q := compile p r
+  let rows := fun i => Classical.choose (Classical.choose_spec (stress (hit i)))
+  let note := fun i => (label i, ((q.output (read i)).wire (read i)).broadcast 16 11)
+  have billed : records * ((2^8)^8) ≤ ((2^8)^16)^8*(paths*(h+1)^14) := by
+    refine Spur.Program.volume (Census.Code.index _) (Census.Code.bits 8)
+      ((Census.Code.index paths).pair ((Census.Code.index (h+1)).array 14))
+      (q := q) (d := 11) answer useful read unique ?_ rows ?_ note ?_
+    · intro i; rw [AArch64.Anvil.correct,correct]
+    · exact fun i => ⟨_,Classical.choose_spec (Classical.choose_spec (stress (hit i)))⟩
+    intro i j same
+    exact ⟨classified i j (Prod.mk.inj same).1,(Prod.mk.inj same).2⟩
+  exact billed
+
 theorem density (useful : Puncture.Recovers target)
     (p : Contender 16 S) (r : File S) (answer : S → Y)
     (read : Fin records → Record) (unique : ∀ i j, read i = read j → i = j)
@@ -42,17 +64,7 @@ theorem density (useful : Puncture.Recovers target)
     (classified : ∀ i j, label i = label j →
       (compile p r).output (read i) = (compile p r).output (read j)) :
     records*4194304 ≤ Population*paths := by
-  let q := compile p r
-  let rows := fun i => Classical.choose (Classical.choose_spec (stress (hit i)))
-  let note := fun i => (label i, ((q.output (read i)).wire (read i)).broadcast 16 11)
-  have billed : records * ((2^8)^8) ≤ ((2^8)^16)^8*(paths*8^14) := by
-    refine Spur.Program.volume (Census.Code.index _) (Census.Code.bits 8)
-      ((Census.Code.index paths).pair ((Census.Code.index 8).array 14))
-      (q := q) (d := 11) answer useful read unique ?_ rows ?_ note ?_
-    · intro i; rw [AArch64.Anvil.correct,correct]
-    · exact fun i => ⟨_,Classical.choose_spec (Classical.choose_spec (stress (hit i)))⟩
-    intro i j same
-    exact ⟨classified i j (Prod.mk.inj same).1,(Prod.mk.inj same).2⟩
+  have billed := reach (h := 7) useful p r answer read unique correct hit label classified
   apply Nat.le_of_mul_le_mul_right _ (show 0 < 8^14 by decide)
   rw [Nat.mul_assoc,Nat.mul_assoc]
   exact billed

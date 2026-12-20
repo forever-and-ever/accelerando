@@ -41,11 +41,21 @@ PROOFS = (
     "V3.Anvil.crossing",
     "V3.Anvil.density",
     "V3.Anvil.majority",
+    "Joint.Herald.causal",
+    "V3.Anvil.blind",
+    "V3.Anvil.four",
+    "V3.Anvil.eighth",
+    "V3.Anvil.Gallery.computed",
+    "V3.Anvil.Gallery.ordered",
+    "V3.Anvil.Gallery.optimal",
+    "V3.Anvil.Gallery.reversal",
     "V3.Triple.booking",
     "Portfolio.choose",
     "Fold.Hedge.dispatch",
     "Fold.Hedge.Frontier.crossing",
     "Fold.Hedge.Frontier.pursuit",
+    "Fold.Hedge.Frontier.prediction",
+    "Fold.Hedge.Frontier.unbounded",
     "Fold.Hedge.Frontier.instant",
     "Fold.Hedge.optimal",
     "Fold.Hedge.choice",
@@ -55,6 +65,8 @@ PROOFS = (
     "Fold.Hedge.xor_use",
     "Fold.Hedge.sum_delivery",
     "Fold.Hedge.xor_delivery",
+    "Fold.Hedge.sum_advice",
+    "Fold.Hedge.xor_advice",
 )
 
 
@@ -147,8 +159,8 @@ def certify(tmp: Path, path: Path | None = None) -> Seal:
     symbols = {}
     proof = [
         "import Accelerando.Results.Fold.Receipt",
-        "import Accelerando.Results.Fold.Flight",
-        "import Accelerando.Models.V3.Oracle",
+        "import Accelerando.Results.Fold.Herald",
+        "import Accelerando.Models.V3.Mirage",
         "namespace Accelerando.Fold.Hedge",
         "set_option maxRecDepth 16384",
         "set_option maxHeartbeats 32000000",
@@ -178,6 +190,10 @@ def certify(tmp: Path, path: Path | None = None) -> Seal:
                 f"theorem {op}_delivery :",
                 f"    ∀ u v, Streaming .{op} u v ↔ (10 ≤ u ∧ 12 ≤ v) ∨ (11 ≤ u ∧ 11 ≤ v) :=",
                 f"  {op}.crossing",
+                f"theorem {op}_advice :",
+                f"    (∀ u v, Predicted .{op} 7 3 3 u v ↔ (10 ≤ u ∧ 12 ≤ v) ∨ (11 ≤ u ∧ 11 ≤ v)) ∧",
+                f"    (∀ u v, Predicted .{op} 1 31 3 u v ↔ (10 ≤ u ∧ 12 ≤ v) ∨ (11 ≤ u ∧ 11 ≤ v)) :=",
+                f"  {op}.unbounded",
             ]
         )
     proof.extend(f"#print axioms Accelerando.{p}" for p in PROOFS)
@@ -238,6 +254,23 @@ def certify(tmp: Path, path: Path | None = None) -> Seal:
                 "Accelerando.Fold.Hedge.xor_delivery",
             ],
             "delivery": "Four instructions per tick through the predicted return; three hint bits per gate.",
+        },
+        "prediction": {
+            "model": TARGET + "/herald-v1",
+            "competitors": "Accelerando.Fold.Hedge.Predicted",
+            "theorems": [
+                "Accelerando.Fold.Hedge.sum_advice",
+                "Accelerando.Fold.Hedge.xor_advice",
+            ],
+            "feedback": "Three bits per tick from tick five, no width bound.",
+            "hint_bits_and_advice": [[3, 3], [1, 31]],
+        },
+        "countermodel": {
+            "model": TARGET + "/aperture-v1",
+            "theorem": "Accelerando.V3.Anvil.Gallery.optimal",
+            "minimum": "floor(72 / width) for width >= 8",
+            "example": {"width": 10, "first_use": 7, "witness_finish": 577},
+            "scope": "Register machine, perfect prediction, unlimited targets. No linked implementation.",
         },
         "symbols": symbols,
         "schedules": schedules,
