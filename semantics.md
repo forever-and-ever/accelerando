@@ -2833,6 +2833,17 @@ The interaction is material: at (4,4,3,3) the four independent
 prices alone allow (7,14,12,24), totaling just 57. A cheaper bill
 is not by itself a faster program.
 
+#### The knockout test: rotor-direct
+
+Keep the collision rule, delivery, job capacities, transmission,
+terminal conditions, input, and competitors fixed. Discard the
+notice after each wave. A delayed load still has to arbitrate for
+all its resources when it becomes ready. This is a separate clock.
+The frontier collapses to (10,10,10,14). This tests
+whether replay changes the optimal program, rather than just the
+tightness of the proof. Compare both implementations on hardware;
+a model contrast need not produce a physical win.
+
 The tape reduction and the resulting 1,040 > 1,024 gap leave a
 missing digit per column after revealing at most twelve hints.
 At most eighteen data-dependent binary choices can resolve by ten.

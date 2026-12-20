@@ -14,7 +14,7 @@ private theorem slots (xs : List Load) : xs.length ≤ places xs ∧ places xs �
     rw [show places (l::xs) = space l.form + places xs from rfl,List.length_cons]
     cases l <;> simp only [Load.form,space] <;> omega
 
-theorem cut {xs : List Load} (full : places xs = 14) : 1040 ≤ invoice xs := by
+theorem cut {xs : List Load} (full : places xs = 14) : 1040 ≤ invoice wheel xs := by
   let second := xs.drop 3
   let third := second.drop 3
   let tail := third.drop 3
@@ -22,7 +22,7 @@ theorem cut {xs : List Load} (full : places xs = 14) : 1040 ≤ invoice xs := by
   let v := warn 1 idle second
   let w := warn 2 u third
   have long : 7 ≤ xs.length := by have := slots xs; omega
-  have charge : invoice xs = wave 0 idle xs + wave 1 idle second + wave 2 u third +
+  have charge : invoice wheel xs = wave 0 idle xs + wave 1 idle second + wave 2 u third +
       bill 3 v w tail := by
     change bill 0 idle idle xs = _
     rw [advance,advance 1,advance 2,Nat.add_assoc,Nat.add_assoc]
@@ -46,5 +46,8 @@ theorem cut {xs : List Load} (full : places xs = 14) : 1040 ≤ invoice xs := by
   change 256 * _ ≤ _ at rest
   dsimp only [v] at *
   omega
+
+theorem excess : Excess wheel :=
+  fun {_} full => Nat.lt_of_lt_of_le (by decide : 1024 < 1040) (cut full)
 
 end Accelerando.V3.Rotor

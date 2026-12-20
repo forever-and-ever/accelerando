@@ -106,6 +106,59 @@
     \op x0, x13, x11
 .endm
 
+.macro hush op
+    ldr x1, [x0, #48]
+    ldr x2, [x0, #56]
+    ldp x3, x4, [x0, #64]
+    ldp x5, x6, [x0, #32]
+    ldr x7, [x0, #16]
+    ldr x8, [x0, #8]
+    ldr x9, [x0, #96]
+    ldr x10, [x0, #104]
+    ldr x11, [x0, #24]
+    ldr x12, [x0, #0]
+    ldp x13, x14, [x0, #80]
+    \op x3, x3, x2
+    \op x5, x5, x4
+    \op x3, x3, x6
+    \op x9, x9, x8
+    \op x10, x10, x5
+    \op x3, x3, x1
+    \op x14, x14, x3
+    \op x9, x9, x11
+    \op x10, x10, x7
+    \op x13, x13, x12
+    \op x14, x14, x10
+    \op x13, x13, x9
+    \op x0, x14, x13
+.endm
+
+.macro jam op
+    ldp x1, x2, [x0, #0]
+    ldp x3, x4, [x0, #96]
+    ldp x5, x6, [x0, #16]
+    ldr x7, [x0, #72]
+    ldr x8, [x0, #88]
+    ldp x9, x10, [x0, #48]
+    ldr x11, [x0, #80]
+    ldr x12, [x0, #64]
+    ldr x13, [x0, #40]
+    ldr x14, [x0, #32]
+    \op x8, x8, x9
+    \op x3, x3, x10
+    \op x11, x11, x12
+    \op x1, x1, x5
+    \op x2, x2, x6
+    \op x8, x8, x4
+    \op x2, x2, x7
+    \op x1, x1, x3
+    \op x11, x11, x13
+    \op x14, x14, x8
+    \op x14, x14, x2
+    \op x1, x1, x11
+    \op x0, x1, x14
+.endm
+
 .macro emit name, op, tree
     .p2align 6
     .global \name
@@ -124,5 +177,9 @@ emit accelerando_trim1_sum14, add, trim1
 emit accelerando_trim1_xor14, eor, trim1
 emit accelerando_trim2_sum14, add, trim2
 emit accelerando_trim2_xor14, eor, trim2
+emit accelerando_hush_sum14, add, hush
+emit accelerando_hush_xor14, eor, hush
+emit accelerando_jam_sum14, add, jam
+emit accelerando_jam_xor14, eor, jam
 
 .section .note.GNU-stack,"",%progbits

@@ -51,4 +51,12 @@ theorem same_size (p : Phase) (t : Nat) (a b : Option Bool) (xs : List Bool) :
 
 def releases (p : Phase) (xs : List Bool) := issue p 0 none none xs
 
+/-- Counterfactual: lose now, contend for the ports later, but send
+    no advance warning. -/
+def direct (p : Phase) : Nat → List Bool → List Nat
+  | t,x::y::z::rest =>
+    let w := turn p t none x y z
+    w.a :: w.b :: w.c :: direct p (t+1) rest
+  | t,xs => issue p t none none xs
+
 end Accelerando.Joint.Rotor
