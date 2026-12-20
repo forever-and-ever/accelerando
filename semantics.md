@@ -2005,6 +2005,144 @@ These are new combinations and placements, not a claim of 96
 independent algorithms. Hardware may discriminate timings without
 identifying any one of the modeled limits.
 
+## Execution without an observation ledger: spur-v1
+
+Separate two questions. What resources suffice to execute the linked
+function? What information can any program using those resources
+return by the same deadline? Give the rival a more powerful machine
+on the fixed input experiment. It supplies executable formulas, not
+an agreement law or an accounting certificate.
+
+A program is a decision tree. Each fork computes an expression and
+selects a child by an arbitrary function of its value. Each leaf
+computes the answer expression. Intermediate values can have arbitrary
+precision. Unroll loops and substitute definitions for registers;
+sharing a computed value need not cost anything extra. On a finite
+input family a terminating deterministic program needs only a finite
+unrolling, not a prescribed size bound.
+
+Expressions have three instructions:
+
+* Take a constant.
+* Read. Use any two expressions to select a list of rows in **each**
+  byte column. Take any function of those values and the
+  bytes read. Every read names a reply. All uses of a reply on this
+  execution must name its actual rows. Copies can share it freely.
+* Join. Apply any function to two expressions and a hint computed by
+  applying any function into an alphabet of H values to a third
+  expression. This includes consuming all four condition flags at
+  H = 16. The hint provider can itself use hints.
+
+On each input choose any legal issue-v1 back-end placement, even
+without a front end, and any table of replies fitting those jobs.
+Each slot of a scalar pair holds one row per column; a vector reply
+holds two. Use the same reply delays as variety-v1. Read results
+wait for their reply and until at least four ticks after both selecting
+expressions are ready. Constants are ready at zero. A join costs one
+tick after its three operands. Unlimited gates, free copying and
+perfect path prediction. Resolve the decisions along the path in
+order, each taking one tick after its input and the previous decision.
+Return takes one tick after the decisions. Finish all work, including
+the answer, by the deadline. These rules are a relaxation, not
+additional reservations on the witness's calendar.
+
+### The cylinder argument
+
+Cut each answer tree at its speaking radius as for variety-v1. Protect
+the observed cells of every tap together with **all** reads computing
+its address, recursively. Include all observations supporting hints
+below the cut. They miss a row per column by the same weight inequality.
+
+Two inputs choosing the same path may protect different sets. If they
+agree where both are protected, those sets must actually be equal.
+Induct up the expression: before comparing two reads, apply the same
+test to the expressions selecting them. Those see only protected
+cells, so they choose the same rows. If the transmitted hints agree
+too, the answers agree. This handles arbitrary chains of indirect
+reads, including addresses computed inside unrevealed hint providers.
+
+Choose one missing row per column by a fixed rule on the protected set.
+Stuff an *extra* arbitrary digit in each of those positions. Send the
+stuffed board and the path and hint messages. Equal transmissions imply
+agreement on the intersection of the protected sets: neither board was
+changed there. Hence equal sets, equal holes and equal answers. Recovery
+gives both original boards and then the extra digits. This injection
+proves B^C ≤ P H^max(N−2,0) **without** a common steering footprint,
+a decoder for the reads, or a channel for the hole positions.
+
+A fork whose expression uses no reads cannot vary with the input.
+Every other fork needs its input no earlier than tick four. At deadline D
+therefore at most max(D−5,0) such forks fit before return. For fan-out
+F, a padded string of their outcomes has at most F^max(D−5,0) values:
+until the first differing choice the same program consumes each symbol.
+This derives the label budget instead of imposing it on the program.
+
+### Register machine: anvil-v1
+
+Remove serial branch resolution altogether. Take a finite program with
+arbitrarily many registers, initially constant. Inputs reach the machine
+only through loads. Interpret the following shapes directly:
+
+* A load uses two address operands. Each reply sees rows as in spur-v1,
+  selected by both operands. Write one or two registers. Use single,
+  pair or wide. This admits register offsets and unaligned windows.
+* Arithmetic takes any two registers and any H-valued function of
+  a third. One result can carry a tuple, e.g. a value and flags.
+  A scalar operation takes one tick; a vector operation takes two.
+* A branch chooses among F continuations by any function of one register.
+* Return any register. Copies and fixed private slots can be represented
+  by renaming registers, including preserving old versions.
+
+Issue these jobs on one issue-v1 back-end calendar. Require each to
+have its true operands at issue. Record readiness at the scalar
+interface: vector producers add two ticks; vector arithmetic consumers
+may use operands two ticks earlier, representing the vector side of
+the interface. Load addresses and branch conditions are scalar.
+Resolve branches concurrently and speculate all paths perfectly. The
+returned value must be ready by completion; return itself may issue
+early. The placement may depend on the input.
+
+This is a shape language, not a complete ISA. It grants arbitrary
+operations at those arities. A true three-principal-input operation
+needs a separate justification, such as a two-tick decomposition.
+Dynamic aliasing stores are not part of this interpreter.
+
+The interpreter emits the exact operand lists and selected rows.
+Substitute the current register definitions for each source as the
+program executes. A live register always equals its substituted
+expression, all reads in that expression are paid by the executed
+loads, and its expression is ready by the register's own availability
+stamp. Every fork whose test contains a read needs a branch job at tick
+four or later. At most three issue per tick. Thus the same injection
+applies with **no serial ordering** and P = F^(3 max(D−4,0)).
+
+### Word folds against executable rivals
+
+Take any of the three issue profiles and the same 1…16 word tasks.
+On the fixed entry experiment translate the accepted loads and joins
+to anvil-v1. Supply X0 as both address arguments; the offset selects
+the row. Pack each reply as a little-endian word. Use both destination
+names equal on a single load (the first wins), and the low and high
+names on a pair. Feed a constant hint to each join and return X0.
+A leading alignment test on a fixed argument has a constant outcome.
+Keep its branch job. Use the same back-end slots as the causal policy,
+including return.
+
+Every deadline one tick below the certified optimum is at most nine.
+Three separate relaxations still exclude it:
+
+| Rival | Outcomes per branch | Hints per gate | Maximum notice space |
+|---|---:|---:|---:|
+| anvil-v1, parallel branches | 2 | 8 | 2^15 · 8^14 |
+| spur-v1, ordered branches | 3 | 16 | 3^4 · 16^14 |
+| spur-v1, ordered branches | 45 | 8 | 45^4 · 8^14 |
+
+Each space has fewer than 2^64 messages. Anvil is also an attained
+minimum in its own right. These rivals have no assumed label budget,
+no fixed-address rule and no given sensitivity ledger. Relating an
+instruction outside the checked slice to one of these shapes remains
+a separate obligation.
+
 ## Publication
 
 The live results admit only level 6 or stronger time certificates with

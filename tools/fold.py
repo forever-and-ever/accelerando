@@ -15,7 +15,21 @@ from gate import BULK, ROOT, check_axioms, lean
 from linked import Image
 
 TARGET = "accelerando/aarch64/neoverse-v3"
+ANVIL = (
+    "Puncture.cylinder",
+    "Spur.Expr.lock",
+    "Spur.Program.converse",
+    "AArch64.Anvil.correct",
+    "V3.Anvil.tickets",
+    "V3.Anvil.transport",
+    "V3.Anvil.excludes",
+    "V3.Scalar.ban",
+    "Fold.Translate.attained",
+    "Fold.free",
+)
 PROOFS = (
+    *ANVIL,
+    "Fold.both",
     "Puncture.bound",
     "Puncture.adaptive",
     "Cone.Tree.kraft",
@@ -103,6 +117,7 @@ def certify(tmp: Path, path: Path | None = None) -> Seal:
     facts = list(PROOFS)
     proof = [
         "import Accelerando.Results.Fold.Receipt",
+        "import Accelerando.Results.Fold.Free",
         "namespace Accelerando.Fold.Linked",
         "open AArch64.Harvest",
         "set_option maxRecDepth 16384",
@@ -137,9 +152,14 @@ def certify(tmp: Path, path: Path | None = None) -> Seal:
                 f"    (contract {n} .{op}) (competitors {n} .{op} (by decide) {n // 4 + 5})",
                 f"    (run {size} b{key}) {n // 4 + 6} :=",
                 f"  robust (z := {size}) (op := .{op}) (bytes := b{key}) h{key} p",
+                f"theorem {key}_free (p : V3.Issue) (odd : Bool) : Free p {n} .{op} true",
+                f"    (arm {size} b{key} (pc {size} odd)) ({n // 4 + 5}) :=",
+                f"  both (z := {size}) (op := .{op}) (bytes := b{key}) h{key} p odd",
             ]
         )
-        facts.extend((f"Fold.Linked.{key}", f"Fold.Linked.{key}_wide"))
+        facts.extend(
+            (f"Fold.Linked.{key}", f"Fold.Linked.{key}_wide", f"Fold.Linked.{key}_free")
+        )
         scalar = bodies[f"scalar_{key}"].code
         outputs.append(f"Receipt.line {size} .{op} b{key} {list(pair)} {list(scalar)}")
     proof.extend(f"#print axioms Accelerando.{p}" for p in facts)
@@ -166,6 +186,11 @@ def certify(tmp: Path, path: Path | None = None) -> Seal:
         "policy": TARGET + "/relay-v1",
         "abi": "AAPCS64 / Linux",
         "scope": "function",
+        "register_machine": {
+            "model": TARGET + "/anvil-v1",
+            "theorem": "Accelerando.Fold.both",
+            "rivals": "parallel branches, 2 outcomes, 8 hints; both arms on the fixed entry family",
+        },
         "alternative": {
             "model": TARGET + "/variety-v1",
             "profiles": ["ports", "pairs", "open"],

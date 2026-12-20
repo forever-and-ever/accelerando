@@ -14,7 +14,7 @@ from arm import PROBE_FLAGS
 from callers import Body
 from clockwork import digest, matches
 from contract import rules
-from fold import TARGET
+from fold import ANVIL, TARGET
 from gate import BULK, EVIDENCE, ROOT, check_axioms, lean
 from linked import Image
 
@@ -24,6 +24,8 @@ DATA = EVIDENCE / "cascade"
 NAMESPACE = TARGET + "/variety-v1"
 IMPORT = "import Accelerando.Results.Fold.Atlas"
 PROOFS = (
+    *ANVIL,
+    "Fold.Emit.rivals",
     "Cascade.plays",
     "Cascade.fastest",
     "Cascade.kraft",
@@ -115,7 +117,8 @@ class Seal:
             f"{len(self.bodies)} certificates, {len({v.code for v in self.bodies.values()})} distinct bodies"
         )
         print(
-            "Conditional on the A64 projection and path budget. See semantics.md, variety-v1."
+            "anvil-v1: executable rivals, parallel binary branches, 8 hints, no supplied ledger.\n"
+            "variety-v1: conditional on A64 projection and path budget."
         )
         if "external" in self.result:
             print(f"matched {len(self.result['external'])} external symbols")
@@ -210,6 +213,11 @@ def certify(tmp: Path, path: Path | None = None) -> Seal:
         "contract": "Accelerando.AArch64.Harvest.contract",
         "competitors": "Accelerando.Fold.competitors",
         "optimality": "Accelerando.Fold.Atlas.linked",
+        "register_machine": {
+            "model": TARGET + "/anvil-v1",
+            "theorem": "Accelerando.Fold.Emit.rivals",
+            "rivals": "parallel branches, 2 outcomes, 8 hints; translated witness on the fixed entry family",
+        },
         "rules": rules("Word fold", "AAPCS64"),
         "lengths": list(LENGTHS),
         "contract_sha256": digest((ROOT / "semantics.md").read_bytes()),
