@@ -140,3 +140,25 @@ def compare(
                         )
                     )
     return Study(rows, repeat, blind)
+
+
+def replay(tmp: Path, seal: turn.Seal) -> Study:
+    """Check the frozen outcome, including every failed intervention."""
+    experiment = turnbench.panel(tmp, seal)
+    experiment.worker(tmp)
+    study = compare(seal, experiment)
+    counts = tuple(
+        sum(v > 1 for v in study.ratios("aligned", name)) for name in turnbench.CONTROLS
+    )
+    if (
+        len(study.cohort("aligned")) != 24
+        or counts != (23, 20, 21, 24, 24, 24, 24)
+        or any(v >= 1 for v in study.ratios("independent", "plain"))
+        or tuple((len(r.rows), r.misses) for r in study.blind.values())
+        != ((600, 0), (600, 0), (600, 61), (600, 6))
+        or tuple((len(r.rows), r.misses) for r in study.repeat.values())
+        != ((144, 0), (144, 25))
+        or study.passes()
+    ):
+        raise ValueError("Turn validation outcome changed")
+    return study

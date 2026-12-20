@@ -637,6 +637,8 @@ def main(tmp: Path) -> bool:
         selected = hotbench.certify(tmp)
         hotbench.worker(tmp, selected)
         hotstudy.replay(selected).report(table=False)
+        turnstudy.replay(tmp, turn.certify(tmp)).report(table=False)
+        sonar.replay(tmp).report(table=False)
         duel = hedge.certify(tmp)
         duel.worker(tmp)
         hedgestudy.replay(duel).report(table=False)

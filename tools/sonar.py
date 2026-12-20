@@ -256,3 +256,18 @@ def compare(samples: Path | None = None) -> Signal:
             )
             races.append(Race(label, z, deltas))
     return Signal(pulses, races)
+
+
+def replay(tmp: Path) -> Signal:
+    worker(tmp)
+    signal = compare()
+    peaks = signal.lanes(1)
+    if (
+        len(signal.pulses) != 1152
+        or any(abs(x.prediction - x.observed) > Fraction(1, 100) for x in signal.pulses)
+        or len(peaks) != 72
+        or [(r.launch, r.prefix) for r in peaks if not r.selects]
+        != [("ping-a", "spsspp")]
+    ):
+        raise ValueError("Sonar validation outcome changed")
+    return signal
