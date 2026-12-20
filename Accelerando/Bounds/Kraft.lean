@@ -48,14 +48,39 @@ def joins : Tree P A → Nat → Nat
   | .join l r _ _,k+1 => l.joins k+r.joins k+1
   | _,_ => 0
 
-theorem taps_bound (p : Tariff due seen w) (h : tree.Ready due d) :
+/-- A local certificate for the actual taps. A tariff can supply it,
+    but no longer has to price every hypothetical tap. -/
+def Paid (seen : P → List (Fin n)) (w : Weight n) (d : Nat) : Tree P A → Prop
+  | .fixed => True
+  | .tap p ps => bill w (view seen (p::ps)) ≤ 2^d
+  | .join l r _ ps => ∃ t < d, Paid seen w t l ∧ Paid seen w t r ∧
+    ∀ p ∈ ps, ∀ i ∈ seen p, w i ≤ 2^t
+
+theorem Paid.later (h : tree.Paid seen w d) (le : d ≤ b) : tree.Paid seen w b := by
+  cases tree with
+  | fixed => trivial
+  | tap => exact Nat.le_trans h (Nat.pow_le_pow_right (by decide) le)
+  | join =>
+    obtain ⟨t,lt,rest⟩ := h
+    exact ⟨t,Nat.lt_of_lt_of_le lt le,rest⟩
+
+theorem paid (p : Tariff due seen w) (h : tree.Ready due d) : tree.Paid seen w d := by
+  induction tree generalizing d with
+  | fixed => trivial
+  | tap => exact p.probe d _ _ h.1 h.2
+  | join _ _ _ _ left right =>
+    obtain ⟨t,lt,a,b,aux⟩ := h
+    exact ⟨t,lt,left a,right b,fun q m i hit =>
+      Nat.le_trans (p.individual _ _ hit) (Nat.pow_le_pow_right (by decide) (aux q m))⟩
+
+theorem taps_bound (h : tree.Paid seen w d) :
     bill w (view seen tree.taps) ≤ 2^d := by
   induction tree generalizing d with
   | fixed =>
     have e : view seen ([]) = fun _ => False := by funext i; simp [view]
     rw [taps,e]
     simp only [bill,if_false, const,Nat.mul_zero,Nat.zero_le]
-  | tap => exact p.probe d _ _ h.1 h.2
+  | tap => exact h
   | join l r _ _ left right =>
     obtain ⟨t,lt,a,b,_⟩ := h
     rw [taps,view_append]
@@ -66,25 +91,25 @@ theorem taps_bound (p : Tariff due seen w) (h : tree.Ready due d) :
 
 /-- Cut the binary tree after b levels. A low-weight leaf still
     consumes one place at the cut. -/
-theorem kraft (p : Tariff due seen w) (h : tree.Ready due (d+b)) :
+theorem kraft (h : tree.Paid seen w (d+b)) :
     2^d * (tree.joins b+1) + bill (excess w (2^d)) (view seen tree.taps) ≤ 2^(d+b) := by
   induction b generalizing tree with
   | zero =>
     have e : tree.joins 0 = 0 := by cases tree <;> rfl
     rw [e,Nat.zero_add,Nat.mul_one]
-    exact clip (Nat.le_refl _) (taps_bound p h)
+    exact clip (Nat.le_refl _) (taps_bound h)
   | succ b ih =>
     have leaf (no : tree.joins (b+1) = 0) :
         2^d * (tree.joins (b+1)+1) + bill (excess w (2^d)) (view seen tree.taps) ≤ 2^(d+(b+1)) := by
       rw [no,Nat.zero_add,Nat.mul_one]
-      exact clip (Nat.pow_le_pow_right (by decide) (by omega)) (taps_bound p h)
+      exact clip (Nat.pow_le_pow_right (by decide) (by omega)) (taps_bound h)
     cases tree with
     | fixed => exact leaf rfl
     | tap => exact leaf rfl
     | join l r _ _ =>
       obtain ⟨t,lt,a,c,_⟩ := h
       have less : t ≤ d+b := by omega
-      have pay := Nat.add_le_add (ih (a.weaken less)) (ih (c.weaken less))
+      have pay := Nat.add_le_add (ih (a.later less)) (ih (c.later less))
       have merge := union (excess w (2^d)) (view seen l.taps) (view seen r.taps)
       rw [taps,view_append,joins,Nat.mul_add,Nat.mul_add,Nat.mul_add,Nat.mul_one,
         ← Nat.add_assoc,Nat.pow_succ,Nat.mul_two]

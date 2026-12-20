@@ -2009,7 +2009,7 @@ identifying any one of the modeled limits.
 
 Separate two questions. What resources suffice to execute the linked
 function? What information can any program using those resources
-return by the same deadline? Give the rival a more powerful machine
+return by the same deadline? Grant the rival unbounded register values
 on the fixed input experiment. It supplies executable formulas, not
 an agreement law or an accounting certificate.
 
@@ -2098,14 +2098,18 @@ have its true operands at issue. Record readiness at the scalar
 interface: vector producers add two ticks; vector arithmetic consumers
 may use operands two ticks earlier, representing the vector side of
 the interface. Load addresses and branch conditions are scalar.
-Resolve branches concurrently and speculate all paths perfectly. The
+Resolve branches concurrently. Grant perfect path prediction. The
 returned value must be ready by completion; return itself may issue
-early. The placement may depend on the input.
+early. The placement may depend on the input. This prices completion
+of **all** jobs. A dependent caller can sometimes use a result before
+all branches resolve. The two boundaries need not coincide.
 
 This is a shape language, not a complete ISA. It grants arbitrary
 operations at those arities. A true three-principal-input operation
 needs a separate justification, such as a two-tick decomposition.
-Dynamic aliasing stores are not part of this interpreter.
+Dynamic aliasing stores, a fused two-register compare-branch and
+three-input operations with no two-source decomposition at the
+specified latency are outside this interpreter.
 
 The interpreter emits the exact operand lists and selected rows.
 Substitute the current register definitions for each source as the
@@ -2142,6 +2146,140 @@ minimum in its own right. These rivals have no assumed label budget,
 no fixed-address rule and no given sensitivity ledger. Relating an
 instruction outside the checked slice to one of these shapes remains
 a separate obligation.
+
+## The price of not knowing the machine
+
+Two machines can have optimal schedules for the same computation,
+yet have **no program** optimal on both. On one input a program
+executes the same operations on both machines. Permit completely
+different placements. Do not give the program a machine identifier,
+elapsed time or different initial state.
+
+### Simultaneous deadlines
+
+Use the anvil-v1 competitor machine. Compare the ports profile
+(four result slots) to **triad-v1**, the same back end with only
+three result slots. Each single or vector load claims one and each
+scalar pair two. This is a sensitivity experiment, not a claim
+that the chip physically has three slots.
+
+For one machine with reply times u and another with reply times v,
+align deadlines D and D+δ. Give a reply effective time max(u+δ,v).
+An expression ready on both is ready by the later deadline at these
+effective times. Each recurrence uses only maxima and positive lags;
+the two address operands, full hint provider and repeated reads all
+satisfy the same law. Neither placement has to realize a calendar
+with those effective times. Count branch tickets on just one clock.
+
+### Charging a particular program
+
+Kraft's inequality with excess needs only a local certificate.
+For every actual tap, charge the union of its rows with those of
+both selectors, including all their dependencies. Require this sum
+to fit 2^t by tap arrival t. At a join require both children priced
+at least a tick earlier; every row supporting its hint must also
+weigh at most 2^(t−1). There is no obligation to subsidize unused
+steering sets. The speaking-radius and cylinder arguments still apply.
+
+Here is a reusable sufficient rule. Let B be the earliest reply.
+Price each port alone at most 2^t by time t. Also cap its bill
+in units of 2^B at 14 by time B+4, 26 by B+5 and 32 always.
+Price the whole column at most 256 such units. Through B+3 a tap
+cannot use data to steer it. In the first four waves, the **whole
+support** of an expression ready at B+j costs at most 3^j units:
+a gate can have two children and one hint provider. Thus at B+4 a
+tap can add at most two units of steering, at B+5 six, at B+6
+eighteen, and at B+7 fifty-four. From B+8 onward even the whole
+column fits. All these budgets concern one column at a time.
+
+### A common hard input
+
+Fix a program and a path budget. If the cylinder count is strict,
+**one input** resists every deficit certificate, even at different
+deadlines. A deficit means the execution fits the path budget and
+admits local prices with column totals strictly exceeding the
+root budget. If every input had such a certificate, pick one per
+input and take the largest of the selected deadlines (a finite
+domain). Delay each earlier certificate by r to match that deadline,
+multiplying every price by 2^r. All local inequalities, as well as
+the strict deficit, survive. The cylinder injection now contradicts
+the count at a single deadline. No bits identifying the clock,
+deadline or case are needed.
+
+### One three-slot deadline
+
+For sixteen words price a row 16 if seen by tick four, 32 by
+five, 64 by six and 112 otherwise. At most three rows per tick
+in these first waves. Hence total at least
+
+    3·16 + 3·32 + 3·64 + 7·112 = 1,120 > 2^10.
+
+A vector reply arrives at eight or later, with two rows at most
+(224 = 14·16). This is the preceding rule with B = 4. No correct
+anvil-v1 program always finishes in ten ticks on triad-v1.
+
+### A joint deficit at sixteen words
+
+Try D = 10 on ports and D+1 = 11 on triad-v1. B = 5.
+In each column assign base weights 32, 64, 128, 256 by first
+observation at ports tick 4, 5, 6 or later. Let q count vector
+loads issued at ports tick zero. Each steals one result slot in
+all three cumulative counts. Base weight is at least
+
+    4·(32 + 64 + 128 + 256) + (256−32)q = 1,920 + 224q.
+
+* q positive: discount each row in those vector loads by up to
+  32, capping it at 224. Lose at most 64q in total. Any vector
+  reply at effective time nine must be among these. Its two rows
+  cost at most 448 together.
+* q zero: by effective tick eight only scalar results are possible.
+  On the three-slot clock five issue ticks supply at most fifteen
+  such results. Choose **one** still absent row and increase its
+  weight by 192. A scalar reply costs at most 448; a vector reply
+  cannot arrive before effective tick ten. Even then two rows cost
+  at most 448 + 256 (a duplicated row counts once).
+
+Both meet the steering rule. In the first case the total is at
+least 2,080, in the second at least 2,112. Both exceed 2^11.
+Eighteen binary outcomes and fourteen three-bit hints encode only
+sixty bits. The common-input theorem makes the alternatives simultaneous:
+for each correct program **one input** resists nine ticks on ports,
+ten on triad-v1, and the pair (10,11). Separate worst cases are not
+being added.
+
+### Two reduction trees
+
+Compare time pairs in the order (ports, triad-v1). The two complete
+AAPCS64 entry points per operation have the **same loads in the same
+order**, four groups of a single, a pair and a single. Use the same
+TBNZ to select 16-byte-aligned pairs, 15 operations and RET. Keep
+the incoming X0 register available until the final combine. Only the
+reduction orders change. Replay both clocks using the four-wide relay
+policy with the corresponding number of result slots. Charge every
+reservation, including dispatch. Transfer both ledgers to the same
+anvil-v1 execution as above.
+
+Rake is designed for (10,12), Brace for (11,11), in ticks. In the
+register machine **a pair of upper bounds is attainable if and only
+if it is at least (10,12) or at least (11,11) coordinatewise**. No other point is needed.
+Relative to the individual minima, the best possible maximum additive
+loss is one tick. For worst *ratio* Rake wins: 12/11 < 11/10. For
+worst *absolute time* Brace wins: 11 < 12. A user who knows which
+machine will run can choose the appropriate single-machine optimum.
+
+### Hedge measurement
+
+Link Rake and Brace with identical caller shapes. Compare both to the
+word-fold selector, Clang 23, scalar Clang and the all-pair tree. Use
+the Fold caller experiment unchanged. For each of three fresh launches
+measure both word operations at all eight offsets. The primary outcome
+is the direction of the Rake–Brace comparison on **dependent** calls.
+Ports predicts Rake wins in all 48 cases, triad-v1 predicts Brace.
+Require both median cycles and elapsed nanoseconds to agree strictly
+on the winner. Separately score both clocks against the 1.20× target
+across both candidates on all 48 cases. Report the controls including
+independent calls, but do not price those as latency. The candidate
+trees were selected using pilot data, not new algorithms.
 
 ## Publication
 

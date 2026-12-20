@@ -1,0 +1,34 @@
+{
+  "accelerando_rake_sum16": {
+    "sha256": "b9407e30a87930b26a02226b631cfa5cf1475c7dc93e7fe719466ccaa1bbf54a",
+    "ticks": [
+      10,
+      12
+    ],
+    "receipts": "40316f1a83afc34778984e561d51271ecb4394d0d619e20ee8d1a19fa538dfa8"
+  },
+  "accelerando_brace_sum16": {
+    "sha256": "22add47953703c0de353b0a839a55cfde9c71b3c5801e4a63151f5fa21494e13",
+    "ticks": [
+      11,
+      11
+    ],
+    "receipts": "751c03ab80e24fcd5c822c1f57810bcf461b8630a43768109a811ff2b0e3f9ce"
+  },
+  "accelerando_rake_xor16": {
+    "sha256": "dc98d165d3a235ea13b95c024d8cb42c41918ed4e0eca331d5d2f62c56996cc5",
+    "ticks": [
+      10,
+      12
+    ],
+    "receipts": "40316f1a83afc34778984e561d51271ecb4394d0d619e20ee8d1a19fa538dfa8"
+  },
+  "accelerando_brace_xor16": {
+    "sha256": "a94f0beb543578f689ecec38272a63337441a73fe73a9dae37df05b4ee574b37",
+    "ticks": [
+      11,
+      11
+    ],
+    "receipts": "751c03ab80e24fcd5c822c1f57810bcf461b8630a43768109a811ff2b0e3f9ce"
+  }
+}

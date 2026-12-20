@@ -33,8 +33,31 @@ theorem frame_radius (x : Tree P A) (n d : Nat) :
 
 def held (x : Tree P A) (n d : Nat) := x.taps ++ x.mute (x.radius n d)
 
-theorem hidden {due : P → Nat} {seen : P → List (Fin n)} {w : Weight n}
-    (p : Tariff due seen w) (h : x.Ready due d) (short : 2^d < total w) :
+theorem silent {seen : P → List (Fin n)} {w : Weight n}
+    {p : P} {i : Fin n} (h : x.Paid seen w d) (mem : p ∈ x.mute k) (hit : i ∈ seen p) :
+    k < d ∧ w i ≤ 2^(d-(k+1)) := by
+  induction x generalizing d k with
+  | fixed | tap => cases k <;> contradiction
+  | join l r _ ps left right =>
+    obtain ⟨t,lt,a,b,aux⟩ := h
+    cases k with
+    | zero =>
+      rcases List.mem_append.mp mem with now|other
+      · exact ⟨by omega,Nat.le_trans (aux _ now _ hit)
+          (Nat.pow_le_pow_right (by decide) (by omega))⟩
+      have rest : p ∈ l.mute 0 ++ r.mute 0 := other
+      rcases List.mem_append.mp rest with here|there
+      · exact ⟨by omega,Nat.le_trans (left a here).2 (Nat.pow_le_pow_right (by decide) (by omega))⟩
+      exact ⟨by omega,Nat.le_trans (right b there).2 (Nat.pow_le_pow_right (by decide) (by omega))⟩
+    | succ k =>
+      rcases List.mem_append.mp mem with here|there
+      · obtain ⟨e,le⟩ := left a here
+        exact ⟨by omega,Nat.le_trans le (Nat.pow_le_pow_right (by decide) (by omega))⟩
+      obtain ⟨e,le⟩ := right b there
+      exact ⟨by omega,Nat.le_trans le (Nat.pow_le_pow_right (by decide) (by omega))⟩
+
+theorem hidden {seen : P → List (Fin n)} {w : Weight n}
+    (h : x.Paid seen w d) (short : 2^d < total w) :
     ∃ i, ¬view seen (x.held n d) i := by
   apply Classical.byContradiction
   intro no
@@ -45,11 +68,11 @@ theorem hidden {due : P → Nat} {seen : P → List (Fin n)} {w : Weight n}
   by_cases full : x.radius n d = d
   · have range : ∀ i, view seen x.taps i ∨ w i ≤ 0 := by
       intro i
-      rcases covered i with tap|⟨port,mem,_⟩
+      rcases covered i with tap|⟨port,mem,hit⟩
       · exact .inl tap
-      have := past h mem; omega
+      have := (silent h mem hit).1; omega
     have paid := covers range
-    have b := taps_bound p h
+    have b := taps_bound h
     rw [show excess w 0 = w by funext i; exact Nat.sub_zero _,Nat.mul_zero,Nat.zero_add] at paid
     omega
   let b := x.radius n d+1
@@ -59,10 +82,8 @@ theorem hidden {due : P → Nat} {seen : P → List (Fin n)} {w : Weight n}
     intro i
     rcases covered i with tap|⟨port,mem,on⟩
     · exact .inl tap
-    have := past h mem
-    exact .inr (Nat.le_trans (p.individual _ _ on)
-      (Nat.pow_le_pow_right (by decide) (by unfold start b; omega)))
-  have cap := kraft (b := b) (d := start) p (show x.Ready due (start+b) from span.symm ▸ h)
+    exact .inr (silent h mem on).2
+  have cap := kraft (b := b) (d := start) (show x.Paid seen w (start+b) from span.symm ▸ h)
   rw [span] at cap
   have each : n ≤ x.joins b+1 := saturated (by omega)
   have count := Nat.mul_le_mul_left (2^start) each

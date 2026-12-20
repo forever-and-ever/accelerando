@@ -1,0 +1,204 @@
+"""One decision before the machine is known. Check the whole Pareto set."""
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from subprocess import run
+from typing import Any
+
+import wordbench as bench
+from arm import PROBE_FLAGS
+from callers import Body
+from clockwork import digest, matches
+from contract import rules
+from fold import ANVIL, TARGET
+from gate import BULK, EVIDENCE, ROOT, check_axioms, lean
+from linked import Image
+
+DATA = EVIDENCE / "hedge"
+SOURCE = ROOT / "kernels/fold/hedge.S"
+POINTS = {"rake": (10, 12), "brace": (11, 11)}
+CLOCKS = ("ports", "triad")
+METHODS = (
+    "accelerando_rake",
+    "accelerando_brace",
+    "accelerando",
+    "plain",
+    "scalar",
+    "pair",
+)
+PROOFS = (
+    *ANVIL,
+    "Spur.Program.resist",
+    "Spur.Expr.span",
+    "Spur.Expr.pay",
+    "Cone.Tree.kraft",
+    "V3.Anvil.Hedge.incompatible",
+    "V3.Anvil.collision",
+    "V3.Triple.booking",
+    "Portfolio.choose",
+    "Fold.Hedge.dispatch",
+    "Fold.Hedge.optimal",
+    "Fold.Hedge.choice",
+    "Fold.Hedge.sum",
+    "Fold.Hedge.xor",
+)
+
+
+def symbol(name: str, op: str) -> str:
+    return f"accelerando_{name}_{op}16"
+
+
+def cases() -> list[bench.Case]:
+    return [
+        bench.Case(op, 16, offset, mode, method)
+        for mode in (False, True)
+        for offset in range(0, 64 if mode else 72, 8)
+        for op in bench.OPS
+        for method in METHODS
+    ]
+
+
+def build(tmp: Path, bodies: dict[str, Body]) -> tuple[Path, dict[str, object]]:
+    path = tmp / "hedge-worker"
+    cells = cases()
+    bench.build(tmp, path, bodies, cells=cells, extra=(SOURCE,))
+    identity = bench.identity(path, bodies, cells=cells)
+    identity["controls"] = {
+        str(f.relative_to(ROOT)): digest(f.read_bytes())
+        for f in (bench.SOURCE, bench.LAB / "pairs.S", bench.COMPILER)
+    }
+    return path, identity
+
+
+@dataclass(frozen=True, slots=True)
+class Seal:
+    result: dict[str, Any]
+    bodies: dict[str, Body]
+
+    def forecast(self) -> dict[str, Any]:
+        return {
+            name: {
+                "sha256": self.result["symbols"][name]["sha256"],
+                "ticks": [s["ticks"] for s in row["even"].values()],
+                "receipts": digest(json.dumps(row, sort_keys=True).encode()),
+            }
+            for name, row in self.result["schedules"].items()
+        }
+
+    def replay(self) -> None:
+        if self.forecast() != json.loads((DATA / "forecast.json").read_text()):
+            raise ValueError("machine trade-off or linked kernel changed")
+
+    def worker(self, tmp: Path) -> Path:
+        path, record = build(tmp, self.bodies)
+        if record != json.loads((DATA / "cohort.json").read_text()):
+            raise ValueError("hedge caller or candidate changed")
+        return path
+
+    def report(self) -> None:
+        print("Sum and XOR · 16 words · independent deadlines, same AAPCS64 function")
+        for name, (ports, triad) in POINTS.items():
+            print(f"{name:6s} {ports} ticks on ports, {triad} on triad-v1")
+        print("Anvil frontier: these pairs and no cheaper combination.")
+        print("Minimax: time 11 (Brace) · ratio 12/11 (Rake) · regret 1 (tie)")
+        if "external" in self.result:
+            print("matched: " + ", ".join(self.result["external"]))
+
+
+def certify(tmp: Path, path: Path | None = None) -> Seal:
+    elf = tmp / "Hedge"
+    run(
+        [
+            *BULK,
+            "clang",
+            *PROBE_FLAGS,
+            "-Wl,-e,accelerando_rake_sum16",
+            SOURCE,
+            bench.SOURCE,
+            bench.LAB / "pairs.S",
+            "-o",
+            elf,
+        ],
+        check=True,
+    )
+    image = Image.read(elf, machine=183)
+    controls = bench.controls()
+    bodies = {
+        c.symbol: controls[c.symbol]
+        if c.symbol in controls
+        else Body(c.symbol, image.function(c.symbol))
+        for c in cases()
+        if not c.offset and not c.independent
+    }
+    symbols = {}
+    proof = [
+        "import Accelerando.Results.Fold.Receipt",
+        "namespace Accelerando.Fold.Hedge",
+        "set_option maxRecDepth 16384",
+        "set_option maxHeartbeats 32000000",
+    ]
+    outputs = []
+    for op in bench.OPS:
+        names = [symbol(tag, op) for tag in POINTS]
+        for name in names:
+            code = bodies[name].code
+            if len(code) != 240:
+                raise ValueError(f"{name}: expected 240 bytes")
+            symbols[name] = {
+                "hex": code.hex(),
+                "size": len(code),
+                "sha256": digest(code),
+            }
+            proof.append(f"def {name} : List Nat := {list(code)}")
+            outputs.append(f"Receipt.hedge .{op} {name}")
+        proof.append(
+            f"theorem {op} : Frontier .{op} {names[0]} {names[1]} := optimal (by decide +kernel) (by decide +kernel)"
+        )
+    proof.extend(f"#print axioms Accelerando.{p}" for p in PROOFS)
+    proof.append("#eval IO.println (Lean.toJson [" + ",".join(outputs) + "]).compress")
+    proof.append("end Accelerando.Fold.Hedge")
+    f = tmp / "Hedge.lean"
+    f.write_text("\n".join(proof) + "\n")
+    *lines, out = lean(f).splitlines()
+    schedules = {}
+    for name, arms in zip(symbols, json.loads(out), strict=True):
+        expected = POINTS[name.split("_")[1]]
+        for schedule in arms:
+            if any(
+                not schedule[k] or schedule[k]["ticks"] != d
+                for k, d in zip(CLOCKS, expected, strict=True)
+            ):
+                raise ValueError(f"{name}: failed causal schedule audit")
+        schedules[name] = {
+            side: {k: a[k] for k in CLOCKS}
+            for side, a in zip(("even", "odd"), arms, strict=True)
+        }
+    for op in bench.OPS:
+        a, b = (bodies[symbol(name, op)].code for name in POINTS)
+        if any(a[i : i + 48] != b[i : i + 48] for i in (4, 128)):
+            raise ValueError("load sequences differ")
+    result = {
+        "contract": "Accelerando.AArch64.Harvest.contract",
+        "abi": "AAPCS64 / Linux",
+        "scope": "function",
+        "models": [TARGET + "/anvil-v1/ports", TARGET + "/triad-v1"],
+        "competitors": "Accelerando.Fold.Hedge.Feasible",
+        "optimality": ["Accelerando.Fold.Hedge.sum", "Accelerando.Fold.Hedge.xor"],
+        "rules": rules("Word fold", "AAPCS64"),
+        "contract_sha256": digest((ROOT / "semantics.md").read_bytes()),
+        "toolchain": (ROOT / "lean-toolchain").read_text().strip(),
+        "frontier": POINTS,
+        "assumptions": [
+            "A single implementation and entry state. The clocks may assign different schedules.",
+            "Rivals execute in Anvil: arbitrary-precision registers, two-source operations with three hint bits, binary forks, no dynamic aliasing stores.",
+            "Completion includes every executed job. Mapping other ISA instructions to these shapes is not checked.",
+            "The linked functions run from a cold scoreboard with four hot instructions presented per tick, including a predicted pointer test.",
+        ],
+        "symbols": symbols,
+        "schedules": schedules,
+        "axioms": check_axioms(lines, PROOFS),
+    }
+    if path is not None:
+        result["external"] = matches(path, symbols, tuple(symbols))
+    return Seal(result, bodies)

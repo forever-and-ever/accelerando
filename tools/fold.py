@@ -25,10 +25,10 @@ ANVIL = (
     "V3.Anvil.excludes",
     "V3.Scalar.ban",
     "Fold.Translate.attained",
-    "Fold.free",
 )
 PROOFS = (
     *ANVIL,
+    "Fold.free",
     "Fold.both",
     "Puncture.bound",
     "Puncture.adaptive",

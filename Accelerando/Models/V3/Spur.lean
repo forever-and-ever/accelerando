@@ -21,7 +21,8 @@ theorem deficit {path : V3.Trace} {plan : Plan} {rows : Rows n}
     (served : q.served x (fun p j => rows j p)) (len : (q.path x).length ≤ k)
     (time : (q.output x).ready (due path plan) ≤ d) :
     q.Deficit x d k (fun p j => rows j p) :=
-  ⟨served,len,_,time,fun j => ⟨_,tariff_valid small h fits j,
+  ⟨served,len,fun j => ⟨_,Cone.Tree.paid (tariff_valid small h fits j)
+      (((q.output x).available x _).weaken time),
     Nat.lt_of_lt_of_le mass (threshold h fits j)⟩⟩
 
 theorem serial (small : n ≤ 16) (mass : 2^d < demand m n) (h : rents m q x d) :

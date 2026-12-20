@@ -26,7 +26,7 @@ theorem free (h : u.Heavy d) : Free (u.field d) := by
   intro j
   obtain ⟨_,ready,priced⟩ := h
   obtain ⟨_,payment,short⟩ := priced j
-  exact Tree.hidden payment ready short
+  exact Tree.hidden (Tree.paid payment ready) short
 
 /-- Condition only on the label and steering footprint. In particular
     neither placements nor completion times must be fixed on a path. -/

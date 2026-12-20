@@ -13,6 +13,7 @@ import Accelerando.Results.Dense.Batch
 import Accelerando.Results.Dense.Factory
 import Accelerando.Results.Dense.Receipt
 import Accelerando.Results.Fold.Atlas
+import Accelerando.Results.Fold.Hedge
 import Accelerando.Results.Json.Inline
 import Accelerando.Results.Json.Optimal
 import Accelerando.Results.Raid5.Readback

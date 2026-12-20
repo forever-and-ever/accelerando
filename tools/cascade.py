@@ -25,6 +25,7 @@ NAMESPACE = TARGET + "/variety-v1"
 IMPORT = "import Accelerando.Results.Fold.Atlas"
 PROOFS = (
     *ANVIL,
+    "Fold.free",
     "Fold.Emit.rivals",
     "Cascade.plays",
     "Cascade.fastest",

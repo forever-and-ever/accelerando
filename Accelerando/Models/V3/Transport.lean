@@ -62,20 +62,29 @@ theorem transport (placed : (backend m).Run t.path t.slots d)
     rw [Spur.Program.output,values.values reg]
     exact tail.deadline
 
+theorem execute {p : Machine n S A B} {plan : Scalar.Plan}
+    (placed : (backend m).Run (Table.path ⟨(run x p r).path,plan⟩) plan d)
+    (valid : Table.allows ⟨(run x p r).path,plan⟩ d 0 (fun _ => 0) (run x p r).path) :
+    Paid ⟨(run x p r).path,plan⟩ (compile p r) x d 0 := by
+  let t : Table n := ⟨(run x p r).path,plan⟩
+  have init : Shadow (A := A) t x r (fun _ => 0) (Spur.Expr.lit ∘ r) :=
+    ⟨fun _ => rfl,fun _ => trivial,fun _ => Nat.le_refl _⟩
+  have same : t.carries 0 (run x p r).path := fun j _ hit => by rw [Nat.zero_add]; exact hit
+  exact transport placed p init same valid
+
+theorem Paid.count {q : Scalar.Rival n S A B}
+    (paid : Paid t q x d i) (placed : (backend m).Run t.path t.slots d) :
+    (q.path x).length ≤ (d-4)*3 :=
+  Nat.le_trans paid.choices (Nat.le_trans (List.length_filter_le _ _) (tickets placed))
+
 theorem passes {p : Machine n S A B}
     (small : n ≤ 16) (mass : 2^d < Scalar.demand m n)
     (h : meets m (run x p r).path d) :
     ∃ u, (compile p r).Deficit x d ((d-4)*3) u := by
   obtain ⟨plan,placed,valid⟩ := h
   let t : Table n := ⟨(run x p r).path,plan⟩
-  have init : Shadow (A := A) t x r (fun _ => 0) (Spur.Expr.lit ∘ r) :=
-    ⟨fun _ => rfl,fun _ => trivial,fun _ => Nat.le_refl _⟩
-  have same : t.carries 0 (run x p r).path := fun j _ hit => by rw [Nat.zero_add]; exact hit
-  have endAt : Paid t (compile p r) x d 0 := transport placed p init same valid
-  have cap : unspent t.choices 0 ≤ (d-4)*3 :=
-    Nat.le_trans (List.length_filter_le _ _) (tickets (t := t) placed)
-  exact ⟨_,Scalar.deficit small mass placed t.fits endAt.reads
-    (Nat.le_trans endAt.choices cap) endAt.deadline⟩
+  have endAt : Paid t (compile p r) x d 0 := execute placed valid
+  exact ⟨_,Scalar.deficit small mass placed t.fits endAt.reads (endAt.count placed) endAt.deadline⟩
 
 /-- Only the actual interpreter and actual calendar occur in the
     statement. In particular no influence or control ledger is assumed. -/

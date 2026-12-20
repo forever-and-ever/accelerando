@@ -20,6 +20,8 @@ import dense
 import factory
 import fold
 import graviton
+import hedge
+import hedgestudy
 import hotbench
 import hotstudy
 import maskbench
@@ -95,7 +97,9 @@ def arguments() -> argparse.Namespace:
         proof = name in {"bounds", "certify"}
         results = ["raid5"]
         if proof or name in ("probe", "validate"):
-            results.extend(("xor256", "xor4096", "mask", "hot-mask", "fold", "cascade"))
+            results.extend(
+                ("xor256", "xor4096", "mask", "hot-mask", "fold", "cascade", "hedge")
+            )
         if proof:
             results.extend(("sad16", "json-prefix"))
         cmd.add_argument("result", choices=results)
@@ -191,7 +195,7 @@ def arguments() -> argparse.Namespace:
         or getattr(args, "clock", None) == "weave-v1"
     ):
         parser.error("--bytes and weave-v1 are for mask")
-    if getattr(args, "result", None) in {"fold", "cascade"}:
+    if getattr(args, "result", None) in {"fold", "cascade", "hedge"}:
         if (
             args.target not in (None, "neoverse-v3")
             or getattr(args, "model", None)
@@ -454,6 +458,7 @@ def main(tmp: Path) -> bool:
     args = arguments()
     if args.command == "list":
         print("Time · AAPCS64 functions · level 6 or higher")
+        print("hedge  anvil-v1/ports × triad-v1  kernels/fold/hedge.S  16 words")
         print(f"cascade  {cascade.NAMESPACE}  emit cascade  1…16 words")
         print(
             f"fold  {fold.TARGET}/cone-v1 + relay-v1  kernels/fold/words.S  8,12,16 words"
@@ -502,6 +507,20 @@ def main(tmp: Path) -> bool:
         return recency.run(tmp, args.samples, table=args.table)
     if getattr(args, "result", None) in {"mask", "hot-mask"}:
         return masks(tmp, args)
+    if getattr(args, "result", None) == "hedge":
+        pair = hedge.certify(tmp, getattr(args, "elf", None))
+        pair.replay()
+        if args.command == "probe":
+            copy_probe(pair.worker(tmp), args.output)
+        elif args.command == "validate":
+            group = hedgestudy.compare(pair, args.samples)
+            group.report(table=args.table)
+            return group.passes()
+        elif getattr(args, "json", False):
+            print(json.dumps(pair.result, indent=2))
+        else:
+            pair.report()
+        return True
     if getattr(args, "result", None) == "fold":
         return words(tmp, args)
     if getattr(args, "result", None) == "xor4096":
@@ -572,6 +591,9 @@ def main(tmp: Path) -> bool:
         selected = hotbench.certify(tmp)
         hotbench.worker(tmp, selected)
         hotstudy.replay(selected).report(table=False)
+        duel = hedge.certify(tmp)
+        duel.worker(tmp)
+        hedgestudy.compare(duel).report(table=False)
         emitted = cascade.certify(tmp)
         emitted.replay()
         emitted.worker(tmp)

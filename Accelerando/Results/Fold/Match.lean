@@ -51,6 +51,22 @@ theorem image (place : (V3.backend m).Run (trace deck).path t.slots d)
   rw [← stamp] at allowed
   exact allowed
 
+theorem reuse {op : Op} {plan : V3.Scalar.Plan} {code : List Harvest.Insn}
+    (asm : assemble n test code = some deck) (full : complete op deck.root)
+    (place : (V3.backend m).Run (trace deck).path plan d) (x : V3.Scalar.Input n) :
+    let out := Anvil.run x (branch n test code) Tile.caller.x
+    let t : V3.Anvil.Table n := ⟨out.path,plan⟩
+    out.value = result op x ∧ (V3.backend m).Run t.path plan d ∧
+      t.allows d 0 (fun _ => 0) out.path := by
+  let out := Anvil.run x (branch n test code) Tile.caller.x
+  let t : V3.Anvil.Table n := ⟨out.path,plan⟩
+  obtain ⟨value,valid,forms⟩ := image (t := t) place asm x
+  refine ⟨value.trans (evaluated _ full),V3.service place ?_,valid⟩
+  change out.path.map (fun e => (⟨e.form,[]⟩ : Palette.Node Block.Form)) = _
+  have eq := congrArg (List.map (fun f => (⟨f,[]⟩ : Palette.Node Block.Form))) forms
+  simpa only [trace,out,List.map_map,Function.comp_def] using eq
+
+
 theorem attained {bytes : List Nat} {op : Op}
     (price : check m n op d test bytes) :
     ∃ code, body bytes = some code ∧ ∀ x : V3.Scalar.Input n,
@@ -68,12 +84,7 @@ theorem attained {bytes : List Nat} {op : Op}
     ((Joint.Arbiter.reaches_iff (V3.Scalar.engine m) V3.Relay.source V3.Scalar.permits _ _).mp paid)
   have place := V3.Scalar.behind m legal done
   refine ⟨code,decode,fun x => ?_⟩
-  let out := Anvil.run x (branch n test code) Tile.caller.x
-  let t : V3.Anvil.Table n := ⟨out.path,V3.Scalar.backend (trace deck) p⟩
-  obtain ⟨value,valid,forms⟩ := image (t := t) place asm x
-  refine ⟨value.trans (evaluated _ full),t.slots,V3.service place ?_,valid⟩
-  change out.path.map (fun e => (⟨e.form,[]⟩ : Palette.Node Block.Form)) = _
-  have eq := congrArg (List.map (fun f => (⟨f,[]⟩ : Palette.Node Block.Form))) forms
-  simpa only [trace,out,List.map_map,Function.comp_def] using eq
+  obtain ⟨value,legal,ready⟩ := reuse asm full place x
+  exact ⟨value,_,legal,ready⟩
 
 end Accelerando.Fold.Translate

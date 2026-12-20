@@ -46,8 +46,7 @@ namespace Program
 def Deficit (q : Program n c V S P A B) (x : Input n c V) (d k : Nat)
     (u : Replies n c P) :=
   q.served x u ∧ (q.path x).length ≤ k ∧
-    ∃ due, (q.output x).ready due ≤ d ∧ ∀ j,
-    ∃ w, Tariff due (fun p => u p j) w ∧ 2^d < Mass.total w
+    ∀ j, ∃ w, ((q.output x).wire x).Paid (fun p => u p j) w d ∧ 2^d < Mass.total w
 
 theorem converse [Inhabited A] [Inhabited B]
     (data : Code V b) (hint : Code A a) (branch : Code B f)
@@ -62,9 +61,9 @@ theorem converse [Inhabited A] [Inhabited B]
   refine Puncture.cylinder data ((branch.array _).pair (hint.array _))
     useful pos note held ?_ ?_
   · intro x j
-    obtain ⟨_,_,due,done,prices⟩ := ready x
+    obtain ⟨_,_,prices⟩ := ready x
     obtain ⟨w,paid,short⟩ := prices j
-    exact Tree.hidden paid (((q.output x).available x due).weaken done) short
+    exact Tree.hidden paid short
   intro x y same agree
   obtain ⟨route,hints⟩ := Prod.mk.inj same
   obtain ⟨ok,count,_⟩ := ready x

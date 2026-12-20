@@ -102,7 +102,7 @@ def suite() -> list[Case]:
 
 
 def retired(c: Case, body: Body) -> int:
-    if c.method == "accelerando":
+    if c.method in ("accelerando", "accelerando_rake", "accelerando_brace"):
         # One TBNZ and one 7-instruction group per four words, RET included.
         return 1 + 7 * (c.words // 4)
     return body.retired
@@ -122,6 +122,7 @@ def build(
     *,
     cells: list[Case] | None = None,
     source: Path = SOURCE,
+    extra: tuple[Path, ...] = (),
 ) -> None:
     (tmp / "functions.inc").write_text(
         "".join(f"caller {n},0\ncaller {n},1\n" for n in bodies)
@@ -151,6 +152,7 @@ def build(
             LAB / "caller.S",
             variants,
             source,
+            *extra,
             "-o",
             exe,
         ],

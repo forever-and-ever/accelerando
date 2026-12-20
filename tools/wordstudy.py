@@ -21,9 +21,9 @@ class Row:
     case: bench.Case
     measured: dict[str, Timing]
 
-    def speedup(self, method: str) -> Fraction:
+    def speedup(self, method: str, reference: str = "accelerando") -> Fraction:
         a = self.measured[method]
-        b = self.measured["accelerando"]
+        b = self.measured[reference]
         return min(a.cycles / b.cycles, a.ns / b.ns)
 
     @property
