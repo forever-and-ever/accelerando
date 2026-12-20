@@ -43,7 +43,9 @@ def rules(title: str, abi: str) -> dict[str, list[dict[str, str]]]:
         "interface": clauses(
             source,
             f"{title} on {abi}",
-            ("Arguments", "Projection"),
+            ("Arguments", "Placement", "Projection")
+            if title == "Wide bitmap function"
+            else ("Arguments", "Projection"),
         ),
     }
     if title == "JSON prefix function":

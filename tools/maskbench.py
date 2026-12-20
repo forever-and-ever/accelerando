@@ -3,11 +3,11 @@
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from struct import iter_unpack
 from subprocess import run
 
 import dense
 from arm import PROBE_FLAGS
+from callers import Body, direct
 from clockwork import digest
 from gate import BULK, ROOT
 from linked import Image
@@ -35,39 +35,6 @@ LAYOUTS = {
     "shift": (48, 16, 32),
 }
 METHODS = ("mask", *CONTROL)
-
-
-@dataclass(frozen=True, slots=True)
-class Body:
-    name: str
-    code: bytes
-    trips: int
-
-    @property
-    def retired(self) -> int:
-        """One back edge and no tail path. Count the actual linked instructions."""
-        words = [w for (w,) in iter_unpack("<I", self.code)]
-        offsets = [
-            (w >> 5 & 0x7FFFF) - 0x80000 for w in words if w & 0xFF00001F == 0x54000001
-        ]
-        if (
-            len(offsets) != 1
-            or not -len(words) < offsets[0] < 0
-            or words[-1] != 0xD65F03C0
-        ):
-            raise ValueError(f"{self.name}: expected one counted B.NE and RET")
-        return len(words) + (1 - offsets[0]) * (self.trips - 1)
-
-    def assembly(self) -> str:
-        lines = [
-            ".p2align 6",
-            f".global {self.name}",
-            f".type {self.name},%function",
-            f"{self.name}:",
-        ]
-        lines.extend(f".inst {w:#x}" for (w,) in iter_unpack("<I", self.code))
-        lines.append(f".size {self.name},.-{self.name}")
-        return "\n".join(lines) + "\n"
 
 
 def translation(path: Path) -> str:
@@ -196,41 +163,15 @@ def identity(seal: dense.Seal, callers: dict[str, str]) -> dict[str, object]:
         "inputs": {
             str(path.relative_to(ROOT)): digest(path.read_bytes()) for path in inputs
         },
-        "functions": {
-            name: {"bytes": len(b.code), "retired": b.retired, "sha256": digest(b.code)}
-            for name, b in roster(seal).items()
-        },
+        "functions": {name: b.summary() for name, b in roster(seal).items()},
         "offsets": {key: list(pos) for key, pos in LAYOUTS.items()},
         "cases": digest("".join(c.cell() for c in trials()).encode()),
     }
 
 
 def check_link(seal: dense.Seal, exe: Path) -> dict[str, str]:
-    image = Image.read(exe, machine=183)
-    for fn in roster(seal).values():
-        if image.function(fn.name) != fn.code:
-            raise ValueError(
-                f"{fn.name}: measurement body differs from certificate or control"
-            )
-    callers = {}
-    for c in trials():
-        code = bytearray(image.function(c.loop))
-        start = image.symbols[c.loop]
-        target = image.symbols[c.symbol]
-        calls = []
-        for i, (word,) in enumerate(iter_unpack("<I", code)):
-            if word >> 26 == 0b100101:
-                displacement = word & 0x3FFFFFF
-                if displacement >= 0x2000000:
-                    displacement -= 0x4000000
-                calls.append(start + 4 * (i + displacement))
-                code[4 * i : 4 * i + 4] = (0x94000000).to_bytes(4, "little")
-        if calls != [target]:
-            raise ValueError(f"{c.name}: wrong direct-call target")
-        kind = "stream" if c.span > 1 else "hot"
-        if callers.setdefault(kind, code.hex()) != code.hex():
-            raise ValueError(f"{c.name}: caller body differs within cohort")
-    return callers
+    cases = (("stream" if c.span > 1 else "hot", c.loop, c.symbol) for c in trials())
+    return direct(exe, roster(seal).values(), cases)
 
 
 def worker(tmp: Path, seal: dense.Seal) -> Path:

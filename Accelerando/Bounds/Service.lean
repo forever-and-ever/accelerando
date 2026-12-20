@@ -269,7 +269,7 @@ theorem Cut.spill (v : b.Valid a m) (run : m.Run path plan b.deadline) (law : Lo
     subst z
     simp [lanes,get]
   intro y agree
-  obtain ⟨u,r,ret,out⟩ := replay y (b.controls v run law agree)
+  obtain ⟨u,r,ret,out⟩ := replay y (b.controls v.toTransmits run law agree)
   refine ⟨collect plan (b.escapes a path l y),?_,?_⟩
   · rw [collect,List.length_flatMap]
     apply demand_le (by simp [run.size])

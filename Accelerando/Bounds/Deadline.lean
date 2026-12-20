@@ -33,18 +33,21 @@ def paid [DecidableEq R] (b : Cut C R) (a : Alphabet C V) (f : C) (s : Slot R) :
 instance [DecidableEq R] {f : C} {s : Slot R} : Decidable (b.paid a f s) :=
   by unfold paid; cases a.role f <;> infer_instance
 
-structure Valid [DecidableEq R] (b : Cut C R) (a : Alphabet C V) (m : Fabric C R) : Prop where
+structure Transmits (b : Cut C R) (a : Alphabet C V) (m : Fabric C R) : Prop where
   choice : ∀ f, a.role f = .choice → b.tail f = 0
   slack : ∀ f, b.tail f ≤ b.transit f + 1
   live : ∀ f g r, r ∈ m.routes g → b.exception g = false → ∀ w, a.role g = .emit w →
     1 + b.tail f ≤ m.lag f g + r.duration
   process : ∀ f g r, r ∈ m.routes g → (∀ w, a.role g ≠ .emit w) →
     1 + b.transit f ≤ m.lag f g + r.duration + b.tail g
+
+structure Valid [DecidableEq R] (b : Cut C R) (a : Alphabet C V) (m : Fabric C R) : Prop
+    extends Transmits b a m where
   route : ∀ f s, s.route ∈ m.routes f → s.finish ≤ b.deadline → b.paid a f s
 
 theorem Valid.rebudget [DecidableEq R] (valid : b.Valid a m) (supply : Supply R) :
     b.Valid a {m with supply} :=
-  ⟨valid.choice,valid.slack,valid.live,valid.process,valid.route⟩
+  ⟨⟨valid.choice,valid.slack,valid.live,valid.process⟩,valid.route⟩
 
 theorem route_of_check [DecidableEq R]
     (test : ∀ f, ∀ r ∈ m.routes f, ∀ t ∈ List.range (b.deadline+1),
@@ -87,7 +90,7 @@ def colors (b : Cut C R) (a : Alphabet C V) (path : Path C)
   l.initial d :: collect plan (b.candidates a path l x d)
 
 variable [DecidableEq R] {plan : Plan R} {i : Nat} {n : Node C} {s : Slot R}
-    (v : b.Valid a m) (run : m.Run path plan b.deadline) (law : Local a path x l)
+    (v : b.Valid a m) (h : b.Transmits a m) (run : m.Run path plan b.deadline) (law : Local a path x l)
 
 include v run in
 theorem tariff (node : path[i]? = some n) (slot : plan[i]? = some s) :
@@ -142,7 +145,7 @@ theorem before (y : K → V) (node : path[i]? = some n) (slot : plan[i]? = some 
     unfold Slot.finish at *
     omega
 
-include v run in
+include h run in
 theorem aperture (node : path[i]? = some n) (slot : plan[i]? = some s)
     {j : Nat} (mem : j ∈ n.refs) :
     ∃ src t, path[j]? = some src ∧ plan[j]? = some t ∧
@@ -153,26 +156,27 @@ theorem aperture (node : path[i]? = some n) (slot : plan[i]? = some s)
         b.early src.form t) := by
   have ok := run.valid node slot
   obtain ⟨src,t,get,found,lt⟩ := ok.2.2.2 _ mem
-  have gap := v.live src.form n.form _ ok.1
+  have gap := h.live src.form n.form _ ok.1
   refine ⟨src,t,get,found,by omega,?_,?_⟩
   · intro regular w kind
     have := gap regular w kind
     unfold Slot.finish at *
     omega
   intro gate live
-  have cross := v.process src.form n.form _ ok.1 gate
+  have cross := h.process src.form n.form _ ok.1 gate
   unfold early
   unfold Slot.finish at *
   omega
 
-include v in
-theorem usable {f : C} {t : Slot R} (h : b.early f t) :
+include h in
+omit [DecidableEq R] in
+theorem usable {f : C} {t : Slot R} (earlyEnough : b.early f t) :
     t.finish + b.tail f < b.deadline := by
-  unfold early at h
-  have := v.slack f
+  unfold early at earlyEnough
+  have := h.slack f
   omega
 
-include v run law in
+include h run law in
 theorem stable {y : K → V} (same : ∀ k ∈ collect plan (b.observed a path l), x k = y k)
     (node : path[i]? = some n) (slot : plan[i]? = some s)
     (live : s.finish + b.tail n.form < b.deadline) (useful : b.early n.form s) :
@@ -191,9 +195,9 @@ theorem stable {y : K → V} (same : ∀ k ∈ collect plan (b.observed a path l
       exact law.inactive node kind y
     have parents : Agree l.signal x y n.refs := by
       intro j mem
-      obtain ⟨src,t,get,found,lt,_,early⟩ := aperture v run node slot mem
+      obtain ⟨src,t,get,found,lt,_,early⟩ := aperture h run node slot mem
       have active := early (not_exists.mp write) live
-      exact ih get found (usable v active) active (by omega)
+      exact ih get found (usable h active) active (by omega)
     by_cases read : ∃ w, a.role n.form = .probe w
     · obtain ⟨w,kind⟩ := read
       apply ((law.read node kind).2 y parents).1
@@ -203,28 +207,56 @@ theorem stable {y : K → V} (same : ∀ k ∈ collect plan (b.observed a path l
       simpa only [observed,node,kind,if_pos useful] using mem
     exact law.react node (not_exists.mp read) _ parents
 
-include v run law in
+include h run law in
 theorem parents {y : K → V} (same : ∀ k ∈ collect plan (b.observed a path l), x k = y k)
     (node : path[i]? = some n) (slot : plan[i]? = some s)
     (live : s.finish + b.tail n.form < b.deadline) (gate : ∀ w, a.role n.form ≠ .emit w) :
     Agree l.signal x y n.refs := by
   intro j mem
-  obtain ⟨_,_,get,found,_,_,early⟩ := aperture v run node slot mem
-  exact stable v run law same get found (usable v (early gate live)) (early gate live)
+  obtain ⟨_,_,get,found,_,_,early⟩ := aperture h run node slot mem
+  exact stable h run law same get found (usable h (early gate live)) (early gate live)
 
-include v run law in
+include h run law in
 theorem controls {y : K → V} (same : ∀ k ∈ collect plan (b.observed a path l), x k = y k) :
     SameChoices a path l x y := by
   intro j op get choice
   obtain ⟨z,next,after,uses⟩ := law.branch get choice
   obtain ⟨t,found⟩ := run.scheduled after
-  obtain ⟨src,u,pick,placed,lt,_,_⟩ := aperture v run after found uses
+  obtain ⟨src,u,pick,placed,lt,_,_⟩ := aperture h run after found uses
   rw [get,Option.some.injEq] at pick
   subst src
   have live : u.finish + b.tail op.form < b.deadline := by
-    rw [v.choice _ choice,Nat.add_zero]
+    rw [h.choice _ choice,Nat.add_zero]
     exact Nat.lt_of_lt_of_le lt (run.valid after found).2.2.1
-  exact law.react get (by simp [choice]) _ (parents v run law same get placed live (by simp [choice]))
+  exact law.react get (by simp [choice]) _ (parents h run law same get placed live (by simp [choice]))
+
+include h run law in
+theorem payload {y : K → V} (same : ∀ k ∈ collect plan (b.observed a path l), x k = y k)
+    {j w z : Nat} {op : Node C} {t : Slot R}
+    (get : path[j]? = some op) (found : plan[j]? = some t)
+    (kind : a.role op.form = .emit w) (lt : z < w)
+    (timely : b.exception op.form = false ∨ ∀ f, t.start + b.tail f < b.deadline) :
+    l.data j y z = l.data j x z ∨ Literal a y (l.data j y z) := by
+  rcases law.lane get kind z lt with fix | ⟨k,mem,r,wire⟩
+  · exact .inl (fix y)
+  rw [wire,wire]
+  obtain ⟨src,u,pick,placed,_,live,_⟩ := aperture h run get found mem
+  by_cases hide : ∃ w, a.role src.form = .emit w
+  · obtain ⟨_,isStore⟩ := hide
+    exact .inl (congrFun (law.inactive pick isStore y).symm r)
+  have enough : u.finish + b.tail src.form < b.deadline := by
+    rcases timely with regular | spare
+    · exact live regular w kind
+    obtain ⟨_,_,chosen,atSlot,lag⟩ := (run.valid get found).2.2.2 _ mem
+    rw [placed,Option.some.injEq] at atSlot
+    subst u
+    exact Nat.lt_of_le_of_lt (Nat.add_le_add_right (Nat.le_trans (Nat.le_add_right _ _) lag) _)
+      (spare _)
+  have eq := parents h run law same pick placed enough (not_exists.mp hide)
+  by_cases read : ∃ n, a.role src.form = .probe n
+  · obtain ⟨_,probeKind⟩ := read
+    exact ((law.read pick probeKind).2 y eq).2 r
+  exact .inl (congrFun (law.react pick (not_exists.mp read) y eq).symm r)
 
 include v run law in
 theorem alternatives {y : K → V} (same : ∀ k ∈ collect plan (b.observed a path l), x k = y k)
@@ -240,19 +272,7 @@ theorem alternatives {y : K → V} (same : ∀ k ∈ collect plan (b.observed a 
     simpa [escapes,get,kind,exceptional] using (law.width get kind y).2 d z target
   right
   have regular : b.exception op.form = false := Bool.eq_false_iff.mpr exceptional
-  have data : l.data j y z = l.data j x z ∨ Literal a y (l.data j y z) := by
-    rcases law.lane get kind z lt with fix | ⟨k,mem,r,wire⟩
-    · exact .inl (fix y)
-    rw [wire,wire]
-    obtain ⟨src,u,pick,placed,_,live,_⟩ := aperture v run get found mem
-    by_cases hide : ∃ w, a.role src.form = .emit w
-    · obtain ⟨_,isStore⟩ := hide
-      exact .inl (congrFun (law.inactive pick isStore y).symm r)
-    have eq := parents v run law same pick placed (live regular w kind) (not_exists.mp hide)
-    by_cases read : ∃ n, a.role src.form = .probe n
-    · obtain ⟨_,probeKind⟩ := read
-      exact ((law.read pick probeKind).2 y eq).2 r
-    exact .inl (congrFun (law.react pick (not_exists.mp read) y eq).symm r)
+  have data := payload v.toTransmits run law same get found kind lt (.inl regular)
   rcases data with old | literal
   · left
     apply List.mem_cons_of_mem
@@ -282,7 +302,7 @@ theorem required (plain : ∀ f, b.exception f = false) (e : Experiment c answer
   intro y varies j
   have agree : ∀ z ∈ collect plan (b.observed a path l), x z = y z :=
     fun z read => varies z (fun eq => miss (eq ▸ read))
-  obtain ⟨u,r,ret,out⟩ := replay y (controls v run law agree)
+  obtain ⟨u,r,ret,out⟩ := replay y (controls v.toTransmits run law agree)
   rw [← e.result y u (ok.result (e.legal y) ret),out]
   apply (alternatives v run law agree (offered _ _ _ _ _)).resolve_left
   intro hit

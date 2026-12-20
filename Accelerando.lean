@@ -15,6 +15,7 @@ import Accelerando.Results.Json.Optimal
 import Accelerando.Results.Raid5.Readback
 import Accelerando.Results.Raid5.NeoverseV3
 import Accelerando.Results.Raid5.Spill
+import Accelerando.Results.Salvo.Receipt
 import Accelerando.Results.Scan
 import Accelerando.Results.SadKernel
 import Accelerando.Schedule.Endpoints

@@ -181,6 +181,13 @@ weighted reservations cannot exceed the total weighted supply. A lower
 bound on the former can refute a deadline even when each resource's
 whole-trace demand and the longest dependency path fit separately.
 
+One exact capacity check packs the whole ledger into a natural number.
+Map each (resource,tick) to an exponent. In radix b, add the amount
+times b to that power. Require the sum of all amounts strictly below
+b, ruling out carries even if every reservation collides. Check each
+used digit against the supply of the requesting cell. Exponent
+collisions can reject a valid schedule but cannot accept an overload.
+
 For a fixed graph, form a domain per job from all its allowed
 placements finishing by D. Discard a choice if an incoming edge has no
 supporting source in its current domain. In the opposite direction,
@@ -387,6 +394,24 @@ lanes and the last-writer result. A sensitive key must occur. Every
 observed cell which changes on the reference run must be targeted by
 some emission. Charge both facts on this same run.
 
+### Fixed offers
+
+The mere number of stores can swamp a small alphabet. Instead, erase
+every store whose offer could change under a perturbation. The surviving
+offers, in path order rather than issue order, leave **one** fallback
+value at each destination. Either that is the actual answer, or the
+winning offer came from an erased store. It suffices to erase every
+store at or after a tick H if all predecessors of earlier stores finish
+early enough for their packets to be stable.
+
+Collect the old lane values only at these late stores. When a predecessor
+after transit has time to transform data but lacks the normal tail, an
+exceptional store can still offer a new value. Count only such stores:
+an exception whose possible data predecessors are all live can be
+treated as ordinary. Thus each cell has its own palette (one fallback
+and all late lane values), plus literals, plus a shared budget of
+exceptional destinations. No budget is needed for earlier stores.
+
 ### Front ends
 
 Prefix the issue jobs with a list of dispatch jobs. Renumber all old
@@ -413,6 +438,41 @@ last completion is at most (k−1)P plus the original completion bound.
 For a resource of rate r, obligatory service u per call implies
 n u ≤ P r. The analogous bound holds for any finite batch finishing
 by P; this part of the exclusion needs no periodicity.
+
+### Response at a sustained rate
+
+In a **paced** train every copy names a release tick. Schedule its
+entire trace relative to release. Require completion by the same
+relative deadline D for every copy. Translate each reservation by that
+copy's release, pool the reservations and check supply modulo P. Choose
+any positive period, number of copies, release times and routes.
+Releases may coincide. There is no input spacing assumption. This is
+a stronger promise than finding a fast isolated schedule and a dense
+train separately.
+
+One exclusion technique uses two prices. Each prices an issue-tick
+resource by a nonnegative integer. Say the high price can pay at
+least the low price on every route. Charge each copy high in its
+first h ticks and low for the next l ticks. If its jobs must pay
+at least B, and supply per tick is worth at most L at the low price
+and L+E at the high price, an isolated execution needs
+
+    B ≤ h(L+E) + lL.
+
+In a train price a tick high if **any** copy's high window covers it,
+low otherwise. There are at most kh high ticks even if the windows
+wrap. This pays all k bills, so
+
+    kB ≤ PL + khE.
+
+The proof also works with a different high window hᵢ per copy:
+replace kh by ∑hᵢ. A copy's response is its last completion tick
+relative to its own release. Let F be the sum of these responses
+(flow time). A supporting price (a,b,c) proves ck ≤ aP + bF for
+every paced train of a hard trace of every correct rival. A witness
+on the line must attain P, F and any advertised maximum response
+**together**. For positive a and b it is impossible to improve either
+interval P/k or mean response F/k without sacrificing the other.
 
 ### A frontier of implementations
 
@@ -1007,6 +1067,105 @@ relative placements not in the pairing or sector-phase calibration.
 Count rotations as measurements, not independent processors. The
 compiler and scalar bodies here are placement tests of known code,
 not held-out instruction families.
+
+## XOR on 4,096 rows
+
+### Wide bitmap function
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Inputs | Two 512-byte bitmaps. | One bit per row. |
+| Result | Write their bytewise XOR into a third bitmap. | Symmetric difference; no cardinality or compression. |
+| Charge | Complete the call through RET on banks-v1, ports. In addition to isolated time and interval, optimize interval at a given maximum response time. | A dense stream may have individual response deadlines. |
+
+### Wide bitmap function on AAPCS64
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Arguments | X0 writable destination D, X1 and X2 readable A and B. Three nonwrapping 512-byte spans. Inputs may overlap; D disjoint from both. Read no padding. | Ordinary out-of-place bitmap operation. |
+| Placement | 16-byte alignment. Relative to D, one input starts at offset 0, the other 64, modulo 128. | Includes 64-byte-aligned spans with inputs on opposite line parities. The two relative layouts can rotate together. |
+| Projection | Same as for the 32-byte bitmap, with 512 cells. Require all observations, all changed locations and all packets to be charged. | The mixed scalar/vector witness uses the same decoder and ABI; rivals may use arbitrary accounted forms. |
+
+Use the same bank normalization and fresh, independent calls as in
+banks-v1. Optimize each admitted relative layout. XOR is a function
+contract, not permission to choose the output representation.
+
+### A response cut
+
+Run the competitor on two all-ones inputs. If the deadline is h+9,
+charge 16 per load in the first h ticks, then 8 per load-result
+slot in the next four ticks. At most 48 then 32 bytes per tick fit.
+This bill must reach 1,024 bytes:
+
+1. Ordinary wide probes must issue before h. Fast probes have through
+   h+3. Use the nine-tick transit and tail test. All offers before
+   h+6 are fixed. Later offers contribute at most 96 lane values per
+   cell in addition to its single fallback.
+2. On one side at a time change **all** missing bytes. At each
+   position choose a result from 1 through 127 outside its palette and
+   set the new input byte to its complement. No new byte is a literal
+   source of any chosen result. Such an output must be exceptional.
+3. Only predicates issued at h+8 can escape: at most four output
+   bytes. So at most eight input keys can be missing. If any wide
+   probe issues at h, it pays those eight through its result slot.
+   Otherwise weaken wide transit to one and use zero tail. This changes
+   no observed key and admits no exceptional output.
+
+The bill implies a 28-tick isolated floor. Apply it to each copy
+using hᵢ equal to that copy's response minus nine. For k copies in
+P ticks it gives 1,024k ≤ 32P + 16(F − 9k), or
+
+    73k ≤ 2P + F.
+
+Also 64k ≤ 3P by total reads. These inequalities hold on the same
+hard trace for arbitrary unrolling. At peak rate, mean response is
+at least 91/3. In particular no program can answer every call in
+30 ticks at that rate. Check a single body against both relative
+layouts. In addition to the isolated optimum, test the three trains
+below. The last should attain the minimum mean **and** minimum worst
+response at peak rate.
+
+| Period | Calls | Releases | Responses |
+|---:|---:|---|---|
+| 44 | 2 | 0, 22 | 29, 29 |
+| 43 | 2 | 0, 21 | 30, 30 |
+| 64 | 3 | 0, 21, 42 | 30, 30, 31 |
+
+### Wide caller experiment
+
+Freeze the XOR symbol, caller, controls and score before measuring
+three fresh c9g.medium launches. Use one pinned thread, hot state,
+27 shuffled rounds, 65,536 direct calls per sample. Divide median
+user cycles and elapsed ns by calls, without subtracting overhead.
+The caller charges three argument setups, BL, countdown and loop
+branch. See `calibration/tandem` for the counted paths. Reject timing
+overlaps, missing samples, multiplexing or retired instructions off
+by more than 500 per batch. Check all destination bytes, guard bytes
+and both inputs against the specification before timing.
+
+* Hot: the same three addresses. Test both relative layouts at
+  all eight common rotations in 16-byte steps. Put D at byte offset
+  0..112; put A and B at D's offset or 64 bytes later. Score the
+  mixed function's gross medians against 64/3. One error factor over
+  1.20 fails. Record any sub-floor median. Compare with Clang's byte
+  loop, the same loop fully unrolled and the 512-byte specialization
+  of the dense vector loop. Count wins against all three per launch
+  and phase. The code was chosen for joint model time, not caller speed.
+* Rotating: at rotations 0 and 16, advance by 512 bytes modulo
+  1, 2, 4, 8, 16 or 32 blocks. For the first two sizes this moves
+  from 8–9 destination lines to 16–17. A simple transfer of the
+  history effect predicts at least a 5% increase in median cycles
+  from one to two for every method in these four layouts.
+* Dependent: for the same four layouts use the last eight bytes
+  of each result to choose the next block of two. Arrange random
+  inputs so both callers follow the same alternating addresses.
+  Compare to two-block rotation. Expect a larger cost for the chain.
+  This includes forwarding and recurs on just one word. It is not
+  an observation of the optimal isolated or paced schedule.
+
+These comparisons are diagnostics of the gap between joint scheduling
+and real callers. They cannot measure the per-call releases and
+completion times inside an out-of-order core.
 
 ## Recency of distinct service keys
 

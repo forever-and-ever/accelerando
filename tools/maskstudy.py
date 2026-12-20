@@ -3,79 +3,24 @@
 from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
-from statistics import median_low
 
+import callers
 import cycles
 import dense
 import maskbench as bench
-from series import ROUNDS, contents
+from callers import Batch, Timing
 
 LAUNCHES = ("dense-a", "dense-b", "dense-c")
 WORKER = "a0394c733f6722970f3d78aff00b78be3c308066c3787abcd774173dbaf3d1f7"
-HEADER = (
-    "round\tvariant\tburst\tcalls\tstart\tns\tcycles\tinstructions\tenabled\trunning"
-)
-
-
-@dataclass(frozen=True, slots=True)
-class Timing:
-    cycles: Fraction
-    ns: Fraction
-    under400: Fraction
 
 
 def read(seal: dense.Seal, path: Path, *, recorded: bool = False) -> dict[str, Timing]:
-    data = contents(path)
-    header, *rows = data.decode("ascii").splitlines()
-    if recorded:
-        cycles.identity(path, data, len(rows))
-    suite = bench.trials()
-    if header != HEADER or len(rows) != ROUNDS * sum(c.burst for c in suite):
-        raise ValueError(f"{path}: wrong header or cohort size")
     costs = {name: fn.retired for name, fn in bench.roster(seal).items()}
-    samples: dict[str, list[tuple[int, int]]] = {c.name: [] for c in suite}
-    records = iter(rows)
-    stop = 0
-    for trial in range(ROUNDS):
-        windows = []
-        for c in suite:
-            count = (costs[c.symbol] + c.overhead) * c.calls
-            for b in range(c.burst):
-                fields = next(records).split("\t")
-                if (
-                    len(fields) != 10
-                    or fields[:4] != [str(trial), c.name, str(b), str(c.calls)]
-                    or not all(v.isdecimal() for v in fields[4:])
-                ):
-                    raise ValueError(
-                        f"{path}: expected round {trial}, {c.name}, burst {b}"
-                    )
-                start, ns, ticks, insns, enabled, running = map(int, fields[4:])
-                if (
-                    min(ns, ticks, running) <= 0
-                    or enabled != running
-                    or abs(insns - count) > 500
-                ):
-                    raise ValueError(
-                        f"{path}: invalid counters at round {trial}, {c.name}, burst {b}: {insns} vs {count} instructions, {enabled}/{running} ns"
-                    )
-                windows.append((start, start + ns))
-                samples[c.name].append((ticks, ns))
-        for start, end in sorted(windows):
-            if start < stop:
-                raise ValueError(f"{path}: overlapping timings in round {trial}")
-            stop = end
-
-    def summarize(c: bench.Case) -> Timing:
-        points = samples[c.name]
-        ticks, ns = zip(*points, strict=True)
-        return Timing(
-            Fraction(median_low(ticks), c.calls),
-            Fraction(median_low(ns), c.calls),
-            Fraction(sum(t < 400 * c.calls for t in ticks), len(points)),
-        )
-
-    return {c.name: summarize(c) for c in suite}
+    cases = [
+        Batch(c.name, c.calls, costs[c.symbol] + c.overhead, c.burst)
+        for c in bench.trials()
+    ]
+    return callers.read(cases, path, recorded=recorded)
 
 
 @dataclass(frozen=True, slots=True)

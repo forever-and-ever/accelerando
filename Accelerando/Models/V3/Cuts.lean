@@ -20,7 +20,7 @@ def nine : Cut Form Unit where
   emissions := (List.range 9).map fun i => ⟨.store,i,16⟩
 
 theorem six_valid (p : Issue) : six.Valid alphabet (backend p) := by
-  constructor
+  refine ⟨⟨?_,?_,?_,?_⟩,?_⟩
   · intros; rfl
   · intro f; exact Nat.zero_le _
   · intro f g; cases g <;> simp [six,backend,routes,route]
@@ -31,7 +31,7 @@ theorem six_valid (p : Issue) : six.Valid alphabet (backend p) := by
   cases f <;> decide +kernel
 
 theorem nine_valid (p : Issue) : nine.Valid alphabet (backend p) := by
-  constructor
+  refine ⟨⟨?_,?_,?_,?_⟩,?_⟩
   · intro f; cases f <;> simp [alphabet,role,nine]
   · intro f; cases f <;> decide +kernel
   · intro f g; cases f <;> cases g <;> simp [nine,alphabet,role,backend,routes,route,lag]

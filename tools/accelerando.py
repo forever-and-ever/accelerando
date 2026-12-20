@@ -20,7 +20,9 @@ import maskstudy
 import neoverse as nv
 import rate
 import recency
+import salvo
 import surface
+import tandem
 import validate
 from distinguish import diagnose
 from gate import (
@@ -64,7 +66,7 @@ def arguments() -> argparse.Namespace:
         proof = name in {"bounds", "certify"}
         results = ["raid5"]
         if proof or name in ("probe", "validate"):
-            results.extend(("xor256", "mask"))
+            results.extend(("xor256", "xor4096", "mask"))
         if proof:
             results.extend(("sad16", "json-prefix"))
         cmd.add_argument("result", choices=results)
@@ -139,6 +141,18 @@ def arguments() -> argparse.Namespace:
         or getattr(args, "clock", None) == "weave-v1"
     ):
         parser.error("--bytes and weave-v1 are for mask")
+    if getattr(args, "result", None) == "xor4096":
+        if (
+            args.target not in (None, "neoverse-v3")
+            or getattr(args, "model", None)
+            or getattr(args, "clock", None) not in (None, "banks-v1")
+            or getattr(args, "cohort", None)
+            or getattr(args, "scope", None) == "region"
+        ):
+            parser.error(
+                "xor4096 uses banks-v1, AAPCS64 function, neoverse-v3, one cohort"
+            )
+        return args
     if getattr(args, "result", None) == "xor256":
         if args.target not in (None, "neoverse-v3") or getattr(args, "model", None):
             parser.error("xor256 uses --clock on neoverse-v3")
@@ -157,7 +171,7 @@ def arguments() -> argparse.Namespace:
             args.clock = args.clock or "banks-v1"
         return args
     if getattr(args, "clock", None):
-        parser.error("--clock is for xor256")
+        parser.error("--clock is for xor256, xor4096 and mask")
     if args.command in {"validate", "distinguish"}:
         args.target = args.target or "zen2"
     if args.command == "probe":
@@ -270,6 +284,24 @@ def masks(tmp: Path, args: argparse.Namespace) -> bool:
     return True
 
 
+def wide(tmp: Path, args: argparse.Namespace) -> bool:
+    seal = salvo.certify(tmp, getattr(args, "elf", None))
+    seal.replay()
+    if args.command in {"probe", "validate"}:
+        bodies = tandem.roster(seal, dense.certify(tmp, 512))
+        if args.command == "probe":
+            copy_probe(tandem.worker(tmp, bodies), args.output)
+            return True
+        results = tandem.compare(seal, bodies, args.samples)
+        results.report(table=args.table)
+        return not results.forecast().misses
+    if getattr(args, "json", False):
+        print(json.dumps(seal.result, indent=2))
+    else:
+        seal.report()
+    return True
+
+
 def bitmap(tmp: Path, args: argparse.Namespace) -> bool:
     if args.command == "probe":
         if args.cohort in arbitration.EXPERIMENTS:
@@ -311,6 +343,7 @@ def main(tmp: Path) -> bool:
     args = arguments()
     if args.command == "list":
         print("Time · level 6 · AAPCS64 functions")
+        print(f"xor4096  {salvo.NAMESPACE}  kernels/bitset/xor4096.S")
         print(
             f"mask  {dense.NAMESPACE}  kernels/dense/mask.S  --bytes 512…33553920 by 512"
         )
@@ -343,6 +376,8 @@ def main(tmp: Path) -> bool:
         return recency.run(tmp, args.samples, table=args.table)
     if getattr(args, "result", None) == "mask":
         return masks(tmp, args)
+    if getattr(args, "result", None) == "xor4096":
+        return wide(tmp, args)
     if getattr(args, "result", None) == "xor256":
         return bitmap(tmp, args)
     if getattr(args, "scope", None) == "function":
@@ -384,6 +419,9 @@ def main(tmp: Path) -> bool:
     if proof.receipt() != json.loads((EVIDENCE / "raid5.json").read_text()):
         raise ValueError("receipt does not match evidence/raid5.json")
     if args.command == "check":
+        paced = salvo.certify(tmp)
+        paced.replay()
+        tandem.worker(tmp, tandem.roster(paced, dense.certify(tmp, 512)))
         product = dense.certify(tmp)
         maskbench.worker(tmp, product)
         maskstudy.replay(product).report(table=False)

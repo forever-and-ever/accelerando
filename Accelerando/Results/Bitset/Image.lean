@@ -28,14 +28,12 @@ def bytes (k : Kernel) :=
 def script (k : Kernel) := (compile 32 k.bytes).getD []
 def trace (k : Kernel) := Tape.path k.script
 
-def old (s : Entry) (i : Cell) := s.data (base s.regs 0 + i.val)
+abbrev old : Entry → Cell → Byte := AArch64.Tile.old
 
 def execute (rows : Lines 32) (s : Entry) :=
   finish s (Tape.execute alphabet rows 0 eval (input s) (old s))
 
-def routine (bytes : List Nat) : Behavior Entry (Palette.Path Form) :=
-  .graph fun s t tr => ∃ rows, compile 32 bytes = some rows ∧
-    t = execute rows s ∧ tr = Tape.path rows
+abbrev routine := AArch64.Tile.routine 32
 
 def expected (k : Kernel) (j : Cell) : Tape.Term Key Logic :=
   let reverse := k == .stock
@@ -64,17 +62,10 @@ theorem writeback (k : Kernel) (x : Input) (init : Cell → Byte) :
   rw [Tape.sound (a := alphabet) (x := x) init 0 eval (of_decide_eq_true h)]
   cases k <;> first | rfl | exact BitVec.xor_comm _ _
 
-theorem correct (k : Kernel) : Uniform (routine k.bytes) contract k.trace := by
-  apply Uniform.graph
-  intro s _
-  refine ⟨execute k.script s,⟨_,k.compiled,rfl,rfl⟩,?_,?_⟩
-  · unfold execute
-    rw [writeback]
-    exact ⟨rfl,rfl⟩
-  rintro _ _ ⟨rows,e,rfl,rfl⟩
-  rw [k.compiled,Option.some.injEq] at e
-  subst rows
-  exact ⟨rfl,rfl⟩
+theorem solves (k : Kernel) : AArch64.Tile.Solves k.bytes k.script difference :=
+  ⟨k.compiled,(Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp k.verified_all).1).2,k.writeback⟩
+
+theorem correct (k : Kernel) : Uniform (routine k.bytes) contract k.trace := k.solves.correct
 
 theorem admitted (k : Kernel) :
     Palette.Accounts experiment alphabet full (routine k.bytes) := by
