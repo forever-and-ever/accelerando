@@ -62,8 +62,8 @@ theorem Enters.handoff {bytes : List Nat} {i j : Nat} (paid : Enters op bytes i 
   refine ⟨Word,Translate.entry hint 16 true xs,Tile.caller.x,id,fun x => ?_⟩
   obtain ⟨same,two⟩ := Translate.control hint xs x Tile.caller.x
   obtain ⟨ok,fast,cap⟩ := bound x
-  obtain ⟨p,placed,live⟩ := fast
-  obtain ⟨q,reduced,quota,valid⟩ := cap
+  obtain ⟨p,placed,_,live,_⟩ := fast
+  obtain ⟨q,reduced,quota,valid,_⟩ := cap
   change _ ∧ _ ∧ _
   rw [same] at two ⊢
   exact ⟨ok,⟨p,i,placed,(fun t => placed.legal.resources .result t),Table.later live first,
@@ -96,6 +96,30 @@ theorem Frontier.instant (win : Frontier op rake brace) (mem : (w,h) ∈ envelop
     ∀ u v, Usable op h w u v ↔ (10 ≤ u ∧ 12 ≤ v) ∨ (11 ≤ u ∧ 11 ≤ v) :=
   win.pursuit (envelope.sufficient mem).1 (envelope.sufficient mem).2
 
+def Streaming (op : Op) (u v : Nat) :=
+  ∃ (S : Type) (p : Contender 16 S) (initial : Anvil.File S) (answer : S → Word),
+    ∀ x, let out := Anvil.run x p initial
+         answer out.value = result op x ∧ Passage .ports 4 out.path u ∧ Passage .ports 3 out.path v
+
+theorem Frontier.crossing (win : Frontier op rake brace) :
+    ∀ u v, Streaming op u v ↔ (10 ≤ u ∧ 12 ≤ v) ∨ (11 ≤ u ∧ 11 ≤ v) := by
+  intro u v
+  constructor
+  · rintro ⟨_,p,r,out,proof⟩
+    obtain ⟨x,limit⟩ := V3.Anvil.crossing (recovers op 16) p r out (fun x => (proof x).1)
+    have := limit u v (proof x).2.1 (proof x).2.2
+    unfold pair at this
+    omega
+  have winner {i j} {bytes : List Nat} (paid : Enters op bytes i j)
+      (fast : i ≤ u) (slow : j ≤ v) : Streaming op u v := by
+    obtain ⟨xs,_,all⟩ := paid
+    refine ⟨Word,Translate.branch 16 true xs,Tile.caller.x,id,fun x => ?_⟩
+    obtain ⟨value,left,right⟩ := all x
+    exact ⟨value,left.passage.later fast,right.passage.later slow⟩
+  rintro (⟨a,b⟩|⟨a,b⟩)
+  · exact winner (win.left.transported false) a b
+  exact winner (win.right.transported false) a b
+
 end Hedge
 
 variable {n h w d : Nat} {test : Bool} {op : Op} {bytes : List Nat} {m : V3.Issue}
@@ -118,7 +142,7 @@ theorem soonest (small : n ≤ 16) (limit : d ≤ 9) (mass : 2^d < V3.Scalar.dem
   · obtain ⟨xs,found,hit⟩ := ok
     refine ⟨xs,found,fun x => ?_⟩
     obtain ⟨eq,count⟩ := Translate.spare (0 : Fin (h+1)) test xs x Tile.caller.x
-    obtain ⟨val,p,placed,live⟩ := hit x
+    obtain ⟨val,p,placed,_,live,_⟩ := hit x
     change _ ∧ _
     rw [eq] at count ⊢
     exact ⟨val,p,d+1,placed,(fun t => placed.legal.resources .result t),live,

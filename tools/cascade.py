@@ -219,6 +219,7 @@ def certify(tmp: Path, path: Path | None = None) -> Seal:
             "model": TARGET + "/anvil-v2",
             "theorem": "Accelerando.Fold.Emit.rivals",
             "first_use": "Accelerando.Fold.Emit.earliest",
+            "shared_front": TARGET + "/passage-v1",
             "rivals": "parallel branches, 2 outcomes, 8 hints; translated witness on the fixed entry family",
         },
         "rules": rules("Word fold", "AAPCS64"),

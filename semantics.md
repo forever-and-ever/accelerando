@@ -2357,6 +2357,80 @@ exponents. Return still counts, even when the body has no branch.
 Flight gives a minimum against its own optimistic calendars. The
 causal upper bound uses a stronger, finishing policy.
 
+### Sharing the front: passage-v1
+
+Remove the separate bound on predicted targets. Supply **four whole
+instructions per tick**, in order, from tick zero through D. Each job
+may issue as soon as delivered and its operands are ready. Return
+must be delivered, not resolved. Keep the arbitrary back-end finish
+time of flight-v1. Allow the full eight hint values, binary branches
+and all anvil-v2 shapes.
+
+Branches and hint providers consume the *same* slots. On a path let
+b count all decisions and g count all jobs with a possibly varying
+hint. If C columns of N digits determine an answer with the
+one-erasure recovery property per column, every input must see
+every digit. Each job shows at most two per column. Including RET:
+
+    b + g + ⌈N/2⌉ + 1 ≤ 4(D+1).
+
+On each path, transmit whichever is shorter:
+
+* one hint for every executed gate that can have a varying hint, or
+* the speaking hints of the unrolled answer expression (at most
+  max(N−2,0) entries).
+
+Repeated uses of a register cost only one hint in the first method.
+Those hints fix the whole annotated tree: a tap records dependencies
+but not the data, a compound operation has only fixed annotations.
+Prefix the message by the actual branch outcomes. The code tells the
+receiver when the last branch was reached and how many gates occurred.
+The choice of format, the length and the end marker cost no bits.
+For fan-out F and H hints, **a single common budget** upper-bounding
+
+    F^b H^min(g, max(N−2,0))
+
+on every path suffices. Neither b nor g has to attain its individual
+maximum on the same path as the other.
+
+For sixteen words and D ≤ 10 this is 44 instructions. Even with eight
+loads left for the data and one for return, b+g ≤ 35. The message
+uses at most b + 3·min(g,14) ≤ 35 + 28 = 63 bits. The contradiction
+needs 64. Use the shorter deadline in a pair of placements. This
+argument applies both to individual deficits and to simultaneous ones.
+
+### How much can a prediction buy?
+
+In a stronger game, supply any number of instructions before the first
+tick. Predict every branch correctly. All jobs must still fit on their
+respective back ends and the result has to be available in time.
+Call an input a hit if it beats **any** of the three barriers: nine or
+fewer ticks on ports, ten or fewer on triad, or at most (10,11) on both.
+Take their **union**, not three separate experiments.
+
+For any fixed program correct on the counted inputs, and any collection
+of K paths, at most K/2^22 of all 2^1024 possible inputs are hits
+following those paths. It suffices to distinguish the K resulting
+answer *expressions*, even if more paths reach them. No hypothesis on
+dispatch width, how guesses are obtained, or when the collection was
+chosen. This is a counting statement; a real input distribution need
+not be uniform. In particular it implies no protection for a benchmark
+that repeatedly traverses a short ring.
+
+The stuffing argument works on any indexed subset of distinct inputs.
+For P possible messages and U counted boards, it gives
+
+    U · B^C ≤ P · (B^N)^C.
+
+Use the path index and 14 three-bit hints for P = K·2^42. Align the
+three different obstruction certificates at the same horizon before
+sending a message. One pays neither for the chosen clock nor for the
+locations of the missing digits. With an end-to-end correct program
+and the four-wide delivery rule, charge the variable-length message
+instead: even an arbitrary union of hit paths occupies at most half
+the board space. Equivalently at least half the inputs individually
+resist all three attacks.
+
 ## Publication
 
 The live results admit only level 6 or stronger time certificates with

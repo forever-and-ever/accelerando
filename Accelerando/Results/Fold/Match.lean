@@ -1,4 +1,5 @@
 import Accelerando.Results.Fold.Transport
+import Accelerando.Models.V3.Passage
 
 namespace Accelerando.Fold.Translate
 open Words AArch64 Harvest
@@ -71,7 +72,7 @@ theorem attained {bytes : List Nat} {op : Op}
     (price : check m n op d test bytes) :
     ∃ code, body bytes = some code ∧ ∀ x : V3.Scalar.Input n,
       let exec := Anvil.run x (branch n test code) Tile.caller.x
-      exec.value = result op x ∧ V3.Anvil.meets m exec.path d := by
+      exec.value = result op x ∧ V3.Anvil.Arrival m (V3.rate m .result) exec.path d := by
   obtain ⟨deck,hit,ok⟩ : ∃ deck, readback n test bytes = some deck ∧ settled m op d deck := by
     unfold check at price
     cases hit : readback n test bytes with
@@ -80,11 +81,11 @@ theorem attained {bytes : List Nat} {op : Op}
   obtain ⟨code,decode,asm⟩ := Option.bind_eq_some_iff.mp hit
   obtain ⟨facts,paid⟩ := Bool.and_eq_true_iff.mp ok
   have full := (Bool.and_eq_true_iff.mp facts).1
-  obtain ⟨p,legal,_,done⟩ := V3.Relay.oracle m _ _
-    ((Joint.Arbiter.reaches_iff (V3.Scalar.engine m) V3.Relay.source V3.Scalar.permits _ _).mp paid)
+  obtain ⟨p,ran,legal,_,done⟩ :=
+    (Joint.Arbiter.reaches_iff (V3.Scalar.engine m) V3.Relay.source V3.Scalar.permits _ _).mp paid
   have place := V3.Scalar.behind m legal done
   refine ⟨code,decode,fun x => ?_⟩
   obtain ⟨value,legal,ready⟩ := reuse asm full place x
-  exact ⟨value,_,legal,ready⟩
+  exact ⟨value,_,legal,(fun t => legal.legal.resources .result t),ready,V3.Relay.pipeline ran⟩
 
 end Accelerando.Fold.Translate

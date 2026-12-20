@@ -36,9 +36,15 @@ PROOFS = (
     "V3.Anvil.Hedge.incompatible",
     "V3.Anvil.collision",
     "V3.Anvil.pursuit",
+    "Puncture.volume",
+    "AArch64.Anvil.occupied",
+    "V3.Anvil.crossing",
+    "V3.Anvil.density",
+    "V3.Anvil.majority",
     "V3.Triple.booking",
     "Portfolio.choose",
     "Fold.Hedge.dispatch",
+    "Fold.Hedge.Frontier.crossing",
     "Fold.Hedge.Frontier.pursuit",
     "Fold.Hedge.Frontier.instant",
     "Fold.Hedge.optimal",
@@ -47,6 +53,8 @@ PROOFS = (
     "Fold.Hedge.xor",
     "Fold.Hedge.sum_use",
     "Fold.Hedge.xor_use",
+    "Fold.Hedge.sum_delivery",
+    "Fold.Hedge.xor_delivery",
 )
 
 
@@ -140,6 +148,7 @@ def certify(tmp: Path, path: Path | None = None) -> Seal:
     proof = [
         "import Accelerando.Results.Fold.Receipt",
         "import Accelerando.Results.Fold.Flight",
+        "import Accelerando.Models.V3.Oracle",
         "namespace Accelerando.Fold.Hedge",
         "set_option maxRecDepth 16384",
         "set_option maxHeartbeats 32000000",
@@ -166,6 +175,9 @@ def certify(tmp: Path, path: Path | None = None) -> Seal:
                 f"theorem {op}_use (w h : Nat) (mem : (w,h) ∈ envelope) :",
                 f"    ∀ u v, Usable .{op} h w u v ↔ (10 ≤ u ∧ 12 ≤ v) ∨ (11 ≤ u ∧ 11 ≤ v) :=",
                 f"  {op}.instant mem",
+                f"theorem {op}_delivery :",
+                f"    ∀ u v, Streaming .{op} u v ↔ (10 ≤ u ∧ 12 ≤ v) ∨ (11 ≤ u ∧ 11 ≤ v) :=",
+                f"  {op}.crossing",
             ]
         )
     proof.extend(f"#print axioms Accelerando.{p}" for p in PROOFS)
@@ -217,6 +229,15 @@ def certify(tmp: Path, path: Path | None = None) -> Seal:
             ],
             "controls_and_hint_values": [[2, 8], [3, 4], [4, 2], [5, 1]],
             "deadline": "result ready, predicted return delivered, back end may finish later",
+        },
+        "shared_front": {
+            "model": TARGET + "/passage-v1",
+            "competitors": "Accelerando.Fold.Hedge.Streaming",
+            "theorems": [
+                "Accelerando.Fold.Hedge.sum_delivery",
+                "Accelerando.Fold.Hedge.xor_delivery",
+            ],
+            "delivery": "Four instructions per tick through the predicted return; three hint bits per gate.",
         },
         "symbols": symbols,
         "schedules": schedules,

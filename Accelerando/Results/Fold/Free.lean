@@ -23,12 +23,15 @@ def Contest (m : Issue) (n : Nat) (op : Op) (test : Bool) (bytes : List Nat)
     (d : Nat) :=
   ∃ code, AArch64.Harvest.body bytes = some code ∧ ∀ x : Scalar.Input n,
     let exec := AArch64.Anvil.run x (Translate.branch n test code) AArch64.Tile.caller.x
-    exec.value = result op x ∧ Anvil.meets m exec.path (d+1)
+    exec.value = result op x ∧ Anvil.Arrival m (rate m .result) exec.path (d+1)
 
 structure Free (m : Issue) (n : Nat) (op : Op) (test : Bool) (bytes : List Nat)
     (d : Nat) : Prop where
   witness : Contest m n op test bytes d
   parallel : Defeats m n op (d+1)
+  passage : ∀ {S : Type} (p : Anvil.Contender n S) (initial : AArch64.Anvil.File S)
+    (answer : S → Word), (∀ x, answer (AArch64.Anvil.run x p initial).value = result op x) →
+    ∃ x, ∀ t, Anvil.Passage m (rate m .result) (AArch64.Anvil.run x p initial).path t → d+1 ≤ t
   flags : Serial m n op d 16 3
   jumps : Serial m n op d 8 45
 
@@ -38,7 +41,7 @@ theorem challenge (small : n ≤ 16) (limit : d ≤ 9) (mass : 2^d < Scalar.dema
   have gates := show n-2 ≤ 14 by omega
   have serial := show d-5 ≤ 4 by omega
   have parallel := show (d-4)*3 ≤ 15 by omega
-  refine ⟨attain,?_,?_,?_⟩
+  refine ⟨attain,?_,?_,?_,?_⟩
   · intro S p r read right
     obtain ⟨x,no⟩ := Anvil.excludes (Census.Code.index _) (Census.Code.index _)
       (recovers op n) p r read right small mass
@@ -46,6 +49,8 @@ theorem challenge (small : n ≤ 16) (limit : d ≤ 9) (mass : 2^d < Scalar.dema
         (Nat.pow_le_pow_right (by decide) parallel)
         (Nat.pow_le_pow_right (by decide) gates)) (by decide +kernel))
     exact ⟨x,fun t hit => Nat.le_of_not_gt fun less => no (Anvil.later hit (by omega))⟩
+  · intro S p r read right
+    exact Anvil.excludes_passage (recovers op n) p r read right small (by omega) mass
   · intro S p read right
     exact Scalar.ban (Census.Code.index _) (Census.Code.index _)
       (recovers op n) read right small mass
@@ -70,8 +75,10 @@ theorem transfer (win : Free .ports n op test bytes d)
   refine challenge small limit mass ?_
   obtain ⟨code,found,all⟩ := win.witness
   refine ⟨code,found,fun x => ?_⟩
-  obtain ⟨value,p,h,live⟩ := all x
-  refine ⟨value,p,⟨⟨h.legal.valid,h.legal.covers,?_⟩,h.done⟩,live⟩
+  obtain ⟨value,p,h,_,live,served⟩ := all x
+  suffices jobs : (backend m).Run (Anvil.Table.path ⟨(AArch64.Anvil.run x (Translate.branch n test code) AArch64.Tile.caller.x).path,p⟩) p (d+1) from
+    ⟨value,p,jobs,(fun t => jobs.legal.resources .result t),live,served⟩
+  refine ⟨⟨h.legal.valid,h.legal.covers,?_⟩,h.done⟩
   intro r tick
   refine Nat.le_trans (h.legal.resources r tick) ?_
   change rate .ports r ≤ rate m r

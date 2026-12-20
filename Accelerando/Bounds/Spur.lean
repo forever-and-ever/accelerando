@@ -48,6 +48,38 @@ def Deficit (q : Program n c V S P A B) (x : Input n c V) (d k : Nat)
   q.served x u ∧ (q.path x).length ≤ k ∧
     ∀ j, ∃ w, ((q.output x).wire x).Paid (fun p => u p j) w d ∧ 2^d < Mass.total w
 
+/-- A report must determine just the expression and the annotations
+    above its speaking radius. No agreement on read addresses is assumed. -/
+def SameKey [Inhabited A] (q : Program n c V S P A B) (d : Nat) (x y : Input n c V) :=
+  q.output x = q.output y ∧
+    ((q.output x).wire x).broadcast n d = ((q.output y).wire y).broadcast n d
+
+theorem volume [Inhabited A] {X Z : Type} {g m : Nat}
+    (source : Code X g) (data : Code V b) (channel : Code Z m) (answer : S → Y)
+    {target : Input n c V → Y} (useful : Puncture.Recovers target)
+    (read : X → Input n c V) (unique : ∀ i j, read i = read j → i = j)
+    (correct : ∀ i, answer (q.run (read i)) = target (read i))
+    (rows : X → Replies n c P)
+    (early : ∀ i, ∃ len, q.Deficit (read i) d len (rows i))
+    (note : X → Z) (exactKey : ∀ i j, note i = note j → q.SameKey d (read i) (read j)) :
+    g*b^c ≤ (b^n)^c*m := by
+  let held := fun i => (q.output (read i)).fence (read i) (rows i) d
+  refine Puncture.volume source data channel useful read unique note held ?_ ?_
+  · intro i j
+    obtain ⟨_,_,_,prices⟩ := early i
+    obtain ⟨w,paid,short⟩ := prices j
+    exact Tree.hidden paid short
+  intro i j same agree
+  obtain ⟨route,hints⟩ := exactKey i j same
+  obtain ⟨_,one⟩ := early i
+  obtain ⟨_,two⟩ := early j
+  have second := reads two.1
+  rw [← correct,← correct]
+  dsimp only [held,run] at agree ⊢
+  rw [← route] at hints second agree ⊢
+  obtain ⟨fixed,value⟩ := Expr.identify (reads one.1) second agree hints
+  exact ⟨fixed,congrArg answer value⟩
+
 theorem converse [Inhabited A] [Inhabited B]
     (data : Code V b) (hint : Code A a) (branch : Code B f)
     (pos : 0 < b) (answer : S → Y)
@@ -57,23 +89,13 @@ theorem converse [Inhabited A] [Inhabited B]
   let rows x := Classical.choose (early x)
   have ready : ∀ x, q.Deficit x d k (rows x) := fun x => Classical.choose_spec (early x)
   let note := fun x => (q.key x k, ((q.output x).wire x).broadcast n d)
-  let held := fun x => (q.output x).fence x (rows x) d
-  refine Puncture.cylinder data ((branch.array _).pair (hint.array _))
-    useful pos note held ?_ ?_
-  · intro x j
-    obtain ⟨_,_,prices⟩ := ready x
-    obtain ⟨w,paid,short⟩ := prices j
-    exact Tree.hidden paid short
-  intro x y same agree
+  refine Nat.le_of_mul_le_mul_left
+    (volume ((data.array n).array c) data ((branch.array k).pair (hint.array (n-2)))
+      (q := q) (d := d) answer useful id (fun _ _ h => h) (fun _ => rfl)
+      rows (fun x => ⟨k,ready x⟩) note ?_) (Nat.pow_pos (Nat.pow_pos pos))
+  intro x y same
   obtain ⟨route,hints⟩ := Prod.mk.inj same
-  obtain ⟨ok,count,_⟩ := ready x
-  have eq := selected count route
-  have second := reads (ready y).1
-  change ((q.output x).wire x).broadcast n d = ((q.output y).wire y).broadcast n d at hints
-  dsimp only [held,run] at agree ⊢
-  rw [← eq] at hints second agree ⊢
-  obtain ⟨fixed,value⟩ := Expr.identify (reads ok) second agree hints
-  exact ⟨fixed,congrArg answer value⟩
+  exact ⟨selected (ready x).2.1 route,hints⟩
 
 end Program
 end Accelerando.Spur

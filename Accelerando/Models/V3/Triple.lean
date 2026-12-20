@@ -1,5 +1,5 @@
 import Accelerando.Models.V3.Triad
-import Accelerando.Models.V3.Relay
+import Accelerando.Models.V3.Dispatch
 import Accelerando.Models.V3.Shares
 
 namespace Accelerando.V3.Triple
@@ -16,8 +16,8 @@ theorem timed (x d) : reaches x d ↔ policy.meets x d :=
 
 theorem booking {tr : Scalar.Trace} {d : Nat}
     (h : policy.meets tr d) :
-    ∃ b, (backend .ports).Run tr.path b d ∧ Anvil.Quota b 3 := by
-  obtain ⟨p,_,ok,_,within⟩ := h
+    ∃ b, (backend .ports).Run tr.path b d ∧ Anvil.Quota b 3 ∧ Relay.Delivered b := by
+  obtain ⟨p,ran,ok,_,within⟩ := h
   have legal : Legal Scalar.physical.supply .single (Scalar.physical.lower tr) p := by
     refine ⟨ok.valid,ok.covers,fun u time => Nat.le_trans (ok.resources _ _) ?_⟩
     change Anvil.supply 3 u time ≤ rate .ports u
@@ -25,7 +25,7 @@ theorem booking {tr : Scalar.Trace} {d : Nat}
     split
     · next eq => subst u; decide
     exact Nat.le_refl _
-  refine ⟨_,Scalar.underlying legal within,fun tick => ?_⟩
+  refine ⟨_,Scalar.underlying legal within,(fun tick => ?_),Relay.pipeline ran⟩
   exact Nat.le_trans (erase_load .single p tr.path.length _ tick) (ok.resources _ _)
 
 end Accelerando.V3.Triple
