@@ -120,3 +120,25 @@ def compare(seal: hedge.Seal, samples: Path | None = None) -> Study:
             if c.method == "accelerando"
         ]
     )
+
+
+def replay(seal: hedge.Seal) -> Study:
+    study = compare(seal)
+    primary = study.cohort("primary")
+    if (
+        len(primary) != 48
+        or [sum(winner(r) == n for r in primary) for n in hedge.POINTS] != [38, 6]
+        or [study.forecast(k).misses for k in hedge.CLOCKS] != [35, 0]
+        or not all(
+            r.speedup("plain", f"accelerando_{name}") > 1
+            for name in hedge.POINTS
+            for r in primary
+        )
+        or not all(
+            r.speedup("plain", f"accelerando_{name}") < 1
+            for name in hedge.POINTS
+            for r in study.cohort("independent")
+        )
+    ):
+        raise ValueError("the two-clock comparison did not reproduce")
+    return study

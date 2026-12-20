@@ -593,7 +593,7 @@ def main(tmp: Path) -> bool:
         hotstudy.replay(selected).report(table=False)
         duel = hedge.certify(tmp)
         duel.worker(tmp)
-        hedgestudy.compare(duel).report(table=False)
+        hedgestudy.replay(duel).report(table=False)
         emitted = cascade.certify(tmp)
         emitted.replay()
         emitted.worker(tmp)
