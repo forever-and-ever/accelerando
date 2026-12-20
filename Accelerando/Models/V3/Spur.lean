@@ -15,9 +15,9 @@ def rents (m : Issue) (q : Rival n S A B) (x : Input n) (d : Nat) :=
   ∃ path plan, ∃ rows : Rows n, (V3.backend m).Run path plan d ∧ Width path rows ∧
     q.served x (fun p j => rows j p) ∧ q.finish x (due path plan) 0 ≤ d
 
-theorem deficit {path : V3.Trace} {plan : Plan} {rows : Rows n}
+theorem deficit {finish : Nat} {path : V3.Trace} {plan : Plan} {rows : Rows n}
     (small : n ≤ 16) (mass : 2^d < demand m n)
-    (h : (V3.backend m).Run path plan d) (fits : Width path rows)
+    (h : (V3.backend m).Run path plan finish) (fits : Width path rows)
     (served : q.served x (fun p j => rows j p)) (len : (q.path x).length ≤ k)
     (time : (q.output x).ready (due path plan) ≤ d) :
     q.Deficit x d k (fun p j => rows j p) :=

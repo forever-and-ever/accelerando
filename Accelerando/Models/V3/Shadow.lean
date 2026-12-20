@@ -22,7 +22,7 @@ theorem Shadow.compute (h : Shadow t x r a s) (g : Gate S A)
   · intro j
     rw [Gate.assign,put]
     split
-    · exact ⟨h.reads _,h.reads _,h.reads _⟩
+    · exact ⟨h.reads _,h.reads _,h.reads _,h.reads _⟩
     exact h.reads _
   intro j
   simp only [Gate.event,List.forall_mem_cons] at args
@@ -31,9 +31,31 @@ theorem Shadow.compute (h : Shadow t x r a s) (g : Gate S A)
   · have one := Nat.le_trans (h.time _) args.1
     have two := Nat.le_trans (h.time _) args.2.1
     have three := Nat.le_trans (h.time _) args.2.2.1
+    have four := Nat.le_trans (h.time _) args.2.2.2.1
     rw [Spur.Expr.ready]
     cases e : g.vector <;>
-      simp [Table.need,e,ready,latency] at one two three ⊢ <;> omega
+      simp [Table.need,e,ready,latency] at one two three four ⊢ <;> omega
+  exact h.time _
+
+theorem Shadow.fuse (h : Shadow t x r a s) (g : Compound S A)
+    (args : ∀ j ∈ (g.event n 8).args, a j ≤ t.need i d (g.event n 8)) :
+    Shadow t x (g.step r) (t.advance i (g.event n 8) a) (g.assign s) := by
+  refine ⟨h.values.fuse g,?_,?_⟩
+  · intro j
+    rw [Compound.assign,put]
+    split
+    · simp only [binary,Spur.Expr.served,h.reads,and_self]
+    exact h.reads _
+  intro j
+  simp only [Compound.event,List.forall_mem_cons,Table.need,ready] at args
+  simp only [Compound.assign,Compound.event,Table.advance,put,List.mem_singleton]
+  split
+  · have one := Nat.le_trans (h.time _) args.1
+    have two := Nat.le_trans (h.time _) args.2.1
+    have three := Nat.le_trans (h.time _) args.2.2.1
+    have four := Nat.le_trans (h.time _) args.2.2.2.1
+    simp [binary,Spur.Expr.ready,latency] at one two three four ⊢
+    omega
   exact h.time _
 
 abbrev Probe (n : Nat) (S : Type) := Read n 8 (BitVec 8) S

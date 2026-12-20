@@ -21,7 +21,7 @@ theorem preserve (h : Live t x s r a) (place : (V3.backend m).Run (trace deck).p
     refine ⟨eq,⟨?_,trivial⟩,?_⟩
     · change ∀ j ∈ ([0] : List Nat), a j ≤ d
       simpa [stamp]
-    simp [project,Anvil.run]
+    simp [project,express,Anvil.run]
   | cons i is ih =>
     rw [walk,List.foldlM_cons] at done
     cases go : s.next i with

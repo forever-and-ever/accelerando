@@ -27,6 +27,7 @@ PROOFS = (
     *ANVIL,
     "Fold.free",
     "Fold.Emit.rivals",
+    "Fold.Emit.earliest",
     "Cascade.plays",
     "Cascade.fastest",
     "Cascade.kraft",
@@ -118,7 +119,7 @@ class Seal:
             f"{len(self.bodies)} certificates, {len({v.code for v in self.bodies.values()})} distinct bodies"
         )
         print(
-            "anvil-v1: executable rivals, parallel binary branches, 8 hints, no supplied ledger.\n"
+            "anvil-v2: executable rivals, parallel binary branches, 8 hints, no supplied ledger.\n"
             "variety-v1: conditional on A64 projection and path budget."
         )
         if "external" in self.result:
@@ -215,8 +216,9 @@ def certify(tmp: Path, path: Path | None = None) -> Seal:
         "competitors": "Accelerando.Fold.competitors",
         "optimality": "Accelerando.Fold.Atlas.linked",
         "register_machine": {
-            "model": TARGET + "/anvil-v1",
+            "model": TARGET + "/anvil-v2",
             "theorem": "Accelerando.Fold.Emit.rivals",
+            "first_use": "Accelerando.Fold.Emit.earliest",
             "rivals": "parallel branches, 2 outcomes, 8 hints; translated witness on the fixed entry family",
         },
         "rules": rules("Word fold", "AAPCS64"),

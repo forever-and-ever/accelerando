@@ -1,5 +1,5 @@
 import Accelerando.Results.Fold.Receipt
-import Accelerando.Results.Fold.Free
+import Accelerando.Results.Fold.Flight
 
 namespace Accelerando.Fold.Atlas
 open AArch64 Words V3
@@ -50,7 +50,8 @@ def Certified (c : Case) (bytes : List Nat) :=
   ∃ small : n ≤ 16,
     Clock.Duel (Scalar.clock m) (Relay.policy m) (Harvest.contract n op)
       (competitors n op small (Emit.depth m n)) (program n false bytes) (Emit.latency m n) ∧
-    Free m n op false bytes (Emit.depth m n)
+    Free m n op false bytes (Emit.depth m n) ∧
+    Soonest m n op false bytes (Emit.latency m n)
 
 theorem checked (bodies : List (List Nat)) (same : bodies = suite.map code) :
     bodies.length = 96 ∧ ∀ pair ∈ suite.zip bodies, Certified pair.1 pair.2 := by
@@ -71,6 +72,7 @@ theorem checked (bodies : List (List Nat)) (same : bodies = suite.map code) :
     obtain ⟨k,length,eq⟩ := List.mem_map.mp places
     rw [List.mem_range] at length
     cases eq
-    exact ⟨length,Emit.optimal m op _ (by omega) length,Emit.rivals m op _ (by omega) length⟩
+    exact ⟨length,Emit.optimal m op _ (by omega) length,
+      Emit.rivals m op _ (by omega) length, Emit.earliest m op _ (by omega) length⟩
 
 end Accelerando.Fold.Atlas

@@ -23,7 +23,7 @@ theorem gross (h : Issued x d 4) (j : Fin 8) :
   have cap := h.bound j (ticks := 1) (by decide)
   omega
 
-private theorem trimmed (h : Issued x d 4) (q : x.early.length ≠ 0) (j : Fin 8) :
+private theorem trimmed (h : Issued x d 4) (j : Fin 8) (q : x.early.length ≠ 0 ∨ 2048 < total (x.ladder j 1 128)) :
     2048 < total (trim x j) := by
   have sub : total (x.ladder j 1 128) ≤ total (trim x j) +
       bill (fun _ => 32) (· ∈ x.lanes j) := by
@@ -38,11 +38,11 @@ private theorem trimmed (h : Issued x d 4) (q : x.early.length ≠ 0) (j : Fin 8
     list_bound _ (fun _ m => m) fun _ _ => Nat.le_refl _
   have := x.lane_count j
   have weight := gross h j
+  have eq : x.early.length = 0 → (x.lanes j).length = 0 := by omega
   omega
 
-private theorem bumped (h : Issued x d 4) (j : Fin 8) (r : Row) :
-    2048 < total (bump x j r) := by
-  have eq : total (bump x j r) = total (x.ladder j 1 128) + 192 := by
+private theorem bonus_weight (x : Desk) (j : Fin 8) (r : Row) :
+    total (bump x j r) = total (x.ladder j 1 128) + 192 := by
     unfold bump
     rw [add]
     congr 1
@@ -51,7 +51,10 @@ private theorem bumped (h : Issued x d 4) (j : Fin 8) (r : Row) :
     apply congrArg total
     funext i
     by_cases vis : i = r <;> simp [vis]
-  rw [eq]
+
+private theorem bumped (h : Issued x d 4) (j : Fin 8) (r : Row) :
+    2048 < total (bump x j r) := by
+  rw [bonus_weight]
   have := gross h j
   omega
 
@@ -71,8 +74,9 @@ theorem funded (h : Issued x d 4) (j : Fin 8) (y : Desk) :
   have cut (i) : trim x j i ≤ x.ladder j 1 128 i := by
     unfold trim; split <;> omega
   have cap (i) : trim x j i ≤ 256 := Nat.le_trans (cut i) (x.ceiling j 1 128 i)
-  refine payable (floor x y) (fun i => Nat.le_trans (cap _) (by decide))
-    (by decide) ?_ ?_ ?_
+  have limit := mono (b := fun _ => 256) cap
+  rw [const] at limit
+  refine payable (floor x y) limit ?_ ?_ ?_
   · intro p soon
     obtain ⟨narrow,limit⟩ := before (j := j) h p soon
     exact Table.alone_le narrow fun i hit => Nat.le_trans (cut i) (limit _ hit)
@@ -118,13 +122,14 @@ private theorem two_rows (x : Desk) (j : Fin 8) (r : Row) (p) :
   by_cases hit : i = r <;> simp [bump,hit,extra] <;> split <;> omega
 
 private theorem bonus (h : Issued x d 4) (no : x.early.length = 0)
-    {r : Row} (miss : ∀ p, r ∈ x.visible j p → 9 ≤ skyline x y p) :
+    (thin : total (x.ladder j 1 128) ≤ 2048) {r : Row}
+    (miss : ∀ p, r ∈ x.visible j p → 9 ≤ skyline x y p) :
     Margin 5 (skyline x y) (x.visible j) (bump x j r) := by
   have cap (i) : bump x j r i ≤ 448 := by
     have := x.ceiling j 1 128 i
     unfold bump; split <;> omega
-  refine payable (floor x y) (fun i => Nat.le_trans (cap i) (by decide))
-    (by decide) ?_ ?_ (fun p => Nat.le_trans (two_rows _ _ _ p) (by decide))
+  refine payable (floor x y) (by rw [bonus_weight]; omega) ?_ ?_
+    (fun p => Nat.le_trans (two_rows _ _ _ p) (by decide))
   · intro p soon
     obtain ⟨narrow,limit⟩ := before (j := j) h p soon
     apply Table.alone_le narrow
@@ -139,18 +144,17 @@ private theorem bonus (h : Issued x d 4) (no : x.early.length = 0)
     apply Table.packet_le (b := 224) (x.counted j p)
     intro i hit
     have := Table.giant h wide early hit
-    rw [absent] at this
-    contradiction
+    exact False.elim (List.not_mem_nil (absent ▸ this))
   exact Table.alone_le wide fun i _ => cap i
 
 /-- One charge sheet per column, shared by both schedules. -/
 theorem incompatible (h : Issued x d 4) (other : Issued y e 3)
     (same : x.events = y.events) (j) :
     ∃ w, Margin 5 (skyline x y) (x.visible j) w ∧ 2^11 < total w := by
-  by_cases zero : x.early.length = 0
-  · obtain ⟨r,late⟩ := omitted other same j
-    exact ⟨_,bonus h zero late,bumped h j r⟩
-  exact ⟨_,funded h j y,trimmed h zero j⟩
+  by_cases paid : x.early.length ≠ 0 ∨ 2048 < total (x.ladder j 1 128)
+  · exact ⟨_,funded h j y,trimmed h j paid⟩
+  obtain ⟨r,late⟩ := omitted other same j
+  exact ⟨_,bonus h (by omega) (by omega) late,bumped h j r⟩
 
 end Hedge
 end Accelerando.V3.Anvil

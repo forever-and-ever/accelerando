@@ -18,9 +18,9 @@ structure Margin (b : Nat) (due : P → Nat) (seen : P → List (Fin n)) (w : We
   floor : ∀ p, b ≤ due p
   individual : ∀ p, packet w seen p ≤ 2^(due p)
   early : ∀ p, due p ≤ b+4 → packet w seen p ≤ 14 * 2^b
-  next : ∀ p, due p ≤ b+5 → packet w seen p ≤ 26 * 2^b
+  next : ∀ p, due p ≤ b+5 → packet w seen p ≤ 24 * 2^b
   last : ∀ p, packet w seen p ≤ 32 * 2^b
-  limit : total w ≤ 256 * 2^b
+  limit : total w ≤ 128 * 2^b
 
 namespace Expr
 variable {e : Expr n c V S P A} {t : Nat}
@@ -31,7 +31,13 @@ theorem span (e : Expr n c V S P A) (u v : P → Nat) (offset : Nat) :
   induction e with
   | lit => simp [ready]
   | read _ _ _ _ _ left right => rw [ready,ready,ready]; omega
-  | gate _ _ _ _ _ l r h => rw [ready,ready,ready]; omega
+  | gate _ _ _ _ _ _ l r h g =>
+    have pair {a b c d e f : Nat} (ha : a ≤ max (b+offset) c) (hd : d ≤ max (e+offset) f) :
+        max a d ≤ max (max b e + offset) (max c f) := by omega
+    have merged := pair (pair l r) (pair h g)
+    rw [ready,ready,ready]
+    exact Nat.le_trans (Nat.add_le_add_right merged 1)
+      ((show ∀ a b : Nat, max (a+offset) b + 1 ≤ max (a+1+offset) (b+1) from by intros; omega) _ _)
 
 noncomputable def support (w : Weight n) (seen : P → List (Fin n)) (e : Expr n c V S P A) :=
   bill w (view seen (e.exposed 0))
@@ -55,40 +61,39 @@ private theorem load_sum (w : Weight n) (seen : P → List (Fin n)) (p : P)
       packet w seen p + (support w seen l + support w seen r) :=
   Nat.le_trans (together w seen [p] _) (Nat.add_le_add_left (together _ _ _ _) _)
 
-/-- A three-source gate can multiply the size of a support by three
+/-- A four-operand gate can multiply the size of a support by four
     per tick. This argument charges even the hints we will reveal. -/
 theorem near (m : Margin b due seen w) (low : k < 4) (cost : e.ready due ≤ b+k) :
-    support w seen e ≤ 3^k * 2^b := by
+    support w seen e ≤ 4^k * 2^b := by
   induction e generalizing k with
   | lit => simp [support,exposed,view,bill,const]
   | read p l r _ _ _ _ =>
     rw [ready] at cost
     have early := Nat.le_trans (m.individual p) (Nat.pow_le_pow_right (by decide : 0 < 2)
       (show due p ≤ b+k by omega))
-    have cap : 2^(b+k) ≤ 3^k * 2^b := by
+    have cap : 2^(b+k) ≤ 4^k * 2^b := by
       rw [Nat.add_comm,Nat.pow_add]
       exact Nat.mul_le_mul_right _ (Nat.pow_le_pow_left (by decide) _)
     refine Nat.le_trans (load_sum w seen p l r) ?_
     rw [bare (e := l) m (by omega),bare (e := r) m (by omega)]
     omega
-  | gate l r h _ _ left right extra =>
+  | gate l r h g _ _ left right extra aux =>
     rw [ready] at cost
+    have cut := Nat.le_trans (together w seen (h.exposed 0 ++ g.exposed 0)
+        (l.exposed 0 ++ r.exposed 0)) (Nat.add_le_add (together _ _ _ _) (together _ _ _ _))
+    apply Nat.le_trans cut
     cases k with
     | zero =>
-      have off := bare (e := l) m (by omega)
-      have also := bare (e := r) m (by omega)
-      have third := bare (e := h) m (by omega)
-      refine Nat.le_trans (together w seen (h.exposed 0) (l.exposed 0 ++ r.exposed 0)) ?_
-      have sum := together w seen (l.exposed 0) (r.exposed 0)
-      unfold support at off also third
-      omega
+      change support w seen h + support w seen g +
+        (support w seen l + support w seen r) ≤ _
+      rw [bare (e := h) m (by omega),bare (e := g) m (by omega),
+        bare (e := l) m (by omega),bare (e := r) m (by omega)]
+      exact Nat.zero_le _
     | succ k =>
-      have tail := Nat.add_le_add (left (k := k) (by omega) (by omega))
-        (right (k := k) (by omega) (by omega))
-      refine Nat.le_trans (together w seen (h.exposed 0) (l.exposed 0 ++ r.exposed 0)) ?_
-      have cut := Nat.add_le_add (extra (k := k) (by omega) (by omega))
-        (Nat.le_trans (together w seen (l.exposed 0) (r.exposed 0)) tail)
-      unfold support at cut
+      have lim := Nat.add_le_add
+        (Nat.add_le_add (extra (k := k) (by omega) (by omega)) (aux (k := k) (by omega) (by omega)))
+        (Nat.add_le_add (left (k := k) (by omega) (by omega)) (right (k := k) (by omega) (by omega)))
+      unfold support at lim
       rw [Nat.pow_succ,Nat.mul_right_comm]
       omega
 
@@ -96,11 +101,14 @@ theorem pay (m : Margin b due seen w) (x : Input n c V) (e : Expr n c V S P A) :
     (e.wire x).Paid seen w (e.ready due) := by
   induction e with
   | lit => trivial
-  | gate l r h _ _ left right _ =>
+  | gate l r h g _ _ left right _ _ =>
     rw [wire,ready]
     refine ⟨_,Nat.lt_succ_self _,left.later (by omega),right.later (by omega),?_⟩
     intro p mem i hit
-    have wait := observed due h p mem
+    have wait : due p ≤ max (h.ready due) (g.ready due) := by
+      rcases List.mem_append.mp mem with a|a
+      · have := observed due h p a; omega
+      have := observed due g p a; omega
     exact Nat.le_trans (contains hit) (Nat.le_trans (m.individual p)
       (Nat.pow_le_pow_right (by decide) (by omega)))
   | read p l r _ _ _ _ =>
@@ -108,23 +116,22 @@ theorem pay (m : Margin b due seen w) (x : Input n c V) (e : Expr n c V S P A) :
     change bill w (view seen (p :: (l.exposed 0 ++ r.exposed 0))) ≤ 2^time
     have dueBy : due p ≤ time := Nat.le_max_left _ _
     have inputs : max (l.ready due) (r.ready due) + 4 ≤ time := Nat.le_max_right _ _
-    by_cases late : b+8 ≤ time
+    by_cases late : b+7 ≤ time
     · have limit : ∀ u, bill w u ≤ total w := fun _ => mono (by intro i; split <;> omega)
       exact Nat.le_trans (limit _) (Nat.le_trans m.limit (Nat.le_trans
-        (by rw [Nat.add_comm b 8,Nat.pow_add]; exact Nat.le_refl _ : 256 * 2^b ≤ 2^(b+8))
+        (by rw [Nat.add_comm b 7,Nat.pow_add]; exact Nat.le_refl _ : 128 * 2^b ≤ 2^(b+7))
         (Nat.pow_le_pow_right (by decide) late)))
     apply Nat.le_trans (load_sum w seen p l r)
     by_cases soon : time < b+4
     · rw [bare (e := l) m (by omega),bare (e := r) m (by omega),Nat.add_zero]
       exact Nat.le_trans (m.individual p) (Nat.pow_le_pow_right (by decide) dueBy)
     have cap (i : Nat) (e : time = b+(4+i)) :
-        packet w seen p + (3^i * 2^b + 3^i * 2^b) ≤ 2^time := by
+        packet w seen p + (4^i * 2^b + 4^i * 2^b) ≤ 2^time := by
       rw [e,Nat.add_comm b,Nat.pow_add]
-      have cases : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by omega
-      rcases cases with rfl|rfl|rfl|rfl
+      have cases : i = 0 ∨ i = 1 ∨ i = 2 := by omega
+      rcases cases with rfl|rfl|rfl
       · have := m.early p (by omega); omega
       · have := m.next p (by omega); omega
-      · have := m.last p; omega
       have := m.last p; omega
     let k := time-(b+4)
     refine Nat.le_trans (Nat.add_le_add_left (Nat.add_le_add

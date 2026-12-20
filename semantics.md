@@ -2281,6 +2281,82 @@ across both candidates on all 48 cases. Report the controls including
 independent calls, but do not price those as latency. The candidate
 trees were selected using pilot data, not new algorithms.
 
+## Fused shapes and speculative use
+
+Keep the completion clocks, arrival rates and all old faces of the
+frontier. Extend the rival language by arity. The register machine
+**anvil-v2** includes anvil-v1 as the case with coincident comparison
+operands and no compound jobs. Likewise spur-v2 extends spur-v1.
+
+* A branch can test an arbitrary function of **two** registers in
+  the branch job itself. No preceding compare job is required.
+* The hint in a gate can be an arbitrary function of **two** further
+  operands. This grants a fused comparison feeding a select.
+* In one two-tick vector job, combine four inputs as two arbitrary
+  binary functions followed by another. This includes three-input
+  bitwise operations by repeating an operand. Use the existing
+  two-tick vector-to-scalar delay. No third principal operand is
+  granted to a one-tick arithmetic job.
+
+For a hint involving two expressions the support growth bound in
+the first waves is 4^j instead of 3^j. Strengthen the margin rule:
+by B+5 cap one reply at 24 units, and cap the total at 128 units.
+At B+4, B+5, B+6 the maximum steering bills are 2, 8, 32.
+At B+7 the entire column fits. In the joint argument add the
+192-point bonus only if the base total does not already
+exceed 2,048; thus even the largest column costs at most 4,096.
+All completion exclusions and the attained frontier hold for the
+expanded machine. The costs of the original programs do not change.
+
+### First use: flight-v1
+
+When can a dependent caller consume X0, assuming even unresolved
+branches were predicted correctly? Keep every back-end job, including
+return, on one finite legal calendar. Impose **no completion deadline**
+on that calendar. As before, the final result must be ready by D.
+Branch resolution may be arbitrarily late; nothing waits for it.
+
+Instead charge control delivery. Let w be the number of branch targets
+the front end can supply per tick. Deliver them in program order,
+including the return target. The j-th target (counting from zero) is
+available at tick ⌊j/w⌋. Each job may issue no earlier than delivery
+through itself. Deliver the whole path through return by tick D
+(inclusive). Other instruction delivery is free. No limit on transient
+registers, retirement window or code size.
+
+If D ≤ 10 then **at most 11w−1 binary choices** precede return.
+Thus the same proof works whenever
+
+    2^(11w−1) · H^14 < 2^64.
+
+The joint deficit uses only the shorter of the two deadlines for this
+count. Neither the timing nor outcomes of outstanding branches need to
+be transmitted. The same frontier is attained at every w ≥ 2 and
+positive H satisfying this inequality. For example:
+
+| Targets/tick w | Hint values H |
+|---:|---:|
+| 2 | 8 |
+| 3 | 4 |
+| 4 | 2 |
+| 5 | 1 |
+
+Both arms still execute the original body: two controls at most,
+constant hint, same legal completion schedule. A three-bit hint on
+the two-target front therefore costs no more than before. These are
+sufficient conditions for the proof; violating one does not imply a
+faster program. Without any bound on prediction, a decision tree
+could branch on every input bit and return a different initial constant
+at each leaf. Treating all those control decisions as free at first
+use would destroy the question.
+
+The same four front ends suffice for every generated and every
+alignment-selected word fold. For deadline D below its optimum
+(D ≤ 9, N ≤ 16), substitute (D+1)w−1 and max(N−2,0) for the two
+exponents. Return still counts, even when the body has no branch.
+Flight gives a minimum against its own optimistic calendars. The
+causal upper bound uses a stronger, finishing policy.
+
 ## Publication
 
 The live results admit only level 6 or stronger time certificates with

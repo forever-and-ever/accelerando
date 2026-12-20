@@ -124,15 +124,15 @@ theorem push {i : Harvest.Insn} {xs : List Harvest.Insn}
           obtain ⟨_,_,_,second,late⟩ := deps b.source (by simp [e])
           cases Option.some.inj (first.symm.trans h₁)
           cases Option.some.inj (second.symm.trans h₂)
-          simp [can,arrival,Anvil.Gate.event,alu,t₁,t₂,V3.Anvil.Table.need,
+          simp [can,arrival,Anvil.Gate.event,alu,combine,t₁,t₂,V3.Anvil.Table.need,
             V3.Anvil.Table.issued,paid,V3.Anvil.ready]
           omega
         have value := (h.store (v := w) dst rfl paid).relog (s.log ++ [e])
         apply value.pointwise
         · intro j
-          simp [Anvil.put,arrival,Anvil.Gate.step,alu,v,u,w,evaluate,Tape.Term.eval]
+          simp [Anvil.put,arrival,Anvil.Gate.step,alu,combine,v,u,w,evaluate,Tape.Term.eval]
         intro j
-        simp [arrival,Anvil.Gate.event,alu,Anvil.put,V3.Anvil.Table.advance,stamp]
+        simp [arrival,Anvil.Gate.event,alu,combine,Anvil.put,V3.Anvil.Table.advance,stamp]
       contradiction
     contradiction
 

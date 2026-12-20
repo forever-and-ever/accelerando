@@ -12,25 +12,26 @@ variable {n c k : Nat} {V S P A : Type} {x y : Input n c V}
 def exposed : Expr n c V S P A → Nat → List P
   | .lit _, _ => []
   | .read p a b .., _ => p :: (a.exposed 0 ++ b.exposed 0)
-  | .gate l r aux .., 0 => aux.exposed 0 ++ (l.exposed 0 ++ r.exposed 0)
+  | .gate l r aux g .., 0 => (aux.exposed 0 ++ g.exposed 0) ++ (l.exposed 0 ++ r.exposed 0)
   | .gate l r .., k+1 => l.exposed k ++ r.exposed k
 
 def wire (x : Input n c V) : Expr n c V S P A → Tree P A
   | .lit _ => .fixed
   | .read p a b .. => .tap p (a.exposed 0 ++ b.exposed 0)
-  | .gate l r aux h _ => .join (l.wire x) (r.wire x) (h (aux.eval x)) (aux.exposed 0)
+  | .gate l r aux g h _ => .join (l.wire x) (r.wire x) (h (aux.eval x) (g.eval x))
+      (aux.exposed 0 ++ g.exposed 0)
 
 theorem skeleton (e : Expr n c V S P A) (x y : Input n c V) :
     (e.wire x).frame = (e.wire y).frame := by
   induction e with
   | lit | read => rfl
-  | gate _ _ _ _ _ left right _ => rw [wire,wire,Tree.frame,Tree.frame,left,right]
+  | gate _ _ _ _ _ _ left right _ _ => rw [wire,wire,Tree.frame,Tree.frame,left,right]
 
 theorem scope (e : Expr n c V S P A) (x : Input n c V) (k : Nat) (p : P) :
     p ∈ e.exposed k ↔ p ∈ (e.wire x).taps ∨ p ∈ (e.wire x).mute k := by
   induction e generalizing k with
   | lit | read => cases k <;> simp [exposed,wire,Tree.taps,Tree.mute]
-  | gate l r aux h f left right _ =>
+  | gate l r aux g h f left right _ _ =>
     cases k <;> simp only [exposed,wire,Tree.taps,Tree.mute,List.mem_append,left,right] <;>
       grind only
 
@@ -43,12 +44,13 @@ theorem observed (due : P → Nat) (e : Expr n c V S P A) :
     refine ⟨by omega,?_⟩
     rw [List.forall_mem_append]
     exact ⟨fun q m => by have := left q m; omega,fun q m => by have := right q m; omega⟩
-  | gate _ _ _ _ _ l r a =>
+  | gate _ _ _ _ _ _ l r a b =>
     rw [exposed,ready]
     intro p mem
     simp only [List.mem_append] at mem
-    rcases mem with h|h|h
+    rcases mem with (h|h)|h|h
     · have := a p h; omega
+    · have := b p h; omega
     · have := l p h; omega
     have := r p h; omega
 
@@ -62,10 +64,13 @@ theorem available (x : Input n c V) (due : P → Nat) (e : Expr n c V S P A) :
     rw [List.forall_mem_append]
     exact ⟨fun q m => by have := observed due a q m; omega,
       fun q m => by have := observed due b q m; omega⟩
-  | gate _ _ a _ _ left right _ =>
+  | gate _ _ a b _ _ left right _ _ =>
     rw [ready,wire]
     exact ⟨_,Nat.lt_succ_self _,left.weaken (by omega),right.weaken (by omega),
-      fun p m => by have := observed due a p m; omega⟩
+      fun p m => by
+        rcases List.mem_append.mp m with e|e
+        · have := observed due a p e; omega
+        have := observed due b p e; omega⟩
 
 def Compatible (x y : Input n c V) (u v : Replies n c P) (ps : List P) :=
   ∀ p ∈ ps, ∀ j i, i ∈ u p j → i ∈ v p j → x j i = y j i
@@ -108,15 +113,16 @@ theorem lock (paid : e.served x u) (other : e.served y v)
     apply List.map_congr_left
     intro i member
     exact agree.1 j i (by rwa [hit]) member
-  | gate l r aux h f left right side =>
+  | gate l r aux g h f left right side fourth =>
     cases k with
     | zero =>
-      rw [exposed,joined,joined] at agree
-      obtain ⟨a,ae⟩ := side paid.2.2 other.2.2 agree.1 (dark _ _ _)
+      rw [exposed,joined,joined,joined] at agree
+      obtain ⟨a,ae⟩ := side paid.2.2.1 other.2.2.1 agree.1.1 (dark _ _ _)
+      obtain ⟨z,ze⟩ := fourth paid.2.2.2 other.2.2.2 agree.1.2 (dark _ _ _)
       obtain ⟨b,be⟩ := left paid.1 other.1 agree.2.1 (dark _ _ _)
       obtain ⟨c,ce⟩ := right paid.2.1 other.2.1 agree.2.2 (dark _ _ _)
-      rw [exposed,matched,matched,eval,eval,ae,be,ce]
-      exact ⟨⟨a,b,c⟩,rfl⟩
+      rw [exposed,matched,matched,matched,eval,eval,ze,ae,be,ce]
+      exact ⟨⟨⟨a,z⟩,b,c⟩,rfl⟩
     | succ k =>
       rw [exposed,joined] at agree
       obtain ⟨head,tail⟩ := List.cons.inj hints

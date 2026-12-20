@@ -36,13 +36,27 @@ structure Gate (S A : Type) where
   left : Reg
   right : Reg
   extra : Reg
-  hint : S → A
+  other : Reg
+  hint : S → S → A
   compute : S → S → A → S
+
+/-- Two levels of arbitrary binary arithmetic in one vector job. -/
+structure Compound (S A : Type) where
+  dst : Reg
+  a : Reg
+  b : Reg
+  c : Reg
+  d : Reg
+  lo : S → S → S
+  hi : S → S → S
+  merge : S → S → S
+  quiet : A
 
 inductive Code (n c : Nat) (V S A B : Type)
   | load (read : Read n c V S) (next : Code n c V S A B)
   | op (gate : Gate S A) (next : Code n c V S A B)
-  | test (source : Reg) (take : S → B) (next : B → Code n c V S A B)
+  | fuse (g : Compound S A) (next : Code n c V S A B)
+  | test (source other : Reg) (take : S → S → B) (next : B → Code n c V S A B)
   | ret (source : Reg)
 
 structure Event (n c : Nat) where
@@ -87,20 +101,32 @@ variable (g : Gate S A)
 
 def event (n c : Nat) : Event n c :=
   {form := if g.vector then .vector else .integer,
-   args := [g.left,g.right,g.extra], dst := [g.dst]}
+   args := [g.left,g.right,g.extra,g.other], dst := [g.dst]}
 
 def step (s : File S) : File S :=
-  put g.dst (g.compute (s g.left) (s g.right) (g.hint (s g.extra))) s
+  put g.dst (g.compute (s g.left) (s g.right) (g.hint (s g.extra) (s g.other))) s
 
 end Gate
+
+namespace Compound
+variable (g : Compound S A)
+
+def event (n c : Nat) : Event n c :=
+  {form := .vector,args := [g.a,g.b,g.c,g.d],dst := [g.dst]}
+
+def step (s : File S) : File S :=
+  put g.dst (g.merge (g.lo (s g.a) (s g.b)) (g.hi (s g.c) (s g.d))) s
+
+end Compound
 
 /-- Concrete interpretation: no timing inputs, dependence trees,
     branch labels or externally supplied footprints. -/
 def run (x : Input n c V) : Code n c V S A B → File S → Execution n c S
   | .load r next,s => Execution.prepend (r.event s) (run x next (r.step x s))
   | .op g next,s => Execution.prepend (g.event n c) (run x next (g.step s))
-  | .test i pick next,s =>
-    Execution.prepend {form := .choice,args := [i]} (run x (next (pick (s i))) s)
+  | .fuse g next,s => Execution.prepend (g.event n c) (run x next (g.step s))
+  | .test i j pick next,s =>
+    Execution.prepend {form := .choice,args := [i,j]} (run x (next (pick (s i) (s j))) s)
   | .ret i,s => ⟨s i,[{form := .ret,args := [i]}]⟩
 
 end Accelerando.AArch64.Anvil

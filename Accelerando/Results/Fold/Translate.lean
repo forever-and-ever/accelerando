@@ -14,24 +14,31 @@ def memory (n : Nat) (kind : Anvil.Load) (a b i : Nat) :
     if pos : i+j.toNat < n then [⟨i+j.toNat,pos⟩] else [],
    take := fun _ _ _ cells => pack (fun j => (cells j).headD 0)}
 
-def alu (op : Op) (d a b : Nat) : Anvil.Gate Word (Fin 8) :=
-  ⟨false,d,a,b,a,fun _ => 0,fun l r _ => mix op l r⟩
+variable {A : Type}
 
-def project (n : Nat) : List Harvest.Insn → Rival n
+def combine (hint : A) (op : Op) (d a b : Nat) : Anvil.Gate Word A :=
+  ⟨false,d,a,b,a,a,fun _ _ => hint,fun l r _ => mix op l r⟩
+
+def express (hint : A) (n : Nat) : List Harvest.Insn → Anvil.Code n 8 Byte Word A (Fin 2)
   | [] => .ret 0
-  | .single a i::xs => .load (memory n .single a a i) (project n xs)
-  | .pair a b i::xs => .load (memory n .pair a b i) (project n xs)
-  | .mix op d a b::xs => .op (alu op d a b) (project n xs)
+  | .single a i::xs => .load (memory n .single a a i) (express hint n xs)
+  | .pair a b i::xs => .load (memory n .pair a b i) (express hint n xs)
+  | .mix op d a b::xs => .op (combine hint op d a b) (express hint n xs)
 
-def branch (n : Nat) (test : Bool) (code : List Harvest.Insn) : Rival n :=
-  if test then .test 0 (fun _ => 0) (fun _ => project n code)
-  else project n code
+def entry (hint : A) (n : Nat) (test : Bool) (code : List Harvest.Insn) :
+    Anvil.Code n 8 Byte Word A (Fin 2) :=
+  if test then .test 0 0 (fun _ _ => 0) (fun _ => express hint n code)
+  else express hint n code
+
+abbrev alu := combine (0 : Fin 8)
+abbrev project := express (0 : Fin 8)
+abbrev branch := entry (0 : Fin 8)
 
 variable {n d : Nat} {t : V3.Anvil.Table n} {x : V3.Scalar.Input n}
     {s u : State n} {r : Anvil.File Word} {a : Anvil.File Nat} {deck : Deck n}
 
 abbrev terminal (n : Nat) : Record n := {form := .ret,args := [0]}
-abbrev decision (n : Nat) : Record n := {form := .choice,args := [0]}
+abbrev decision (n : Nat) : Record n := {form := .choice,args := [0,0]}
 
 def can (t : V3.Anvil.Table n) (d : Nat) (i : Nat) (e : Record n) (a : Anvil.File Nat) :=
   ∀ j ∈ e.args, a j ≤ t.need i d e

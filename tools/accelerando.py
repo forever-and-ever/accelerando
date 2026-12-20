@@ -458,7 +458,7 @@ def main(tmp: Path) -> bool:
     args = arguments()
     if args.command == "list":
         print("Time · AAPCS64 functions · level 6 or higher")
-        print("hedge  anvil-v1/ports × triad-v1  kernels/fold/hedge.S  16 words")
+        print("hedge  anvil-v2/ports × triad-v1  kernels/fold/hedge.S  16 words")
         print(f"cascade  {cascade.NAMESPACE}  emit cascade  1…16 words")
         print(
             f"fold  {fold.TARGET}/cone-v1 + relay-v1  kernels/fold/words.S  8,12,16 words"

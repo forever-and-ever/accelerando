@@ -35,13 +35,18 @@ PROOFS = (
     "Cone.Tree.kraft",
     "V3.Anvil.Hedge.incompatible",
     "V3.Anvil.collision",
+    "V3.Anvil.pursuit",
     "V3.Triple.booking",
     "Portfolio.choose",
     "Fold.Hedge.dispatch",
+    "Fold.Hedge.Frontier.pursuit",
+    "Fold.Hedge.Frontier.instant",
     "Fold.Hedge.optimal",
     "Fold.Hedge.choice",
     "Fold.Hedge.sum",
     "Fold.Hedge.xor",
+    "Fold.Hedge.sum_use",
+    "Fold.Hedge.xor_use",
 )
 
 
@@ -100,7 +105,7 @@ class Seal:
         print("Sum and XOR · 16 words · independent deadlines, same AAPCS64 function")
         for name, (ports, triad) in POINTS.items():
             print(f"{name:6s} {ports} ticks on ports, {triad} on triad-v1")
-        print("Anvil frontier: these pairs and no cheaper combination.")
+        print("Same frontier for completion and speculative first use.")
         print("Minimax: time 11 (Brace) · ratio 12/11 (Rake) · regret 1 (tie)")
         if "external" in self.result:
             print("matched: " + ", ".join(self.result["external"]))
@@ -134,6 +139,7 @@ def certify(tmp: Path, path: Path | None = None) -> Seal:
     symbols = {}
     proof = [
         "import Accelerando.Results.Fold.Receipt",
+        "import Accelerando.Results.Fold.Flight",
         "namespace Accelerando.Fold.Hedge",
         "set_option maxRecDepth 16384",
         "set_option maxHeartbeats 32000000",
@@ -154,6 +160,13 @@ def certify(tmp: Path, path: Path | None = None) -> Seal:
             outputs.append(f"Receipt.hedge .{op} {name}")
         proof.append(
             f"theorem {op} : Frontier .{op} {names[0]} {names[1]} := optimal (by decide +kernel) (by decide +kernel)"
+        )
+        proof.extend(
+            [
+                f"theorem {op}_use (w h : Nat) (mem : (w,h) ∈ envelope) :",
+                f"    ∀ u v, Usable .{op} h w u v ↔ (10 ≤ u ∧ 12 ≤ v) ∨ (11 ≤ u ∧ 11 ≤ v) :=",
+                f"  {op}.instant mem",
+            ]
         )
     proof.extend(f"#print axioms Accelerando.{p}" for p in PROOFS)
     proof.append("#eval IO.println (Lean.toJson [" + ",".join(outputs) + "]).compress")
@@ -182,7 +195,7 @@ def certify(tmp: Path, path: Path | None = None) -> Seal:
         "contract": "Accelerando.AArch64.Harvest.contract",
         "abi": "AAPCS64 / Linux",
         "scope": "function",
-        "models": [TARGET + "/anvil-v1/ports", TARGET + "/triad-v1"],
+        "models": [TARGET + "/anvil-v2/ports", TARGET + "/triad-v1"],
         "competitors": "Accelerando.Fold.Hedge.Feasible",
         "optimality": ["Accelerando.Fold.Hedge.sum", "Accelerando.Fold.Hedge.xor"],
         "rules": rules("Word fold", "AAPCS64"),
@@ -191,10 +204,20 @@ def certify(tmp: Path, path: Path | None = None) -> Seal:
         "frontier": POINTS,
         "assumptions": [
             "A single implementation and entry state. The clocks may assign different schedules.",
-            "Rivals execute in Anvil: arbitrary-precision registers, two-source operations with three hint bits, binary forks, no dynamic aliasing stores.",
-            "Completion includes every executed job. Mapping other ISA instructions to these shapes is not checked.",
+            "Rivals execute in Anvil: unbounded registers, compare-select, two-level vector jobs, binary forks and read-only input.",
+            "Completion charges all jobs; first use only needs the value and predicted return. Other A64 forms need separate justification.",
             "The linked functions run from a cold scoreboard with four hot instructions presented per tick, including a predicted pointer test.",
         ],
+        "first_use": {
+            "model": TARGET + "/flight-v1",
+            "competitors": "Accelerando.Fold.Hedge.Usable",
+            "theorems": [
+                "Accelerando.Fold.Hedge.sum_use",
+                "Accelerando.Fold.Hedge.xor_use",
+            ],
+            "controls_and_hint_values": [[2, 8], [3, 4], [4, 2], [5, 1]],
+            "deadline": "result ready, predicted return delivered, back end may finish later",
+        },
         "symbols": symbols,
         "schedules": schedules,
         "axioms": check_axioms(lines, PROOFS),

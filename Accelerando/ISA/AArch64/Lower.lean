@@ -12,13 +12,21 @@ def Read.assign (r : Read n c V S) (atJob : Nat) (s : Terms n c V S A) :=
     Expr.read (atJob,b) (s r.base) (s r.index) (r.select b) (r.take b)) s
 
 def Gate.assign (g : Gate S A) (s : Terms n c V S A) :=
-  put g.dst (Expr.gate (s g.left) (s g.right) (s g.extra) g.hint g.compute) s
+  put g.dst (Expr.gate (s g.left) (s g.right) (s g.extra) (s g.other) g.hint g.compute) s
+
+def binary (quiet : A) (f : S → S → S) (l r : Expr n c V S Ports A) :=
+  Expr.gate l r l l (fun _ _ => quiet) fun u v _ => f u v
+
+def Compound.assign (g : Compound S A) (s : Terms n c V S A) :=
+  put g.dst (binary g.quiet g.merge (binary g.quiet g.lo (s g.a) (s g.b))
+    (binary g.quiet g.hi (s g.c) (s g.d))) s
 
 /-- Eliminate mutable registers. Only forks survive as control. -/
 def lower : Code n c V S A B → Nat → Terms n c V S A → Program n c V S Ports A B
   | .load r next,i,s => lower next (i+1) (r.assign i s)
   | .op g next,i,s => lower next (i+1) (g.assign s)
-  | .test reg pick next,i,s => .fork (s reg) pick (fun b => lower (next b) (i+1) s)
+  | .fuse g next,i,s => lower next (i+1) (g.assign s)
+  | .test reg other pick next,i,s => .fork (s reg) (s other) pick (fun b => lower (next b) (i+1) s)
   | .ret reg,_,s => .emit (s reg)
 
 def holds (s : Terms n c V S A) (x : Input n c V) (r : File S) :=
@@ -42,15 +50,23 @@ theorem holds.op (ok : holds s x r) (g : Gate S A) :
   simp only [Gate.assign,Gate.step,put]
   split <;> simp only [Expr.eval,ok]
 
+theorem holds.fuse (ok : holds s x r) (g : Compound S A) :
+    holds (g.assign s) x (g.step r) := by
+  intro t
+  unfold holds at ok
+  simp only [Compound.assign,Compound.step,put]
+  split <;> simp only [binary,Expr.eval,ok]
+
 theorem simulate (ok : holds s x r) (p : Code n c V S A B) (i : Nat) :
     (lower p i s).run x = (run x p r).value := by
   induction p generalizing s r i with
   | ret reg => exact ok reg
   | load g next ih => exact ih (ok.load g i) _
   | op g next ih => exact ih (ok.op g) _
-  | test reg pick next ih =>
+  | fuse g next ih => exact ih (ok.fuse g) _
+  | test reg other pick next ih =>
     simp only [lower,Program.run,Program.output,run,Execution.prepend]
-    rw [ok reg]
+    rw [ok reg,ok other]
     exact ih _ ok _
 
 def compile (p : Code n c V S A B) (s : File S) := lower p 0 (Expr.lit ∘ s)

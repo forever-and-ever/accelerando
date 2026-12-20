@@ -24,7 +24,7 @@ structure Paid (t : Table n) (q : Scalar.Rival n S A B) (x : Scalar.Input n)
   choices : (q.path x).length ≤ unspent t.choices i
   deadline : (q.output x).ready t.reply ≤ d
 
-theorem transport (placed : (backend m).Run t.path t.slots d)
+theorem transport {finish : Nat} (placed : (backend m).Run t.path t.slots finish)
     (p : Machine n S A B) (values : Shadow t x r a s)
     (stream : t.carries i (run x p r).path)
     (valid : t.allows d i a (run x p r).path) :
@@ -40,30 +40,36 @@ theorem transport (placed : (backend m).Run t.path t.slots d)
   | op g next ih =>
     have tail := ih (values.compute g valid.1) stream.step.2 valid.2
     exact ⟨tail.reads,Nat.le_trans tail.choices (debit _ i).1,tail.deadline⟩
-  | test reg pick next ih =>
+  | fuse g next ih =>
+    have tail := ih (values.fuse g valid.1) stream.step.2 valid.2
+    exact ⟨tail.reads,Nat.le_trans tail.choices (debit _ i).1,tail.deadline⟩
+  | test reg other pick next ih =>
     obtain ⟨ev,later⟩ := stream.step
-    have tail := ih (pick (r reg)) values later valid.2
+    have tail := ih (pick (r reg) (r other)) values later valid.2
     simp only [lower]
     constructor
-    · rw [Spur.Program.served,values.values reg]
-      exact ⟨values.reads _,tail.reads⟩
-    · simp only [Spur.Program.path,values.values reg,List.length_append]
+    · rw [Spur.Program.served,values.values reg,values.values other]
+      exact ⟨values.reads _,values.reads _,tail.reads⟩
+    · simp only [Spur.Program.path,values.values reg,values.values other,List.length_append]
       have count := tail.choices
       have credit := debit t.choices i
-      by_cases active : (s reg).live = true
-      · have start : a reg ≤ t.issued i := valid.1 _ List.mem_cons_self
-        have late := Nat.le_trans ((s reg).floor t.reply active)
-          (Nat.le_trans (values.time reg) start)
+      by_cases active : ((s reg).live || (s other).live) = true
+      · have late : 4 ≤ t.issued i := by
+          rcases Bool.or_eq_true_iff.mp active with l|r
+          · exact Nat.le_trans ((s reg).floor t.reply l)
+              (Nat.le_trans (values.time reg) (valid.1 _ List.mem_cons_self))
+          exact Nat.le_trans ((s other).floor t.reply r)
+            (Nat.le_trans (values.time other) (valid.1 _ (List.mem_cons_of_mem _ List.mem_cons_self)))
         have := credit.2 (claim placed ev rfl late)
         simp only [if_pos active,List.length_cons,List.length_nil]
         omega
       simp only [if_neg active,List.length_nil,Nat.zero_add]
       exact Nat.le_trans count credit.1
-    rw [Spur.Program.output,values.values reg]
+    rw [Spur.Program.output,values.values reg,values.values other]
     exact tail.deadline
 
-theorem execute {p : Machine n S A B} {plan : Scalar.Plan}
-    (placed : (backend m).Run (Table.path ⟨(run x p r).path,plan⟩) plan d)
+theorem execute {finish : Nat} {p : Machine n S A B} {plan : Scalar.Plan}
+    (placed : (backend m).Run (Table.path ⟨(run x p r).path,plan⟩) plan finish)
     (valid : Table.allows ⟨(run x p r).path,plan⟩ d 0 (fun _ => 0) (run x p r).path) :
     Paid ⟨(run x p r).path,plan⟩ (compile p r) x d 0 := by
   let t : Table n := ⟨(run x p r).path,plan⟩
