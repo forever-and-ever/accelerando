@@ -8,6 +8,7 @@ from pathlib import Path
 from subprocess import CalledProcessError, run
 from tempfile import TemporaryDirectory
 
+import arbitration
 import arm
 import calls
 import clockwork
@@ -18,6 +19,7 @@ import maskbench
 import maskstudy
 import neoverse as nv
 import rate
+import recency
 import surface
 import validate
 from distinguish import diagnose
@@ -40,6 +42,11 @@ def arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="accelerando", description=__doc__)
     commands = parser.add_subparsers(required=True, dest="command")
     commands.add_parser("list", help="list results")
+    history = commands.add_parser(
+        "history", help="test store-history predictions for repeated XOR loops"
+    )
+    history.add_argument("--samples", type=Path)
+    history.add_argument("--table", action="store_true")
     check = commands.add_parser(
         "check", help="check proofs, linked bytes, evidence and differential execution"
     )
@@ -91,6 +98,7 @@ def arguments() -> argparse.Namespace:
                     graviton.PILOT,
                     *nv.SUITES,
                     *cycles.CALIBRATION,
+                    *arbitration.EXPERIMENTS,
                     "loops",
                     "grid",
                 ],
@@ -138,7 +146,12 @@ def arguments() -> argparse.Namespace:
             parser.error("xor256 has a function contract")
         if args.command == "probe":
             args.cohort = args.cohort or "grid"
-            if args.cohort not in (*cycles.CALIBRATION, "loops", "grid"):
+            if args.cohort not in (
+                *cycles.CALIBRATION,
+                *arbitration.EXPERIMENTS,
+                "loops",
+                "grid",
+            ):
                 parser.error("not an xor256 cohort")
         else:
             args.clock = args.clock or "banks-v1"
@@ -259,7 +272,10 @@ def masks(tmp: Path, args: argparse.Namespace) -> bool:
 
 def bitmap(tmp: Path, args: argparse.Namespace) -> bool:
     if args.command == "probe":
-        if args.cohort == "grid":
+        if args.cohort in arbitration.EXPERIMENTS:
+            path = tmp / "probe"
+            recency.worker(path, args.cohort)
+        elif args.cohort == "grid":
             surface.certify(tmp).replay()
             path = tmp / "grid"
         elif args.cohort == "loops":
@@ -323,6 +339,8 @@ def main(tmp: Path) -> bool:
         return True
     targets = ("Historical",) if args.command == "check" else ()
     build(*targets)
+    if args.command == "history":
+        return recency.run(tmp, args.samples, table=args.table)
     if getattr(args, "result", None) == "mask":
         return masks(tmp, args)
     if getattr(args, "result", None) == "xor256":

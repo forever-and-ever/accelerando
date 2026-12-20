@@ -1008,6 +1008,63 @@ Count rotations as measurements, not independent processors. The
 compiler and scalar bodies here are placement tests of known code,
 not held-out instruction families.
 
+## Recency of distinct service keys
+
+A FIFO of events and a stack of **distinct** keys answer different
+questions. In the latter, promote each referenced key to the front,
+removing its old position, and keep only the first c keys. Emit
+a miss on a reference not already present. A hit also promotes.
+Choose the key and the reference order as part of the model; neither
+is defined by the instruction count. In particular, changing commit
+order can change this price.
+
+A key last seen with r distinct intervening keys hits exactly when
+r < c. Running a finite word twice from empty reaches the same state
+as running it once. Thus one warm pass suffices to price any number
+of repetitions. On a fresh word every distinct required key must be
+charged at least once unless present at entry. The cold bound does
+not assume any particular ordering or replacement policy beyond
+admitting a new key only on a charged miss.
+
+### A store-history experiment
+
+Test a specific hypothesis on the same hot Neoverse V3 host class as
+banks-v1. This is a diagnostic of a missing mechanism, not a time
+certificate. Use the twelve-group validation protocol, but vary the
+number of inlined copies. Keep successive source addresses 128 bytes
+apart. Give each group one destination key: its 64-byte line. Each group
+writes 32 bytes entirely inside that line. Evaluate keys in program
+order. The pilot set varies unroll, relative address, distinct outputs,
+partial-line reuse and store order.
+
+In the scalar loop take H and M from the pilot medians with 12 and
+24 distinct destinations respectively, A, B and D at offsets 32, 64
+and 0 modulo 128. Given a cyclic word of stores, predict H + (M−H)p
+cycles per group. If neither input shares address bit 6 with the output,
+set p = 0. Otherwise p is the steady fraction of misses of a 12-key
+recency stack. This treats the miss cost as additive; hot data do not
+imply zero misses at this interface.
+
+Freeze 18 new words with 26, 29 or 31 groups. For each length use
+11, 12, 13, 14, 16 and 20 distinct keys. Choose words that separate
+models **before timing them**, not a random sample of programs. Cross
+with all 24 ordered placements on three different 32-byte quarters of
+128 bytes. This gives 432 cases on each of two fresh launches. Include
+the loop branch and counter overhead. On **each** launch require:
+
+* worst ratio of larger to smaller median or prediction at most 1.03;
+* strictly smaller mean absolute error in cycles than every alternative:
+  8, 11, 13 or 16 distinct keys; no recency charge; no bit-6 condition;
+  the last 12 references including duplicates; or a 12-key FIFO of
+  admissions. On a FIFO hit leave the queue unchanged. Price the limiting
+  periodic orbit from empty, not a finite number of warmup passes.
+
+Report two extrapolations separately, with their own 12/24 anchors:
+the scalar loop with A, B and D at offset zero, and the paired vector
+loop with offsets 32, 64 and 0. The pilot already suggests failure
+outside the main set. The campaigns do not determine a physical
+replacement policy or an exact buffer size.
+
 ## Named schedules and repeated calendars
 
 A name identifies one occurrence, not an opcode. For an ordered sequence

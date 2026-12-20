@@ -15,6 +15,13 @@ static const struct chunk moves[][4] = {
 _Static_assert(sizeof moves / sizeof *moves == count, "layout count");
 #endif
 
+#ifdef DESTINATIONS
+static const byte destinations[][31] = {
+#include "destinations.h"
+};
+_Static_assert(sizeof destinations / sizeof *destinations == count, "destination count");
+#endif
+
 static byte left[4096], right[4096], expected[4096];
 
 static void clear(void) {
@@ -59,8 +66,16 @@ static void verify(void) {
   for (unsigned i = 0; i < count; ++i) {
     clear();
     const byte *l = a + suite[i].left, *r = b + suite[i].right;
-    for (unsigned j = 0; j < suite[i].groups; ++j)
-      answer(suite[i].dst + 128 * j, l + 128 * j, r + 128 * j);
+#ifndef READ_ONLY
+    for (unsigned j = 0; j < suite[i].groups; ++j) {
+#ifdef DESTINATIONS
+      unsigned slot = destinations[i][j];
+#else
+      unsigned slot = j;
+#endif
+      answer(suite[i].dst + 128 * slot, l + 128 * j, r + 128 * j);
+    }
+#endif
     suite[i].run(out + suite[i].dst, l, r, 5);
     compare();
   }

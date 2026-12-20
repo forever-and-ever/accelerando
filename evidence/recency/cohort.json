@@ -1,0 +1,46 @@
+{
+  "arbitrage": {
+    "elf": "a0b5c888086a582360e1fba1a42412052ea22ca7bfbe43886315a271b713ff1f",
+    "loops": "8cacec81f2c649ba56f9d73418f604b7603ed62e5470e81fcc2ec5df176abe0b"
+  },
+  "arbl": {
+    "elf": "30ba96de1e500aec005b8d5a8db0bd90e4432f9cf75ad3ec48b99f2f72cdcdbb",
+    "loops": "a1a28b62e98bd0407d538749801472fa20836213afd3635128b5aa81e2ac5e66"
+  },
+  "grouping": {
+    "elf": "976a724d1cf7f63e9d6eb4c1ee28bc9451f56ee16bea685d0db20bdd0bd6c7ab",
+    "loops": "4d2a8396a1279c458508e0111577b44561223293abe048735c72a1e0a3d21420"
+  },
+  "reuse": {
+    "elf": "ca9d354758bcd268727315dff4f955c0edb30b4c3ee64d61ef279c8f0a997d38",
+    "loops": "ad1e5ec5f1ebe6b7dec10e84a9f66686c7a5ed612b8df7d442fc3ee7b9b88116"
+  },
+  "rows": {
+    "elf": "5bf63920dc56f1092ddfa93c7ed41564c5e7a1d8c85f792a5ea6cc07209d0e20",
+    "loops": "182dc4d259d8b2ab955028daa4bd078a828e2a0ac711b82662b7449c907f14ca"
+  },
+  "knots": {
+    "elf": "59dab0f63caa5c1f1258e990a1ff6d404ce107c29547ff3f709f018a26225b55",
+    "loops": "708e86b11a6073abb09ff946f1326e9cccebc8c4428d38610f25c3941928e272"
+  },
+  "words": [
+    "kgchjidhagcfbekgbdkjihecib",
+    "eglfdailhfgliecbliakbchjdf",
+    "mkcjgkimhbcdhkcfegalfeihbe",
+    "mhdnakjilkbhfdjcmegclfjidk",
+    "ekcbjfngpaicomidbflpkocnah",
+    "ebgrilshtpbfoelkjamdnlgcfq",
+    "ghkcfdkaehkibdhgbkifaejiahjcd",
+    "hdgfahjfihajchkjiedakhedfblgj",
+    "kihdfiemdflmgkebafhgciklaemjc",
+    "jcngkihlgabdgjnfhcaemdbnakehf",
+    "lhkdlpbefgindhjcpaebopmkhndmg",
+    "gjhlasgoikjenrqcpjdbrotmenfht",
+    "jcbageidfghkfbechgfdcijeahibcdi",
+    "kjaglehbijdbhklcghaecfilgeadbie",
+    "jfcikfaligbmedhlfeibgkdclimedik",
+    "chblfcmaecjklgikhafgnmfijdahkln",
+    "kjglokdpefnlamigoefjcplnhpecabf",
+    "knpmjsehrnaobkcfqdporinfabkjtlg"
+  ]
+}

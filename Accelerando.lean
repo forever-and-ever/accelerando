@@ -3,6 +3,7 @@ import Accelerando.Bounds.Service
 import Accelerando.Core.LexCost
 import Accelerando.Models.Counted
 import Accelerando.Models.Indexed
+import Accelerando.Models.Recency
 import Accelerando.Models.V3.Packets
 import Accelerando.Results.Bitset.Receipt
 import Accelerando.Results.Bitset.Atlas
