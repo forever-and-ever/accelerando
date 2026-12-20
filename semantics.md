@@ -4488,3 +4488,33 @@ The stepped refill is an experiment in time-varying capacity. Do not
 infer a universal conserved rate from a sampled mean, or the time
 of a phase change from the bucket. The constant model is a special
 case, not a hypothesis that short bursts see constant supply.
+
+## Strip rate and rigidity
+
+The strip controller takes 4 logical ticks for each run, plus at most
+nine ticks of fill and drain **once**, regardless of which lengths,
+signs, widths and unrolls occur. In each 4-tick group issue the loads
+in pairs at offsets 2…5 and their writes at 8…11. Control and
+dispatch are independently placed. Retire in order 11 logical ticks
+after dispatch: at most 10 retirements per wall tick and 110 entries
+live. This bounds occupancy even during an arbitrarily long outage.
+The service deadline covers completion; the last retirements may be
+later. Drop the quotas and each call also admits the exact structural
+period Q/2 with a single copy.
+
+At constant refill r the exact sustained time per call is
+Q(m+w)/r for 0 < r ≤ 2(m+w). Even an unbounded subsequence of
+batch lengths with a better slope and a fixed additive term is
+impossible. Quantify the near winners on the hard inputs. With W
+touch payments, M mint payments and S singleton surcharges, the
+excess points above Q(m+w) are exactly
+
+    (W−Q)(w−m) + (W+M−2Q)m + Se.
+
+Each term is nonnegative. A rival within K points of the minimum
+refill spends at most K+B excess points over the **whole** batch.
+In particular for 0 < m < w and e > 0, attaining the sustained
+rate with bounded overhead permits only boundedly many extra
+touches, excess touch-plus-mint payments and singles combined.
+Within the strip family, choosing the largest legal g minimizes
+the number of instructions executed among these time ties.

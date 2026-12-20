@@ -28,10 +28,9 @@ theorem Metered.warp (same : ∀ x ∈ xs, (plan x).length = (fees x).length)
 
 variable [DecidableEq R] {cap : Supply R} {jobs : X → List (Job R)}
 
-theorem Metered.budget (paid : Metered v fees plan xs)
-    (run : Batch cap jobs plan xs d) (start : ∀ x ∈ xs, From a (plan x))
-    {units : X → Nat} (each : ∀ x ∈ xs, units x * T ≤ (fees x).sum) :
-    demand units xs * T ≤ v.credit d - v.credit a + (T-1) := by
+theorem Metered.credit (paid : Metered v fees plan xs)
+    (run : Batch cap jobs plan xs d) (start : ∀ x ∈ xs, From a (plan x)) :
+    demand (fun x => (fees x).sum) xs ≤ v.credit d - v.credit a + (T-1) := by
   have ready (u) (m : u ∈ bills fees plan xs) : a ≤ u.tick ∧ u.tick < d := by
     obtain ⟨x,hx,pos⟩ := List.mem_flatMap.mp m
     obtain ⟨s,hs,eq⟩ := Bucket.bill.mem pos
@@ -46,6 +45,15 @@ theorem Metered.budget (paid : Metered v fees plan xs)
   refine Nat.le_trans ?_ (paid.within.window (fun u m => (ready u m).1) (fun u m => (ready u m).2))
   unfold total bills
   rw [demand_bind]
+  apply demand_mono
+  intro x m
+  exact Nat.le_of_eq (Bucket.bill.totalCost (paid.lengths x m)).symm
+
+theorem Metered.budget (paid : Metered v fees plan xs)
+    (run : Batch cap jobs plan xs d) (start : ∀ x ∈ xs, From a (plan x))
+    {units : X → Nat} (each : ∀ x ∈ xs, units x * T ≤ (fees x).sum) :
+    demand units xs * T ≤ v.credit d - v.credit a + (T-1) := by
+  refine Nat.le_trans ?_ (paid.credit run start)
   have expand (ys : List X) : demand units ys * T = demand (fun x => units x*T) ys := by
     induction ys with
     | nil => simp [demand]
@@ -53,10 +61,7 @@ theorem Metered.budget (paid : Metered v fees plan xs)
       simp only [demand,List.map_cons,List.sum_cons,Nat.add_mul] at ih ⊢
       rw [ih]
   rw [expand]
-  apply demand_mono
-  intro x m
-  have mass := Bucket.bill.totalCost (paid.lengths x m)
-  exact (show units x*T ≤ total () (Bucket.bill (fees x) (plan x)) by rw [mass]; exact each x m)
+  exact demand_mono each
 
 theorem Metered.backlog (paid : Metered v fees plan xs)
     (run : Batch cap jobs plan xs d)

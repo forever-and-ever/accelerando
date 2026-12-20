@@ -84,6 +84,17 @@ variable {n w m : Nat}
 theorem Cut.increase (h : Cut n w m) {u v : Nat} (a : w ≤ u) (b : m ≤ v) : Cut n u v :=
   ⟨Nat.le_trans h.stores a,Nat.le_trans h.combined (Nat.add_le_add a b)⟩
 
+theorem Cut.excess (h : Cut n w m) {a b : Nat} (order : b ≤ a) :
+    w*a + m*b = n*(a+b) + (w-n)*(a-b) + (w+m-2*n)*b := by
+  have owe := Nat.mul_le_mul_right b h.combined
+  have pay := Nat.mul_le_mul_right (a-b) h.stores
+  have base := Nat.mul_le_mul_left n order
+  have spent := Nat.mul_le_mul_left w order
+  rw [Nat.add_mul,Nat.mul_assoc,Nat.mul_comm 2] at owe
+  rw [Nat.mul_sub,Nat.mul_sub] at pay
+  rw [Nat.mul_add,Nat.sub_mul,Nat.mul_sub,Nat.mul_sub,Nat.sub_mul,Nat.add_mul,Nat.mul_assoc,Nat.mul_comm 2]
+  omega
+
 /-- The two extreme trades are n writes with n mints, or 2n
     writes and no mints. -/
 theorem Cut.price (h : Cut n w m) (a b : Nat) : n*(a+min a b) ≤ w*a + m*b := by
