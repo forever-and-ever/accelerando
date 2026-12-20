@@ -45,22 +45,24 @@ def experiments(cohort: str) -> Iterator[tuple[str, int, list[str]]]:
             raise ValueError(f"unknown calibration set: {cohort}")
 
 
+def identity(path: Path, data: bytes, rows: int) -> None:
+    meta = json.loads(path.with_suffix("").with_suffix(".metadata.json").read_text())
+    if (
+        meta["instance"] != "c9g.medium"
+        or not meta["cpu"].startswith("0x41,0xd84,1, ")
+        or not meta["cpu"].endswith(" 16")
+        or meta["rows"] != rows
+        or meta["samples_sha256"] != digest(data)
+        or not re.fullmatch("[0-9a-f]{64}", meta["sha256"])
+    ):
+        raise ValueError(f"{path}: wrong CPU, sample digest or launch identity")
+
+
 def read(path: Path, cases: Roster, *, recorded: bool = False) -> Timings:
     data = contents(path)
     header, *rows = data.decode("ascii").splitlines()
     if recorded:
-        meta = json.loads(
-            path.with_suffix("").with_suffix(".metadata.json").read_text()
-        )
-        if (
-            meta["instance"] != "c9g.medium"
-            or not meta["cpu"].startswith("0x41,0xd84,1, ")
-            or not meta["cpu"].endswith(" 16")
-            or meta["rows"] != len(rows)
-            or meta["samples_sha256"] != digest(data)
-            or not re.fullmatch("[0-9a-f]{64}", meta["sha256"])
-        ):
-            raise ValueError(f"{path}: wrong CPU, sample digest or launch identity")
+        identity(path, data, len(rows))
     if header != HEADER or len(rows) != ROUNDS * len(cases):
         raise ValueError(f"{path}: wrong header or cohort size")
     samples: dict[str, list[int]] = {n: [] for n in cases}
@@ -93,17 +95,23 @@ def calibration() -> dict[str, Timings]:
     return observed
 
 
-def holdout(
-    cases: Roster, labels: tuple[str, ...], suffix: str = ".tsv"
-) -> dict[str, Timings]:
+def replicas(base: Path, labels: tuple[str, ...], worker: str | None = None) -> None:
     records = [
-        json.loads((DATA / (tag + ".metadata.json")).read_text()) for tag in labels
+        json.loads((base / (tag + ".metadata.json")).read_text()) for tag in labels
     ]
     if (
         len({r["samples_sha256"] for r in records}) != len(labels)
         or len({r["sha256"] for r in records}) != 1
+        or len({r["when"] for r in records}) != len(labels)
+        or (worker is not None and records[0]["sha256"] != worker)
     ):
         raise ValueError("need distinct launches of the same worker")
+
+
+def holdout(
+    cases: Roster, labels: tuple[str, ...], suffix: str = ".tsv"
+) -> dict[str, Timings]:
+    replicas(DATA, labels)
     return {tag: read(DATA / (tag + suffix), cases, recorded=True) for tag in labels}
 
 

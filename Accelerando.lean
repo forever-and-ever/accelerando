@@ -6,6 +6,7 @@ import Accelerando.Models.Indexed
 import Accelerando.Models.V3.Packets
 import Accelerando.Results.Bitset.Receipt
 import Accelerando.Results.Bitset.Atlas
+import Accelerando.Results.Dense.Receipt
 import Accelerando.Results.Json.Inline
 import Accelerando.Results.Json.Optimal
 import Accelerando.Results.Raid5.Readback

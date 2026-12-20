@@ -12,7 +12,10 @@ import arm
 import calls
 import clockwork
 import cycles
+import dense
 import graviton
+import maskbench
+import maskstudy
 import neoverse as nv
 import rate
 import surface
@@ -54,11 +57,14 @@ def arguments() -> argparse.Namespace:
         proof = name in {"bounds", "certify"}
         results = ["raid5"]
         if proof or name in ("probe", "validate"):
-            results.append("xor256")
+            results.extend(("xor256", "mask"))
         if proof:
             results.extend(("sad16", "json-prefix"))
         cmd.add_argument("result", choices=results)
         if proof:
+            cmd.add_argument(
+                "--bytes", type=int, metavar="N", help="mask size (default: 8192)"
+            )
             cmd.add_argument(
                 "--target", choices=["zen2", *nv.CORES, "aarch64", "x86_64"]
             )
@@ -68,8 +74,8 @@ def arguments() -> argparse.Namespace:
             cmd.add_argument("--model", type=Model, choices=list(Model))
             cmd.add_argument(
                 "--clock",
-                choices=("issue-v1", "banks-v1"),
-                help="AArch64 xor256 schedule model",
+                choices=("issue-v1", "banks-v1", "weave-v1"),
+                help="AArch64 schedule model",
             )
         if proof:
             cmd.add_argument(
@@ -106,6 +112,25 @@ def arguments() -> argparse.Namespace:
         elif name == "measure":
             cmd.add_argument("measure", type=Path, metavar="NEW.tsv")
     args = parser.parse_args()
+    if getattr(args, "result", None) == "mask":
+        if (
+            args.target not in (None, "neoverse-v3")
+            or getattr(args, "model", None)
+            or getattr(args, "clock", None) not in (None, "weave-v1")
+            or getattr(args, "cohort", None)
+            or getattr(args, "scope", None) == "region"
+        ):
+            parser.error(
+                "mask uses weave-v1, AAPCS64 function, neoverse-v3, one cohort"
+            )
+        if getattr(args, "bytes", None) is None:
+            args.bytes = dense.SIZE
+        return args
+    if (
+        getattr(args, "bytes", None) is not None
+        or getattr(args, "clock", None) == "weave-v1"
+    ):
+        parser.error("--bytes and weave-v1 are for mask")
     if getattr(args, "result", None) == "xor256":
         if args.target not in (None, "neoverse-v3") or getattr(args, "model", None):
             parser.error("xor256 uses --clock on neoverse-v3")
@@ -209,6 +234,29 @@ def neoverse(tmp: Path, args: argparse.Namespace) -> bool:
     return True
 
 
+def copy_probe(path: Path, output: Path) -> None:
+    with output.open("xb") as out:
+        out.write(path.read_bytes())
+    output.chmod(0o700)
+
+
+def masks(tmp: Path, args: argparse.Namespace) -> bool:
+    seal = dense.certify(tmp, args.bytes, getattr(args, "elf", None))
+    if args.bytes == dense.SIZE:
+        seal.replay()
+    if args.command == "probe":
+        copy_probe(maskbench.worker(tmp, seal), args.output)
+    elif args.command == "validate":
+        results = maskstudy.compare(seal, args.samples)
+        results.report(table=args.table)
+        return not results.forecast().misses
+    elif getattr(args, "json", False):
+        print(json.dumps(seal.result, indent=2))
+    else:
+        seal.report()
+    return True
+
+
 def bitmap(tmp: Path, args: argparse.Namespace) -> bool:
     if args.command == "probe":
         if args.cohort == "grid":
@@ -220,9 +268,7 @@ def bitmap(tmp: Path, args: argparse.Namespace) -> bool:
         else:
             path = tmp / "pilot"
             rate.link(path, cycles.experiments(args.cohort))
-        with args.output.open("xb") as out:
-            out.write(path.read_bytes())
-        args.output.chmod(0o700)
+        copy_probe(path, args.output)
         return True
     if args.clock == "banks-v1":
         atlas = surface.certify(tmp, getattr(args, "elf", None))
@@ -250,6 +296,9 @@ def main(tmp: Path) -> bool:
     if args.command == "list":
         print("Time · level 6 · AAPCS64 functions")
         print(
+            f"mask  {dense.NAMESPACE}  kernels/dense/mask.S  --bytes 512…33553920 by 512"
+        )
+        print(
             f"xor256  {surface.NAMESPACE}  kernels/bitset/xor256.S + calibration/schedule/stock.S"
         )
         print(f"xor256  {clockwork.NAMESPACE}  --clock issue-v1")
@@ -273,6 +322,8 @@ def main(tmp: Path) -> bool:
         return True
     targets = ("Historical",) if args.command == "check" else ()
     build(*targets)
+    if getattr(args, "result", None) == "mask":
+        return masks(tmp, args)
     if getattr(args, "result", None) == "xor256":
         return bitmap(tmp, args)
     if getattr(args, "scope", None) == "function":
@@ -314,6 +365,9 @@ def main(tmp: Path) -> bool:
     if proof.receipt() != json.loads((EVIDENCE / "raid5.json").read_text()):
         raise ValueError("receipt does not match evidence/raid5.json")
     if args.command == "check":
+        product = dense.certify(tmp)
+        product.replay()
+        maskbench.worker(tmp, product)
         surface.replay(surface.certify(tmp))
         cycles.replay(clockwork.certify(tmp))
         graviton.check(tmp)

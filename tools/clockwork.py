@@ -143,21 +143,20 @@ def link(tmp: Path, exe: Path) -> dict[str, Any]:
     }
 
 
-def matches(path: Path, symbols: dict[str, Any], kernels: tuple[str, ...]) -> list[str]:
+def matches(path: Path, symbols: dict[str, Any], names: tuple[str, ...]) -> list[str]:
     image = Image.read(path, machine=183)
     with path.open("rb") as elf:
         header = elf.read(18)
     if int.from_bytes(header[16:18], "little") not in (2, 3):
         raise ValueError("provide a linked AArch64 executable or shared object")
     found = []
-    for k in kernels:
-        name = f"xor256_{k}"
+    for name in names:
         if name in image.symbols:
             if image.function(name).hex() != symbols[name]["hex"]:
                 raise ValueError(f"{path}: {name} differs from the certified body")
             found.append(name)
     if not found:
-        raise ValueError(f"{path}: no matching sized xor256 function symbols")
+        raise ValueError(f"{path}: expected a sized symbol from {', '.join(names)}")
     return found
 
 
@@ -166,5 +165,7 @@ def certify(tmp: Path, path: Path | None = None) -> Seal:
     batch = bitmap.worker(exe)
     result = link(tmp, exe)
     if path is not None:
-        result["external"] = matches(path, result["symbols"], bitmap.KERNELS)
+        result["external"] = matches(
+            path, result["symbols"], tuple(f"xor256_{k}" for k in bitmap.KERNELS)
+        )
     return Seal(result, batch)

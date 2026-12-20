@@ -155,7 +155,9 @@ def certify(tmp: Path, path: Path | None = None) -> Atlas:
     roster = bitmap.grid(exe)
     result = link(tmp, exe)
     if path is not None:
-        result["external"] = matches(path, result["symbols"], bitmap.GRID)
+        result["external"] = matches(
+            path, result["symbols"], tuple(f"xor256_{k}" for k in bitmap.GRID)
+        )
     return Atlas(result, roster)
 
 

@@ -5,11 +5,14 @@ namespace Accelerando.AArch64.Block
 open Tape
 
 inductive Logic where
-  | xor
+  | xor | inter | union | diff
   deriving Repr, DecidableEq
 
 def eval : Logic → BitVec 8 → BitVec 8 → BitVec 8
   | .xor => (· ^^^ ·)
+  | .inter => (· &&& ·)
+  | .union => (· ||| ·)
+  | .diff => fun a b => a &&& ~~~b
 
 inductive Access where
   | x | pair (second : Nat) | q
@@ -33,6 +36,9 @@ def decode (w : Nat) : Option Insn := do
   if w &&& 0xffe00000 == 0xa9000000 then return .store (.pair second) d n pair
   if w &&& 0xffe0fc00 == 0xca000000 then return .mix false .xor d n m
   if w &&& 0xffe0fc00 == 0x6e201c00 then return .mix true .xor d n m
+  if w &&& 0xffe0fc00 == 0x4e201c00 then return .mix true .inter d n m
+  if w &&& 0xffe0fc00 == 0x4ea01c00 then return .mix true .union d n m
+  if w &&& 0xffe0fc00 == 0x4e601c00 then return .mix true .diff d n m
   match w &&& 0xffc00000 with
   | 0xf9400000 => return .load .x d n (8*imm)
   | 0xf9000000 => return .store .x d n (8*imm)

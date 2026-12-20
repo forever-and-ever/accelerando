@@ -918,6 +918,215 @@ Count rotations as measurements, not independent processors. The
 compiler and scalar bodies here are placement tests of known code,
 not held-out instruction families.
 
+## Named schedules and repeated calendars
+
+A name identifies one occurrence, not an opcode. For an ordered sequence
+of distinct names allocate a dispatch job for every name, then an
+execution job for every name. Order consecutive dispatch starts. Issue
+requires the corresponding dispatch start and every named dependency.
+An issue dependency specifies the predecessor name, start or completion,
+and a nonnegative lag. A missing name does not denote a ready input.
+Resolve these links to ordinary job indices. Use the same placement and
+capacity tests as for a flat schedule.
+
+A calendar is a supply of **slots**, not a substitute for these tests.
+One way to prove capacity is to inject actual occurrences into a larger
+schedule with identical reservations. Reordering and dropping jobs there
+is harmless for capacity; edge and route checks still use the actual
+occurrences. Two useful constructions for the larger schedule:
+
+* A motif which fits folded modulo P can be repeated m times, translated
+  by 0, P, …, (m−1)P, and folded modulo mP. Each reservation can hit a
+  given tick at most once. Supply must be stationary.
+* A finite motif fitting in W ticks can be placed on nonoverlapping
+  intervals of width W inside a period. Gaps need not be uniform.
+
+Calendars can be superposed if their **combined** demands fit. In
+particular disjoint resources suffice. Capacity in the pooled calendar
+also bounds each standalone placement.
+
+## AArch64 / Neoverse V3 / weave-v1
+
+This clock takes a named stream. Use the forms, issue latencies,
+result and pair limits of issue-v1 ports, and the service limits of
+banks-v1. Charge each normalized beat for dispatch and execution.
+Each memory beat pays for a packet setup and the banks it touches,
+except that two reciprocal vector store beats may share one setup,
+on the first beat. Both issue together and pay for their respective
+sectors. Each memory beat still contributes one to the redundant
+five-beat cap. Address bases are ready at entry. A changed pointer is
+not ready again until its producer completes. A condition branch waits
+for its flag producer. Predict control including loop exits and return
+perfectly. Do not serialize later independent work behind the branch.
+Completion still requires every job, including the last store.
+
+The objective is the independent-call interval under this single
+clock. A stronger witness can additionally bound the time from each
+operation's dispatch to its completion, on that **same** train. Any
+restriction of schedules that retains the train preserves the minimum.
+A bound on residence time is not a count of physical queue entries.
+Isolated completion time is a separate objective.
+
+### Dense function
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Inputs | Two N-byte bitmaps. N = 512 n, 1 ≤ n ≤ 65535, fixed at assembly time. | Whole panels and a single 16-bit loop count. |
+| Result | Write N bytes of A AND B, A OR B, A XOR B or A AND NOT B. No other output. | Replaces a dense Boolean pass without computing cardinality. |
+| Charge | Through RET on weave-v1. Minimize the worst independent-call interval. | Count loop control while allowing independent panels and calls to overlap. |
+
+Compute on the entry bytes. Bit numbering is immaterial if all arrays
+use the same convention. The mathematical calendar grants L1 service
+even at sizes that would exceed a physical cache.
+
+### Dense function on AAPCS64
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Arguments | X0 writable destination, X1 and X2 readable sources. Nonwrapping N-byte spans, bases aligned to 16. Sources may overlap. Destination must equal or be disjoint from each. | One sector per Q beat; no partial overlap that can destroy a future input. |
+| Projection | Keep memory outside the destination. Replay on original input observations; all timed work has a named occurrence. | Admit changes of algorithm, instruction set extension, order, and scratch space, without free observations. |
+
+Memory in the postcondition is the public projection. Private stack
+bytes do not have to be restored. The model prices all allowed
+placements. Equal addresses do not waive
+a charge. Subtract the first destination sector from all bank numbers
+modulo eight.
+
+### Competitors and observation
+
+Use the same clock for every implementation. Require the common
+replacement, safety and projection rules. The lower proof grants any
+private computation, scratch, access order, control and choice of legal
+schedule. It uses only the following relaxation on the experiment with
+three separate arrays and fixed other state:
+
+* Attach to each normalized beat the positions in the two original
+  inputs it observes. A read observes at most its form's width in
+  bytes. No other beat gains original input information. Include
+  indirect, implicit and speculative observations used by a result.
+* On any input agreeing at all those positions that path can be
+  replayed with the same returned output. This does not require a
+  fixed probe order across paths. It rules out uncharged advice, even
+  advice used only for addressing or branch selection.
+
+Realizing the named stream and this observation law for arbitrary
+machine code is a projection assumption. The witness decoder does
+not bound the vocabulary of rivals. On a reference input choose both
+operands all ones for intersection, both zero for union or symmetric
+difference, and ones then zero for relative complement. Changing a
+single input byte can change the answer at its position, so the run
+needs 2N distinct byte observations. One beat carries at most 16 and
+at most three issue per tick. Thus any period P for k copies must
+satisfy 64 n k ≤ 3 P.
+
+### Dense witness
+
+Recognize a little-endian MOVZ setting X3 to n, a straight-line panel
+of paired Q loads, 128-bit logical instructions and paired Q stores,
+then increments of all three pointers by 512, SUBS X3,X3,#1, B.NE to
+the panel head and RET X30. The counter reaches zero after n panels.
+Use only volatile vector registers; every source must have a current
+definition. Track operand order, sector offsets, producers, store
+pairing and output expressions. Reject reads of an already overwritten
+sector in the panel. Successive panels use the next disjoint offsets;
+past stores therefore cannot corrupt a future input even in place.
+Execute memory operations in instruction order. Expand a Q pair into
+its two consecutive beats. Each load takes 16 bytes from the current
+memory and defines one Q register. Each logical operation combines
+corresponding bytes of the two current Q registers, in operand order.
+Each store changes precisely those 16 bytes to the current register
+value. Check bounds at every access. The only flag read is Z from the
+last decrement. Pointers and counter have 64-bit arithmetic. The
+sequential result and preserved registers must agree with the panel
+summary; earlier stores cannot be ignored just because they lie in the
+same panel. One lane expression denotes the same operation at all
+sixteen positions, with the actual byte read at that position.
+
+### Dense calendar
+
+Three independent calls use 3 n panels of 32 sectors each. Start
+panel p's dispatch at floor(64 p / 3), numbering panels from zero.
+Dispatch its operations in code order, using at most 21 ticks. Reserve
+control slots even on panels which need no setup or return.
+
+To price data service, give each input its own permutation **for
+scheduling only**. Within a group of eight consecutive sectors, map
+each input sector to its actual bank, relative to the destination.
+Use identity order for output sectors and arithmetic. Number these
+virtual sectors consecutively across the train. Pair them into
+virtual tiles of two sectors, and take the tiles three at a time.
+These triples can straddle calls. This changes no instruction, byte
+source, dependency or result.
+
+For triple g, start at 13 + 4g. Use the following relative ticks for
+tiles i = 0, 1, 2. Low and high mean the even and odd virtual sectors.
+
+| Work | Tick |
+|---|---|
+| Both left loads | i |
+| Right low load | (i + 2) mod 3 |
+| Right high load | 3 |
+| Both logical operations, pipes 2 and 3 | 13 + (i + 1) mod 3 |
+| Paired store, pipes 0 and 1 | 16 + (i + 1) mod 3 |
+
+The arithmetic consumes the two **physical** inputs at the original
+logical position. At a store tick the three concurrent reads avoid
+both of its banks. The pattern of bank numbers repeats every four
+triples. Hence a 16-tick motif suffices to check all service, even
+when the inputs and output have different phases. The interval is
+64 n / 3 cycles, including control. This is an existence statement
+about a joint schedule, not an assertion that hardware finds it.
+
+### Dense caller experiment
+
+Freeze the assembled 8,192-byte specialization, five compiler
+controls per operation and the eight placements in
+`evidence/dense/cohort.json` before three fresh c9g.medium launches.
+Use one pinned thread. Run every case in every one of 27 shuffled
+rounds. Verify canaries and results before timing, including exact
+aliases and overlapping inputs on the witness. All timing inputs are
+disjoint. Count user cycles and instructions together, enabled time
+equal to running time. Reject a launch with a wrong case, missing
+sample, overlapping measurement, nonpositive reading or an instruction
+count off by more than 500 per batch. Do not trim outliers.
+
+For each hot case take the median of the 27 batches, separately per
+launch, then divide by 16,384 calls. Each batch follows 512 warm calls
+on the same arrays. Include the direct caller, loop and measurement
+overhead; subtract nothing. Also report elapsed ns per call. Compare
+the witness to the byte loop (`plain`), the word loop (`words`) and
+the fastest median among all five controls, on the same operation,
+placement and launch. A speed ratio is control divided by witness.
+Primary product test: page-aligned XOR must beat the byte loop by
+at least 10% in throughput on each launch, in both cycles and ns.
+Stronger test: at least 5% against the fastest of all controls for
+each operation and every placement with line-contained store pairs
+on every launch, in cycles. Score the other two placements,
+`cross` and `shift`, separately: half their store pairs cross a
+64-byte line. We expect larger gaps there.
+
+For all 96 hot witness medians report gross cycles divided by
+1,024/3. A median below one challenges the physical read floor.
+The engineering target is ≤1.10 for page-aligned XOR. Separately
+test the naive forecast that a processor realizes the model optimum
+directly: a miss means the larger value exceeds 6/5 of the smaller;
+one miss fails. We expect this forecast to fail. The caller, counter
+boundary, repeated addresses and possible hardware stalls are outside
+the independent callee theorem. This does not validate forecasts for
+arbitrary code. The instruction order was selected in earlier
+experiments on this CPU family. The launches, not the problem, are fresh.
+
+Keep these diagnostics out of the score:
+
+* XOR passes cycling through 16 or 8,192 triples of bitmaps
+  (384 KiB or 192 MiB in aggregate).
+* Timestamped trains of 128 short 128-call XOR batches per round.
+  Report the fraction below 400 cycles per call. An exploratory
+  oscillation straddled this threshold; it need not have two modes.
+* Chained calls on the same destination, also supplied as the
+  left operand, the right operand or both. Inputs evolve and may
+  become constant. Do not run a restricted C control on aliases.
+
 ## Publication
 
 The live results admit only level 6 or stronger time certificates with
