@@ -1,5 +1,5 @@
 import Accelerando.Results.Sieve.Borrow
-import Accelerando.Results.Sieve.Optimal
+import Accelerando.Results.Sieve.Queue
 import Lean.Data.Json
 
 namespace Accelerando.Sieve

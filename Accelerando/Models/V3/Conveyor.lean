@@ -70,8 +70,8 @@ def clock (K : Type) [DecidableEq K] : Model (List (Op K)) Port :=
 
 variable [DecidableEq K]
 
-theorem service (tr : List (Op K)) {p : Plan Port} {w : Workload}
-    (ok : Legal supply w ((clock K).lower tr) p) : demand Op.reads tr ≤ demand (meter .read) p := by
+theorem service (tr : List (Op K)) {p : Plan Port} {w : Workload} {cap : Supply Port}
+    (ok : Legal cap w ((clock K).lower tr) p) : demand Op.reads tr ≤ demand (meter .read) p := by
   refine Nat.le_trans ?_ (Scoreboard.debit (code := tr.map Op.expand) ok .read)
   have exactFee (op : Op K) : Scoreboard.fee .read op.expand = op.reads := by
     rcases op with ⟨f,_,_⟩

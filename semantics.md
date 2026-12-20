@@ -4327,6 +4327,15 @@ how long it can take to see k more openings. Counting openings alone
 cannot price that gap in wall ticks. These inequalities apply to every
 ordered prefix, including its completion in a longer stream.
 
+Apply the same rule to Sieve with the read port in place of the
+write port. On ASCII inputs give each request Q slots at width 3.
+Count the three final ticks of read clearance in **wall** time.
+A rival finishing by d must have D openings before d−3. The
+controller needs D+47 openings in all. Under constant supply this is
+a prefix gap of at most 44 ticks. At Q ≥ 1309 the elapsed time
+from that request's release until its prefix finishes is at most
+11/10 of the competing elapsed time, even with gaps between requests.
+
 For a general capacity function b(t), not necessarily binary,
 a request with release a and demand q advances the cumulative
 slot cursor from c to max(c, sum_{t<a} b(t)) + q. The resulting

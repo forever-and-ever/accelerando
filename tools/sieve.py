@@ -40,6 +40,15 @@ PROOFS = (
     "Sieve.saturated",
     "Sieve.stream",
     "Sieve.optimal",
+    "Sieve.valid",
+    "Sieve.released",
+    "Sieve.causal",
+    "Sieve.contest",
+    "Sieve.tenth",
+    "Sieve.supplyAt",
+    "Sieve.online",
+    "Sieve.blackout",
+    "Sieve.catchup",
     "Sieve.linked",
 )
 
@@ -109,6 +118,7 @@ def certify(tmp: Path, path: Path | None = None) -> Seal:
         "workload": "Independent calls. Worst over contents at fixed length and base.",
         "interval": "Q/3 ticks per invocation; Q aligned 16-byte sectors",
         "batch": "ceil(sum Q / 3) + 3 to + 47 ticks on nonempty batches of ASCII",
+        "queue": "Online release prefixes: at most 44 ticks behind clairvoyant; ≤1.1× response at Q ≥ 1309.",
         "assumptions": [
             "The A64 encodings implement the stated instruction effects, including inactive SVE lanes.",
             "Each competing implementation projects to charged operations and admits replay on its observed sectors.",
