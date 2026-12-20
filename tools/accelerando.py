@@ -421,7 +421,9 @@ def main(tmp: Path) -> bool:
     if args.command == "check":
         paced = salvo.certify(tmp)
         paced.replay()
-        tandem.worker(tmp, tandem.roster(paced, dense.certify(tmp, 512)))
+        versions = tandem.roster(paced, dense.certify(tmp, 512))
+        tandem.worker(tmp, versions)
+        tandem.replay(paced, versions).report(table=False)
         product = dense.certify(tmp)
         maskbench.worker(tmp, product)
         maskstudy.replay(product).report(table=False)

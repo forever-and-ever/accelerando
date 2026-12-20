@@ -22,6 +22,7 @@ COHORT = salvo.DATA / "cohort.json"
 WITNESS = "mixed"
 VECS = dense.symbol("xor", 512)
 METHODS = {WITNESS: salvo.NAME, "plain": "plain", "unrolled": "unrolled", "dense": VECS}
+WORKER = "e5b0c4572c12731b37ac342ecaf4397b4482ce8363c15564d42c697a06a27d40"
 LAUNCHES = ("pace-a", "pace-b", "pace-c")
 
 
@@ -216,7 +217,7 @@ def compare(
     trials = batches(bodies)
     if samples:
         return Study(seal.minimum, {samples.name: callers.read(trials, samples)})
-    cycles.replicas(salvo.DATA, LAUNCHES)
+    cycles.replicas(salvo.DATA, LAUNCHES, WORKER)
     return Study(
         seal.minimum,
         {
@@ -224,3 +225,19 @@ def compare(
             for n in LAUNCHES
         },
     )
+
+
+def replay(seal: salvo.Seal, bodies: dict[str, Body]) -> Study:
+    study = compare(seal, bodies)
+    if (
+        study.forecast().misses != 48
+        or any(row.observed < row.prediction for row in study.forecast().rows)
+        or any(
+            all(x[m].cycles > x[WITNESS].cycles for m in METHODS if m != WITNESS)
+            for _, _, x in study.hot()
+        )
+        or max(study.scale(False)) >= Fraction(21, 20)
+        or sum(r > 1 for r in study.scale(True)) != 47
+    ):
+        raise ValueError("xor4096 comparison did not reproduce")
+    return study
