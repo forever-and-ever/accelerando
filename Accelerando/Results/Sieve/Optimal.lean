@@ -51,9 +51,9 @@ theorem stream (xs : List Slice) :
 /-- Full price interval, not a stand-alone read bound. The comparison
     holds even against any nondeterministic path that returns correctly
     on the chosen all-ASCII call and implements the full contract. -/
-structure Frontier (q : Slice) : Prop where
-  implements : Uniform (function program) (contract q) (path q)
-  admitted : Accounts q (function program)
+structure Frontier (q : Slice) (code : List Nat) : Prop where
+  implements : Uniform (function code) (contract q) (path q)
+  admitted : Accounts q (function code)
   attained : Repeats supply (work q) q.sectors (train q)
   copies : (train q).length = 3
   minimum : ∀ {K : Type} [DecidableEq K] {rival : Behavior Entry (List (Op K))}
@@ -62,7 +62,7 @@ structure Frontier (q : Slice) : Prop where
     ∀ {period : Nat} {schedule : Train Port},
       Repeats supply ((clock K).lower ops) period schedule → schedule.length*q.sectors ≤ period*3
 
-theorem optimal (q : Slice) : Frontier q :=
+theorem optimal (q : Slice) : Frontier q program :=
   ⟨correct q,accounted q,saturated q,rfl,fun paid right legal white ran =>
     lower paid right legal white ran⟩
 

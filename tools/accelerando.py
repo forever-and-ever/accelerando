@@ -29,7 +29,11 @@ import maskstudy
 import neoverse as nv
 import rate
 import recency
+import rust
 import salvo
+import sieve
+import sievebench
+import sievestudy
 import sonar
 import surface
 import tandem
@@ -111,6 +115,7 @@ def arguments() -> argparse.Namespace:
                     "cascade",
                     "hedge",
                     "turn",
+                    "sieve",
                 )
             )
         if proof:
@@ -150,6 +155,7 @@ def arguments() -> argparse.Namespace:
                     "loops",
                     "grid",
                     "sonar",
+                    *sievestudy.COHORTS,
                 ],
             )
             cmd.add_argument("output", type=Path, metavar="NEW_ELF")
@@ -166,7 +172,7 @@ def arguments() -> argparse.Namespace:
             )
         elif name == "validate":
             cmd.add_argument("--samples", type=Path)
-            cmd.add_argument("--cohort", choices=["sonar"])
+            cmd.add_argument("--cohort", choices=["sonar", *sievestudy.COHORTS])
             cmd.add_argument("--table", action="store_true")
         elif name == "calibrate":
             cmd.add_argument(
@@ -189,6 +195,26 @@ def arguments() -> argparse.Namespace:
         or getattr(args, "op", None) is not None
     ) and (args.result != "mask" or not (args.panel and args.op and args.elf)):
         parser.error("use certify mask --panel SYMBOL --op OP --elf FILE")
+    cohort = getattr(args, "cohort", None)
+    if getattr(args, "result", None) == "sieve":
+        if (
+            args.target not in (None, "neoverse-v3")
+            or getattr(args, "bytes", None) is not None
+            or getattr(args, "clock", None)
+            or getattr(args, "model", None)
+            or getattr(args, "scope", None) == "region"
+            or (cohort and cohort not in sievestudy.COHORTS)
+            or (
+                not cohort
+                and (args.command == "probe" or getattr(args, "samples", None))
+            )
+        ):
+            parser.error(
+                "sieve uses a neoverse-v3 function; specify --cohort for probe or --samples"
+            )
+        return args
+    if cohort in sievestudy.COHORTS:
+        parser.error(f"{cohort} is a sieve cohort")
     if getattr(args, "cohort", None) == "sonar" and args.result != "turn":
         parser.error("sonar is a turn cohort")
     if getattr(args, "result", None) in {"mask", "hot-mask"}:
@@ -476,6 +502,7 @@ def main(tmp: Path) -> bool:
     args = arguments()
     if args.command == "list":
         print("Time · AAPCS64 functions · level 6 or higher")
+        print(f"sieve  {sieve.MODEL}  crates/sieve/src/sieve.S  ≥176 sectors")
         print(
             f"turn  {turn.TARGET}/rotor-v1 × rotor-direct  kernels/fold/turn.S  14 words"
         )
@@ -512,6 +539,8 @@ def main(tmp: Path) -> bool:
                 f"raid5  accelerando/aarch64/{target}/{clocks}  kernels/raid5/aarch64/rebuild256.S"
             )
         return True
+    if args.command == "check":
+        rust.gate("verify")
     targets = ("Historical",) if args.command == "check" else ()
     build(*targets)
     if getattr(args, "result", None) == "cascade":
@@ -528,6 +557,23 @@ def main(tmp: Path) -> bool:
         return recency.run(tmp, args.samples, table=args.table)
     if getattr(args, "result", None) in {"mask", "hot-mask"}:
         return masks(tmp, args)
+    if getattr(args, "result", None) == "sieve":
+        scanner = sieve.certify(tmp, getattr(args, "elf", None))
+        if args.command == "probe":
+            panel, cpu = sievestudy.COHORTS[args.cohort]
+            binary = tmp / "worker"
+            sievebench.probe(tmp, binary, panel, cpu)
+            clockwork.matches(binary, scanner.result["symbols"], (sievebench.SYMBOL,))
+            copy_probe(binary, args.output)
+        elif args.command == "validate":
+            assessment = sievestudy.compare(scanner, args.cohort, args.samples)
+            assessment.report(table=args.table)
+            return assessment.passes()
+        elif getattr(args, "json", False):
+            print(json.dumps(scanner.result, indent=2))
+        else:
+            scanner.report()
+        return True
     if getattr(args, "result", None) == "turn":
         if getattr(args, "cohort", None) == "sonar":
             ping = sonar.worker(tmp)
@@ -637,6 +683,7 @@ def main(tmp: Path) -> bool:
         selected = hotbench.certify(tmp)
         hotbench.worker(tmp, selected)
         hotstudy.replay(selected).report(table=False)
+        sievestudy.replay(sieve.certify(tmp)).report(table=False)
         turnstudy.replay(tmp, turn.certify(tmp)).report(table=False)
         sonar.replay(tmp).report(table=False)
         duel = hedge.certify(tmp)

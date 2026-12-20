@@ -3951,18 +3951,20 @@ folding all the cells modulo the proposed period.
 
 ## Long ASCII / Sieve / aperture of the call
 
-At entry X0 holds a byte pointer p, X1 a length n. Ordinary Linux
-AAPCS64 rules above, SVE available. Require n ≤ 2^63−1, p+n < 2^64,
-and read permission throughout [p,p+n). Forbid access to the bytes
-outside the slice as part of an input load, even on a readable page.
-Return 1 in W0 if every byte is below 128, 0 otherwise. Preserve all
-input bytes. All contents and all alignments qualify subject to
+### ASCII function
 
-    Q = ceil(((p mod 16) + n) / 16) ≥ 176.
+| Rule | Obligation | Reason |
+|---|---|---|
+| Inputs | Any n bytes at p. Only [p,p+n) is readable input. Q = ceil(((p mod 16) + n) / 16) ≥ 176. | Seven compressed pairs buy enough dispatch slots for entry and exit. No padding, alignment or prior validation. |
+| Result | Return 1 if every byte is below 128, else 0. Preserve the input. | A positive answer suffices to borrow a UTF-8 string. |
+| Charge | Independent hot calls, through the return. Minimize worst-case interval over contents at fixed p and n. | Stream processing with the next pointer and length ready. |
 
-The size threshold makes room for seven compressed pairs of loop
-iterations. It is a sufficient condition on a schedule, not a timing
-measurement. The function has no encoding or UTF-8 precondition.
+### ASCII function on AAPCS64
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Arguments | X0 = p, X1 = n, W0 = result. SVE available, n ≤ 2^63−1, p+n < 2^64. | Linux base PCS, non-wrapping Rust slice. |
+| Projection | Charge every active input sector. Replay the return on agreement there. Only the low 16 SVE bytes affect the result. | Account for adaptive tests and masked edges. Timing assumes 128-bit SVE. |
 
 ### Neoverse V3 / sieve-v1
 

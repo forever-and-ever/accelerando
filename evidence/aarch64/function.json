@@ -18,7 +18,7 @@
   "transfer": "Accelerando.Raid5.Arm.Function.transfer",
   "proof": "Accelerando/Results/Raid5/ArmCall.lean",
   "contract": "Page function",
-  "contract_sha256": "8514abc70b44c3e31e5beb97a84ef4bfe74e30c530ca1df70fc0ce5a763490c2",
+  "contract_sha256": "0b62fa01a613e655f1fb26d56a193ad446a85063367fdce4ba2d1a0804100bd9",
   "rules": {
     "function": [
       {
