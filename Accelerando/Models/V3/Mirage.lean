@@ -1,4 +1,5 @@
 import Accelerando.Models.V3.Gallery
+import Accelerando.Models.V3.Sale
 
 namespace Accelerando.V3.Anvil.Gallery
 open AArch64.Anvil Words
@@ -87,7 +88,7 @@ theorem admits (u w k : Nat) (width : 0 < w) (cap : 3 ≤ k) :
   rw [slot hit]
   exact Nat.lt_of_lt_of_le (by omega) (Nat.le_mul_of_pos_left _ width)
 
-theorem optimal {w k : Nat} (front : 8 ≤ w) (slots : 3 ≤ k) (limit : k ≤ 4)
+theorem optimal {w k : Nat} (front : 7 ≤ w) (slots : 3 ≤ k) (limit : k ≤ 4)
     (f : Record → Word) (useful : Puncture.Recovers f) :
     (∀ x, (run x (strategy f) initial).value.1 = f x ∧
       Aperture w k (run x (strategy f) initial).path (depth w)) ∧
@@ -95,9 +96,13 @@ theorem optimal {w k : Nat} (front : 8 ≤ w) (slots : 3 ≤ k) (limit : k ≤ 4
       (∀ x, answer (run x p r).value = f x) →
       (∀ x, Aperture w k (run x p r).path d) → depth w ≤ d) := by
   refine ⟨fun x => ⟨(computed f x).1,?_⟩,
-    fun p r answer _ ok win => minimum useful p r answer ok win front limit⟩
-  rw [(computed f x).2]
-  exact admits _ w k (by omega) slots
+    ?_⟩
+  · rw [(computed f x).2]
+    exact admits _ w k (by omega) slots
+  intro _ p r answer d ok win
+  rcases Nat.eq_or_lt_of_le front with rfl|wider
+  · exact seven useful p r answer ok (by omega) win
+  exact minimum useful p r answer ok win wider limit
 
 theorem reversal (op : Words.Op) (k : Nat) (band : k = 3 ∨ k = 4) :
     (∀ x, (run x (strategy (result op)) initial).value.1 = result op x ∧

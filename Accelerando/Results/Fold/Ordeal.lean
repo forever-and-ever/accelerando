@@ -51,14 +51,14 @@ theorem four_controls (op : Words.Op) (u v : Nat) :
   have slow := (Split.victory op 3 (.inl rfl) x).2.2
   exact ⟨ok,later fast a,later slow b⟩
 
-theorem wide (op : Words.Op) (width : 8 ≤ w) (u v : Nat) :
+theorem wide (op : Words.Op) (width : 7 ≤ w) (u v : Nat) :
     Together op (Aperture w) u v ↔ depth w ≤ u ∧ depth w ≤ v := by
   constructor
   · rintro ⟨_,p,r,f,all⟩
-    exact ⟨minimum (recovers op 16) p r f (fun x => (all x).1)
-        (fun x => (all x).2.1) width (by decide),
-      minimum (recovers op 16) p r f (fun x => (all x).1)
-        (fun x => (all x).2.2) width (by decide)⟩
+    have floor (k) (lo : 3 ≤ k) (hi : k ≤ 4) :=
+      (Gallery.optimal width (k := k) lo hi _ (recovers op 16)).2 p r f
+    exact ⟨floor 4 (by decide) (by decide) _ (fun x => (all x).1) (fun x => (all x).2.1),
+      floor 3 (by decide) (by decide) _ (fun x => (all x).1) (fun x => (all x).2.2)⟩
   rintro ⟨a,b⟩
   refine ⟨Gallery.Register,Gallery.strategy (result op),Gallery.initial,Prod.fst,fun x => ?_⟩
   obtain ⟨correct,paid⟩ := (Gallery.optimal width (k := 4) (by decide)

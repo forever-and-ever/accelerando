@@ -55,6 +55,10 @@ PROOFS = (
     "V3.Anvil.Split.calendar_valid",
     "Fold.Hedge.six",
     "Fold.Hedge.four_controls",
+    "AArch64.Anvil.ransom.unique",
+    "V3.Anvil.shelf",
+    "V3.Anvil.Sale.demand",
+    "V3.Anvil.seven",
     "Fold.Hedge.wide",
     "V3.Anvil.Gallery.optimal",
     "V3.Anvil.Gallery.reversal",
@@ -276,7 +280,7 @@ def certify(tmp: Path, path: Path | None = None) -> Seal:
         "countermodel": {
             "model": TARGET + "/aperture-v1",
             "theorem": "Accelerando.V3.Anvil.Gallery.optimal",
-            "minimum": "floor(72 / width) for width >= 8",
+            "minimum": "floor(72 / width) for width >= 7",
             "width_six": {
                 "theorem": "Accelerando.Fold.Hedge.six",
                 "frontier": [10, 11],

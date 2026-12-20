@@ -2473,7 +2473,7 @@ would be perfect prediction again.
 Vary only the instruction width W of passage-v1. There is still **no
 separate target-delivery cap**. This is a diagnostic of the oracle,
 not a forecast of physical branch throughput. On either back end, at
-every W ≥ 8 the exact first-use minimum for the sixteen-word answer
+every W ≥ 7 the exact first-use minimum for the sixteen-word answer
 is ⌊72/W⌋, including zero at W ≥ 73. This includes W=10 as an
 experiment in removing the control cap, not a claim that the chip
 can present ten branch targets per tick.
@@ -2501,7 +2501,8 @@ a missing row in every column:
   most four rows total. A tap sees at most two rows plus one per
   address operand, since those operands are ready by four.
 
-The path alone must therefore transmit 64 bits. Mandatory reads
+This settles the lower bound for W ≥ 8: the path alone must
+transmit 64 bits. Mandatory reads
 and return leave only 63 decisions. This bound uses no estimate of
 prediction accuracy.
 
@@ -2569,6 +2570,36 @@ At width four these clocks have incompatible optima; at width six
 they do not. Thus even the *existence* of a conflict can depend on
 a front-end rule that does not bind on either of the two linked
 completion schedules.
+
+### Coding the last writer
+
+Width seven presents at most 70 jobs through tick nine, but only
+63 through tick eight. All producers of a result ready by nine
+have issued by eight. The return itself need not have issued.
+Distinguish two cases.
+
+* If the entire answer expression misses a row in each column,
+  transmit all branch decisions. At most 61 bits remain after eight
+  mandatory loads and return. The receiver needs no hints.
+* Otherwise it has a full column. The answer cannot be one tap:
+  its two selectors only see replies through tick five and the
+  tap itself sees at most two more rows. The value must be written
+  by a gate among the first 63 instructions. Look only at that prefix
+  (or stop at RET). If b controls and g arithmetic jobs were encountered,
+  b + g ≤ 55 since at least eight loads had to be there. The b
+  decisions identify a list of g candidate definitions. Encode which
+  one returns, together with three hints. This costs at most
+  2^b · g · 8^3 ≤ 2^63 messages since g ≤ 2^(g−1) for positive g.
+  The encoder can spend even less. For the ith definition (one-based)
+  transmit the smaller of the i actual hints so far and the three
+  tree hints. The definition intervals have lengths 8^min(i,3),
+  placed consecutively after the self-delimiting prefix decisions.
+
+The cases together use fewer than 2^64 messages, excluding nine ticks.
+The single program with 73 jobs attains ten ticks on both back ends.
+This step accounts for selection *after* the last result is ready:
+assuming the return register fixed at issue time would be stronger
+than the model.
 
 ## Publication
 
