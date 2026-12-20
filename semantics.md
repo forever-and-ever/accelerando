@@ -4108,3 +4108,37 @@ not the clock. Score the clock against gross bare cycles on every fixed
 all-ASCII slice through 16384 bytes, separately per launch. Any factor
 above 1.2 fails. No latency subtraction, pooling hosts or relabelling
 replications as blind forecasts.
+
+# Arrivals and deadlines
+
+Give each independent request a release tick a and an integral demand q
+for one resource of capacity w > 0 per tick. A request cannot start
+any job before its release. Equal releases break ties in input order.
+Expose the released prefix, including shapes but no input data or
+future arrivals. There is no charge for computing a schedule. Compare
+the time until all jobs of the prefix finish. Rivals can interleave
+calls arbitrarily and know the future. No sharing results across calls.
+
+Count service slots, starting at zero. With cursor b initially zero:
+
+    open = max(b, a × w)
+    b    = open + q
+    D    = ceil(b / w)
+
+Every suffix of a nondecreasing release list must fit its demand
+after its own first release. D is the largest resulting lower bound.
+It applies separately to each prefix, even to the completion of
+that prefix in a longer execution.
+
+On the constructive side, give a request the consecutive slots
+[open, b) of a periodic reservation calendar. An empty slot remains
+unused. The scheduled work can extend beyond its slots but each
+resource reservation must be paid for at its **actual** tick. Prove
+legality, no anticipation and a finite fill-and-drain bound D + k.
+The controller may compute its actions from the released shapes only.
+For a bounded execution window count each normalized operation from
+dispatch through the tick before retirement. Fixed retirement age H
+requires execution complete by dispatch + H; a dispatch limit B then
+allows ordered retirement with at most B retirements per tick and BH
+operations in flight. Unless separately specified, the completion
+boundary is the last job finish, not reclamation of its window entry.
