@@ -4035,3 +4035,29 @@ iteration, and at most six for the exit. The body can keep issuing
 while dispatch crosses a call boundary. The target is an interval
 of Q/3 cycles, and a constant additive fill and drain cost on **any**
 finite mixture of legal lengths, alignments and contents.
+
+### Rust boundary
+
+For every valid Rust byte slice b, `accelerando_sieve::is_ascii(b)`
+returns the same Boolean as the slice method. `from_utf8(b)` returns the
+same borrowed string or the same `core::str::Utf8Error` as
+`core::str::from_utf8(b)`. In particular, neither the valid prefix length
+nor the error length is relative to a resliced buffer. No allocation,
+copy, padding or change to the input.
+
+The adapter admits the linked function on little-endian, 64-bit Linux
+AArch64 with SVE available and at least 2816 bytes. Require an ordinary
+base-PCS call and a non-wrapping address range. A compile-time SVE target
+suffices; otherwise use standard-library feature detection, or decline
+admission if unavailable. All loads and predicates that affect the result
+use only the first 16 lanes; WHILELO counts are between one and sixteen,
+and the final comparison uses PTRUE VL16. Correctness for longer vector
+lengths assumes that projection. Timing predictions require 16 lanes.
+
+The UTF-8 adapter may fall back immediately if the first 64 bytes contain
+a high bit. Trust an affirmative ASCII answer only: each byte then
+encodes its own Unicode scalar in one byte. Delegate every other case
+to the standard validator on the original slice. The compiler, runtime
+feature detection, linker, ABI bridge and correspondence of the standard
+library to UTF-8 are integration assumptions. The optimality claim ends
+at the assembly return, not at the Rust call site.

@@ -2,7 +2,8 @@ Accelerando: Lean certificates for machine-code cost bounds and measured predict
 
 ## gate
 - `./check` replays proofs, linked bytes, measurements and expected counterexamples
-- `bin/accelerando validate raid5` tests prediction accuracy separately
+- `bin/accelerando validate RESULT` tests prediction accuracy separately
+- `python3 tools/rust.py verify` checks the Rust consumer without rewriting files
 
 ## invariants
 - Under formalization: `semantics.md` alone defines correctness within its scope; presume conflicting code or proofs wrong
