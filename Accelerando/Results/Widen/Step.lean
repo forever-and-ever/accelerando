@@ -11,15 +11,19 @@ def bank (x : Slice) := cpu x.region
 
 /-- The base pointers stay still across the paired writes. Keep the
     logical output position separately until the pointer bumps. -/
-structure Stage (x : Slice) (old : Memory) (biased i j : Nat) (s : State) : Prop where
+structure Stripe (x : Slice) (old : Memory) (biased i j : Nat) (lastMask : Option Nat)
+    (offset : Nat) (s : State) : Prop where
   base : s.reg.num 0 = x.input i
-  pointer : s.reg.num 2 = x.output i
+  pointer : s.reg.num 2 + 16*offset = x.output i
   count : s.reg.num 1 = biased
   offsets : ∀ k < 8, index s.reg (if k = 0 then none else some (k+2)) = k*x.mode.lanes
   full : s.reg.active 1 = some x.mode.lanes
-  last : s.reg.active 0 = some x.last
+  last : s.reg.active 0 = lastMask
   alignment : x.output i % 16 = 0
   wrote : s.mem = x.render old (i+j*x.mode.lanes)
+
+abbrev Stage (x : Slice) (old : Memory) (biased i j : Nat) :=
+  x.Stripe old biased i j (some x.last) 0
 
 abbrev Ready (x : Slice) (old : Memory) (biased i : Nat) := x.Stage old biased i 0
 
@@ -34,19 +38,24 @@ private theorem baseV (s : File) (r : Nat) (v : Memory) (k : Nat) :
 private theorem activeV (s : File) (r : Nat) (v : Memory) :
     (s.setV r v).active = s.active := rfl
 
-theorem pairStep (j : Nat) (room : i+n*x.mode.lanes ≤ x.n)
+def tandem (m : Mode) (j off : Nat) :=
+  [get m j,get m (j+1),Insn.pair j (j+1) 2 (j+off)]
+
+theorem pairAt (j off : Nat) {tail : Option Nat} (room : i+n*x.mode.lanes ≤ x.n)
     (aligned : x.output i % 16 = 0) (small : n ≤ 8) (live : j+2 ≤ n) :
-    x.bank.Block (pair x.mode j) (x.Stage old count i j) (x.Stage old count i (j+2)) := by
+    x.bank.Block (tandem x.mode j off) (x.Stripe old count i j tail off)
+      (x.Stripe old count i (j+2) tail off) := by
   intro s h
   have a := h.offsets j (by omega)
   have b := h.offsets (j+1) (by omega)
   have first := x.row (j:=j) room aligned (by omega)
   have second := x.row (j:=j+1) room aligned (by omega)
+  have moved : s.reg.num 2 + 16*(j+off) = x.output i + 16*j := by have := h.pointer; omega
   have offset : x.output i + 16*(j+1) = x.output i + 16*j+16 := by omega
   rw [offset] at second
   constructor
-  · simp only [bank,cpu,pair,get,ISA.Cursor.Safe,permits,eval,indexV,baseV,activeV,h.full,
-      a,b,h.base,h.pointer,Nat.mul_assoc]
+  · simp only [bank,cpu,tandem,get,ISA.Cursor.Safe,permits,eval,indexV,baseV,activeV,h.full,
+      a,b,h.base,moved,Nat.mul_assoc]
     simp
     exact ⟨first.1,second.1,first.2,second.2⟩
   have le : i+j*x.mode.lanes ≤ x.n :=
@@ -57,10 +66,15 @@ theorem pairStep (j : Nat) (room : i+n*x.mode.lanes ≤ x.n)
   refine ⟨h.base,h.pointer,h.count,?_,h.full,h.last,aligned,?_⟩
   · intro k hk
     exact h.offsets k hk
-  simp only [bank,cpu,pair,get,List.foldl_cons,List.foldl_nil,eval,indexV,baseV,activeV,
-    h.full,a,b,Option.getD_some,h.base,h.pointer,h.wrote,Nat.mul_assoc]
+  simp only [bank,cpu,tandem,get,List.foldl_cons,List.foldl_nil,eval,indexV,baseV,activeV,
+    h.full,a,b,Option.getD_some,h.base,moved,h.wrote,Nat.mul_assoc]
   simp only [File.setV,ite_true,show j ≠ j+1 by omega,ite_false]
   exact (congrArg (fun mem => AArch64.write mem _ _ _) l).trans r
+
+theorem pairStep (j : Nat) (room : i+n*x.mode.lanes ≤ x.n)
+    (aligned : x.output i % 16 = 0) (small : n ≤ 8) (live : j+2 ≤ n) :
+    x.bank.Block (pair x.mode j) (x.Stage old count i j) (x.Stage old count i (j+2)) :=
+  x.pairAt j 0 room aligned small live
 
 theorem singletonStep (room : i+1*x.mode.lanes ≤ x.n) :
     x.bank.Block [get x.mode 0,.write 0 2 0]
@@ -87,7 +101,7 @@ theorem bumpStep (room : i+n*x.mode.lanes ≤ x.n) :
   rw [x.input_group] at lo
   rw [x.output_group] at hi
   have a := h.base
-  have b := h.pointer
+  have b : s.reg.num 2 = x.output i := h.pointer
   unfold File.num at a b
   refine ⟨⟨trivial,trivial,trivial⟩,?_,?_,h.count,?_,h.full,h.last,?_,?_⟩
   · simp [bank,cpu,bump,eval,AArch64.Stencil.step,File.num,File.setX,a,

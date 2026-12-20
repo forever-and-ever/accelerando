@@ -4453,3 +4453,38 @@ implied. Vary the tariff. A paired lap of eight sectors costs 8(m+w);
 splitting k of its four pairs adds 2ke points. For a stream of paired
 laps the target time per lap is max(4, 8(m+w)/r). The compiler is not
 assumed to schedule the hardware according to this calendar.
+
+## The aligned strip
+
+Generate g = 1…8 consecutive runs of eight sectors per branch.
+Require the number of runs Q/8 to be a multiple of g. An entry PTRUE
+and seven lane offsets serve the whole call. Bias the count down by
+one complete iteration before the loop. Each run reads from its own
+source cursor, writes through the common destination base at four
+pair offsets, then advances only the source. The largest STP offset
+is 62 sectors. Advance the destination by 128g bytes once. Subtract
+the iteration length from the count and repeat on carry. The final
+underflow is intentional. Charge 10 + (13g + 3)Q/(8g) executed
+instructions, including RET.
+
+## Irregular quotas
+
+For paired strips take T = 2(m+w), with 0 < m+w and m ≤ w.
+Unpaired transfers never get a discount. In a nominal tick the
+witness will issue at most two mints and two touches. For any
+unbounded refill with increments in [0,T] and B=T−1, compare this
+online policy against omniscient rivals with the same supply. The
+policy needs no observation of future refill: crossing from V(i) to
+V(i+1) is an opening precisely if the rounded opening count increases.
+
+A release at a buys its first logical tick at ceil(V(a)/T) or later.
+Allow one additional opening of rounding loss against the best
+schedule of the same released prefix. With a simultaneous release
+at zero there is no rounding loss. This excludes even rivals with
+unbounded memory for minted payloads. It compares matched supply;
+different code can induce different physical throttling.
+
+The stepped refill is an experiment in time-varying capacity. Do not
+infer a universal conserved rate from a sampled mean, or the time
+of a phase change from the bucket. The constant model is a special
+case, not a hypothesis that short bursts see constant supply.

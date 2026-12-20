@@ -7,10 +7,11 @@ open AArch64 (Memory)
 
 variable (x : Slice) (old : Memory)
 
-private theorem decrease (s : State) (i n : Nat) (h : x.Ready old n i s) :
-    let t := eval s (.core (.subs 1 1 (8*x.mode.lanes)))
-    x.Ready old ((2^64+n-8*x.mode.lanes)%2^64) i t ∧
-      (t.reg.carry = true ↔ 8*x.mode.lanes ≤ n) := by
+theorem decrease (s : State) (i n step : Nat) {tail : Option Nat}
+    (h : x.Stripe old n i 0 tail 0 s) :
+    let t := eval s (.core (.subs 1 1 step))
+    x.Stripe old ((2^64+n-step)%2^64) i 0 tail 0 t ∧
+      (t.reg.carry = true ↔ step ≤ n) := by
   refine ⟨⟨h.base,h.pointer,?_,?_,h.full,h.last,h.alignment,h.wrote⟩,?_⟩
   · have v := h.count
     unfold File.num at v
@@ -38,7 +39,7 @@ theorem loop (k i : Nat) (s : State) (start : x.Ready old (x.debt k) i s)
     have raw := walk (img:=image x.mode) (pc:=21) (by constructor <;> rfl) ok
     have next := ISA.Cursor.Path.advance (i:=Insn.core (.subs 1 1 (8*x.mode.lanes))) raw rfl
       (by simp [cpu,ret]) trivial
-    obtain ⟨sub,carry⟩ := x.decrease old _ _ _ atEnd
+    obtain ⟨sub,carry⟩ := x.decrease old _ _ _ (8*x.mode.lanes) atEnd
     have back := x.branch (eval ((eight x.mode).foldl x.bank.step s) (.core (.subs 1 1 (8*x.mode.lanes))))
     rw [List.replicate_succ,List.flatten_cons]
   case zero =>
