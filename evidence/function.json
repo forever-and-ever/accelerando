@@ -18,7 +18,7 @@
   "transfer": "Accelerando.Raid5.Zen.Function.transfer",
   "proof": "Accelerando/Results/Raid5/ZenCall.lean",
   "contract": "Page function",
-  "contract_sha256": "6c26885d91be90d52b336af9cd9df347a10f9fafb3722e57a61cd057a4face1d",
+  "contract_sha256": "d3afeb6a4f754549186e5d83168d2515b4ae748a3df6820af88c461bcc31873d",
   "rules": {
     "function": [
       {

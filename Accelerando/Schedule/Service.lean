@@ -1,4 +1,5 @@
 import Accelerando.Schedule.Balance
+import Accelerando.Schedule.Accrual
 
 namespace Accelerando.Joint
 
@@ -67,8 +68,6 @@ theorem shape {a : Nat} {xs : List X} {d : Nat}
     intro u y v e
     exact suffix (x::u) y v (by rw [e]; rfl)
 
-def From (a : Nat) (p : Plan R) := ∀ s ∈ p, a ≤ s.start
-
 theorem sub_flat {xs ys : List X} (le : xs.Sublist ys) (f : X → List Y) :
     (xs.flatMap f).Sublist (ys.flatMap f) := by
   induction le with
@@ -78,57 +77,18 @@ theorem sub_flat {xs ys : List X} (le : xs.Sublist ys) (f : X → List Y) :
 
 variable [DecidableEq R] {cap : Supply R} {r : R} {p : Plan R} {d a lag : Nat}
 
-/-- Remove the common release from an absolute reservation table. -/
-theorem room (early : From a p) (done : Done p d) (clear : Clearance r lag p)
-    (ok : Fits cap (footprint .single p)) (rate : ∀ t, cap r t ≤ w) :
-    demand (meter r) p ≤ (d-lag-a)*w := by
-  let undo := fun s : Slot R => {s with start := s.start-a}
-  let q := p.map undo
-  have recover : q.map (Slot.delay a) = p := by
-    unfold q
-    rw [List.map_map]
-    refine (List.map_congr_left (g := id) ?_).trans (List.map_id ..)
-    intro s hs
-    simp [undo,Slot.delay,Nat.add_sub_of_le (early s hs)]
-  let reduced : Supply R := fun u t => cap u (a+t)
-  have paid : Fits reduced (footprint .single q) := by
-    intro u t
-    have hit := ok u (a+t)
-    change Pays.invoice p u _ ≤ _ at hit
-    rw [← recover,Pays.translate] at hit
-    simpa [Pays.shift,Pays.invoice,reduced] using hit
-  have before : Done q (d-a) := by
-    intro s hs
-    obtain ⟨v,mem,rfl⟩ := List.mem_map.mp hs
-    have lo := early _ mem
-    have hi := done _ mem
-    change v.start-a+v.route.duration ≤ _
-    unfold Slot.finish at hi
-    omega
-  have same : Clearance r lag q := by
-    intro s hs
-    obtain ⟨v,mem,rfl⟩ := List.mem_map.mp hs
-    exact clear v mem
-  have equal : demand (meter r) p = demand (meter r) q := by
-    unfold q demand
-    rw [List.map_map]
-    rfl
-  rw [equal]
-  have bound := same.volume (fun t => rate (a+t)) paid before
-  rw [show d-lag-a = d-a-lag by omega]
-  exact bound
-
 variable {jobs : X → List (Job R)} {plan : X → Plan R} {xs : List X}
 
 /-- The suffix cut. A rival can reorder every job of every request,
     including requests later than the prefix being priced. -/
-theorem floor (unit : R) (ok : Batch cap jobs plan xs d) (rate : ∀ t, cap unit t ≤ w)
+theorem gradient (stamp : Nat → Nat) (unit : R) (ok : Batch cap jobs plan xs d)
+    (rate : ∀ t, stamp t*w + cap unit t ≤ stamp (t+1)*w)
     (sorted : Ordered release xs) (early : ∀ x ∈ xs, From (release x) (plan x))
     (trail : ∀ x ∈ xs, ∀ j ∈ jobs x, Trails unit lag j)
     (owed : ∀ x ∈ xs, 0 < charge x ∧ charge x ≤ demand (meter unit) (plan x)) :
-    finish w release charge 0 xs ≤ (d-lag)*w := by
+    finish w (stamp ∘ release) charge 0 xs ≤ stamp (d-lag)*w := by
   have sub (ys : List X) (le : ys.Sublist xs) (t : Nat) (lo : ∀ x ∈ ys, t ≤ release x) :
-      demand charge ys ≤ (d-lag-t)*w := by
+      demand charge ys ≤ stamp (d-lag)*w - stamp t*w := by
     have path : (ys.flatMap plan).Sublist (xs.flatMap plan) := sub_flat le _
     have before : Done (ys.flatMap plan) d := fun _ h => ok.done _ (path.subset h)
     have after : From t (ys.flatMap plan) := by
@@ -139,11 +99,12 @@ theorem floor (unit : R) (ok : Batch cap jobs plan xs d) (rate : ∀ t, cap unit
       intro s mem
       obtain ⟨x,hx,took⟩ := List.mem_flatMap.mp mem
       exact (ok.localFit x (le.subset hx)).clearance (trail x (le.subset hx)) s took
-    have volume := room w after before clear (ok.pooled.thin (footprint_sublist path _)) rate
+    have volume := room (fun t => stamp t*w) after before clear (ok.pooled.thin (footprint_sublist path _)) rate
     rw [demand_bind] at volume
     exact Nat.le_trans (demand_mono fun x h => (owed x (le.subset h)).2) volume
   apply shape
-  · simpa using sub xs (List.Sublist.refl _) 0 (fun _ _ => Nat.zero_le _)
+  · have h := sub xs (List.Sublist.refl _) 0 (fun _ _ => Nat.zero_le _)
+    omega
   intro u x v e
   have sy : (x::v).Sublist xs := e.symm ▸ List.sublist_append_right u (x::v)
   have last : ∀ y ∈ v, release x ≤ release y :=
@@ -151,16 +112,26 @@ theorem floor (unit : R) (ok : Batch cap jobs plan xs d) (rate : ∀ t, cap unit
   have cut := sub (x::v) sy (release x) (List.forall_mem_cons.mpr ⟨Nat.le_refl _,last⟩)
   have pos := (owed x (sy.subset List.mem_cons_self)).1
   change charge x + demand charge v ≤ _ at cut
-  have live : release x ≤ d-lag := by
-    by_cases h : release x ≤ d-lag
-    · exact h
-    rw [Nat.sub_eq_zero_of_le (by omega)] at cut
-    simp at cut
-    omega
-  rw [Nat.sub_mul] at cut
-  have left := Nat.mul_le_mul_right w live
-  change _ + (charge x + demand charge v) ≤ _
+  change stamp (release x)*w + (charge x + demand charge v) ≤ _
   omega
+
+theorem floor (unit : R) (ok : Batch cap jobs plan xs d) (rate : ∀ t, cap unit t ≤ w)
+    (sorted : Ordered release xs) (early : ∀ x ∈ xs, From (release x) (plan x))
+    (trail : ∀ x ∈ xs, ∀ j ∈ jobs x, Trails unit lag j)
+    (owed : ∀ x ∈ xs, 0 < charge x ∧ charge x ≤ demand (meter unit) (plan x)) :
+    finish w release charge 0 xs ≤ (d-lag)*w := by
+  apply gradient w release charge id unit ok _ sorted early trail owed
+  intro i
+  simpa only [id,Nat.succ_mul] using Nat.add_le_add_left (rate i) (i*w)
+
+/-- Use exact nonperiodic capacities, with one unit per slot. -/
+theorem varying (unit : R) (ok : Batch cap jobs plan xs d)
+    (sorted : Ordered release xs) (early : ∀ x ∈ xs, From (release x) (plan x))
+    (trail : ∀ x ∈ xs, ∀ j ∈ jobs x, Trails unit lag j)
+    (owed : ∀ x ∈ xs, 0 < charge x ∧ charge x ≤ demand (meter unit) (plan x)) :
+    finish 1 (accrual (cap unit) ∘ release) charge 0 xs ≤ accrual (cap unit) (d-lag) := by
+  simpa only [Nat.mul_one] using gradient 1 release charge (accrual (cap unit)) unit ok
+    (fun t => by simp [accrual]) sorted early trail owed
 
 end Service
 end Accelerando.Joint

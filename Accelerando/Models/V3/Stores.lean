@@ -11,7 +11,7 @@ def Op.writes (op : Op K) :=
   | _ => 0
 
 theorem written [DecidableEq K] (tr : List (Op K)) {p : Plan Port} {w : Workload}
-    (ok : Legal supply w ((clock K).lower tr) p) :
+    {cap : Supply Port} (ok : Legal cap w ((clock K).lower tr) p) :
     demand Op.writes tr ≤ demand (meter .write) p := by
   refine Nat.le_trans ?_ (Scoreboard.debit (code := tr.map Op.expand) ok .write)
   have exactFee (op : Op K) : Scoreboard.fee .write op.expand = op.writes := by

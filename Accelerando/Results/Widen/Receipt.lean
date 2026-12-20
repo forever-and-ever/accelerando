@@ -1,4 +1,5 @@
 import Accelerando.Results.Widen.Fission
+import Accelerando.Results.Widen.Governor
 import Accelerando.Validation.Collision
 import Lean.Data.Json
 

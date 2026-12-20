@@ -4298,3 +4298,38 @@ instructions per two calls, allowing 500 instructions **per burst**
 for meter and boundaries. Before opening the counters, check all
 buffer kernels at both ends of protected pages and verify slice and
 vector behaviour on both sides of the dispatch threshold.
+
+# Intermittent service
+
+In a service calendar, an **opening** is a wall tick when the bottleneck can supply its full
+width. Let A(t) count openings strictly before t. Assume the opening
+sequence is infinite, with no lower bound on its density. No advance
+warning. Each opening must be able to fund the original calendar at its
+corresponding logical tick. Between openings the bottleneck supplies
+zero; the other resources can still operate. All base durations,
+edges, retirements and releases are measured in wall ticks unless
+explicitly counted in openings. No pausing an issued instruction.
+
+Use this experiment for clocks with all reservations at offset zero.
+The controller sees the release prefix and current opening bit, never
+the future. Stamp each arrival at a with A(a), and at opening t perform
+logical step A(t). On a closed tick start nothing. The controller may
+deliberately leave resources idle. Its opponent need not: grant the
+opponent every wall tick, even between openings, and full foresight of
+the openings and inputs. A matched stream and opening sequence are common
+to both. No program-specific throttling.
+
+For a prefix compute D in opening units using the stamped arrivals.
+Any rival must have seen at least D openings by its wall deadline. A
+witness with a bound D + k finishes by the end of the (D + k)th
+opening. Bound the wall-time gap only under an additional assumption on
+how long it can take to see k more openings. Counting openings alone
+cannot price that gap in wall ticks. These inequalities apply to every
+ordered prefix, including its completion in a longer stream.
+
+For a general capacity function b(t), not necessarily binary,
+a request with release a and demand q advances the cumulative
+slot cursor from c to max(c, sum_{t<a} b(t)) + q. The resulting
+cursor cannot exceed the supply strictly before the completion
+deadline minus the mandatory clearance. This lower bound does not
+require an opening calendar.
