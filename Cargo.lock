@@ -5,3 +5,7 @@ version = 4
 [[package]]
 name = "accelerando-sieve"
 version = "0.1.0"
+
+[[package]]
+name = "accelerando-widen"
+version = "0.1.0"

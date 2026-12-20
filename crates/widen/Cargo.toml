@@ -1,0 +1,19 @@
+[package]
+name = "accelerando-widen"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Slice and Vec integer widening, including Latin-1 to UTF-16 on Linux AArch64"
+readme = "README.md"
+keywords = ["encoding", "aarch64", "sve", "simd", "utf16"]
+categories = ["encoding", "algorithms", "no-std"]
+publish = false
+
+[features]
+default = ["std"]
+std = ["alloc"]
+alloc = []
+
+[lints]
+workspace = true
