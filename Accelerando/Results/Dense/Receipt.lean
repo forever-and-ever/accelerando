@@ -1,5 +1,5 @@
 import Accelerando.Models.V3.Report
-import Accelerando.Results.Dense.Launch
+import Accelerando.Results.Dense.Batch
 import Lean.Data.Json
 
 namespace Accelerando.Dense.Receipt
@@ -52,5 +52,26 @@ def certificate (n : Nat) :=
 
 def linked (n : Nat) (d : Deck) :=
   receipt n 5 (response n+5) (calendarOf (Strip.full d.order) (Strip.ticket d.order) 5)
+
+private def instruction : Fork.Gate → String
+  | .left => "eor x3"
+  | .right => "eor x4"
+  | .first => "tbnz"
+  | .second => "tbz"
+  | .go => "b"
+  | .pad | .pad' => "nop"
+
+private def arm (code : List Nat) (j : Fin 4) : Json :=
+  let pc := Fork.landing j
+  let seq := (scan (Fork.leaf code (pc+2))).order
+  Json.mkObj [("landing",toJson (4*pc)),("leaf",toJson (4*pc+8)),
+    ("schedule",calendarOf (Strip.full seq) (fun v => 1+Strip.ticket seq v) 6)]
+
+def selector (n : Nat) (images : List (String × List Nat)) :=
+  let steps := Fork.header.order.map fun i => Json.mkObj [
+    ("instruction",toJson (instruction i)),("dispatch",toJson (Fork.stage i).enter),
+    ("issue",start (Fork.stage i).issue)]
+  let arms := images.map fun (op,code) => (op,toJson ((List.finRange 4).map (arm code)))
+  receipt n 6 (response n+6) (Json.mkObj [("header",toJson steps),("arms",Json.mkObj arms)])
 
 end Accelerando.Dense.Receipt

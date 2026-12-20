@@ -125,7 +125,7 @@ private theorem booked {φ : Phase} {n : Nat} (x : Nat × Bool × Id) (hx : x �
       refine ⟨inside,List.mem_append_right _ (List.mem_map_of_mem ?_)⟩
       all_goals simp [parts,live] at full ⊢ <;> omega
 
-private theorem tiled (k : Kind) (z : Nat) :
+theorem tiled (k : Kind) (z : Nat) :
     serviceSlot k z =
     {(serviceSlot k (z%24)) with start := z/24*16 + (serviceSlot k (z%24)).start} := by
   have h8 : z%24%8 = z%8 := by omega

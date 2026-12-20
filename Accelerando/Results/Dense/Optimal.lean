@@ -75,7 +75,7 @@ theorem bounded (φ : Phase) {n : Nat} (pos : 0 < n) :
   obtain ⟨a,_,rfl⟩ := List.mem_map.mp hm
   exact residence _ _ _
 
-theorem tail (t : Stream Id) : ∀ j ∈ t.frame.jobs, Trails V3.Unit.load 3 j := by
+theorem tail {I : Type} [DecidableEq I] (t : Stream I) : ∀ j ∈ t.frame.jobs, Trails V3.Unit.load 3 j := by
   intro j hj
   rcases List.mem_append.mp hj with a | b
   · obtain ⟨⟨i,k⟩,_,rfl⟩ := List.mem_map.mp a
@@ -91,17 +91,15 @@ theorem tail (t : Stream Id) : ∀ j ∈ t.frame.jobs, Trails V3.Unit.load 3 j :
   · have yes (f : Form) : ∀ w ∈ V3.routes f, ∀ d ∈ w.uses,
         d.unit = .load → d.tick+3 < w.duration := by cases f <;> decide +kernel
     exact yes _ _ hv _ paid eq
-  have no (a : Beat Id) : ∀ d ∈ a.due, d.unit ≠ .load := by
+  have no (a : Beat I) : ∀ d ∈ a.due, d.unit ≠ .load := by
     intro d mem
     unfold Beat.due at mem
     split at mem <;> simp at mem <;> grind
   exact False.elim (no _ _ extra eq)
 
-/-- Finite latency remains bracketed, not minimized. -/
-theorem isolated (f : Logic) {n : Nat} (lo : 0 < n) (hi : n < 65536) :
-    (model Id).clock.Sandwich (contract (512*n) (eval f)) (admits f hi) (mask f n)
-      ((64*n+2)/3 + 3) (horizon n) := by
-  refine ⟨correct record (reference f lo hi) lo hi,admission (reference f lo hi) lo hi,upper f lo hi,?_⟩
+theorem cutoff {I : Type} [DecidableEq I] (f : Logic) {n : Nat} (lo : 0 < n) (hi : n < 65536) :
+    (model I).clock.Exclusion (contract (512*n) (eval f)) (admits f hi)
+      ((64*n+2)/3 + 3) := by
   intro q proj ok _
   obtain ⟨t,ran,heavy⟩ := bottleneck (pivot f) proj ok
   refine ⟨t,ran,?_⟩
@@ -109,5 +107,11 @@ theorem isolated (f : Logic) {n : Nat} (lo : 0 < n) (hi : n < 65536) :
   have bound := Nat.le_trans (heavy plan legal) <|
     legal.by_deadline .load 3 3 (fun _ => Nat.le_refl _) (tail t) done
   omega
+
+/-- Finite latency remains bracketed, not minimized. -/
+theorem isolated (f : Logic) {n : Nat} (lo : 0 < n) (hi : n < 65536) :
+    (model Id).clock.Sandwich (contract (512*n) (eval f)) (admits f hi) (mask f n)
+      ((64*n+2)/3 + 3) (horizon n) := by
+  exact ⟨correct record (reference f lo hi) lo hi,admission (reference f lo hi) lo hi,upper f lo hi,cutoff f lo hi⟩
 
 end Accelerando.Dense

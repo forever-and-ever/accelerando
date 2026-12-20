@@ -1448,6 +1448,116 @@ at the digit in radix j+1. Extract the digits in decreasing order
 of radix by quotient and remainder, starting with radix 16. The order is an optimization parameter
 for hardware measurements, not a parameter of the cost model.
 
+### Interchangeable schedules
+
+A reservation table assigns each resource and absolute tick an
+integer allowance. A plan can occupy a table if its total demand in
+every cell is at most that allowance. Compare totals, not individual
+instructions: one implementation may split or merge reservations.
+Concatenation adds tables; delaying a table translates its cells.
+Domination must survive folding modulo the period, including when
+multiple absolute ticks land on the same phase.
+
+Tile a line with a sequence of tables. Give each request a positive
+integer length in tiles and the next consecutive group of that many
+tables. A placement that fits its group can replace any other placement
+for that group without consulting the rest of the sequence. Require
+a legal placement and completion in the request's own window in addition
+to these capacity checks. If the tables repeat up to translation after
+Q tiles and fit folded into P ticks for one such group, any prefix of
+at most kQ tiles fits folded into kP ticks (k positive), and therefore
+also without folding. This rule works for unequal lengths. It neither
+creates dependencies across requests nor discharges any.
+
+### Dispatch by address
+
+A second entry point for dense masks can choose among four entire
+counted loops at run time. All must implement the same operation and
+size under the same contract. Test bit 6 of X0 XOR X1 (high digit)
+and X0 XOR X2 (low digit). The index j in 0 through 3 selects a
+landing at byte 68 + 384j. Count offsets from the function entry.
+Check the actual control transfers, both NOPs at the landing and
+the 348 bytes starting eight bytes later. Require 1,576 bytes in
+the function. Unexecuted padding has no effect.
+
+Every path contributes two scalar EORs into X3 and X4, a test branch
+on each result in order, a direct branch, then two NOPs. Use one
+integer beat per EOR and per NOP, one choice beat per branch. Both
+test branches depend on the corresponding EOR. Predict control as
+for the loop; there are no other dependencies from these seven beats.
+The first loop instruction redefines X3. Use the dynamic order, with
+one dispatch chain spanning the join. This is a specialization of
+weave-v1. Apply the same observation and competitor rules to the
+whole function, without requiring anyone else to use a selector.
+
+Schedule all seven dispatches at release, the four integer issues
+then and all three branches three ticks later. Move the permuted-panel
+placement one tick later, including execution. This gives a response
+limit of ⌈64n/3⌉ + 38 and maximum dispatch-to-completion time 58.
+Require the same minimum interval 64n/3. Reserve an entire header,
+the full dispatch slice and all controls at **each** panel, including
+interior ones. The service slots of a panel must be interchangeable
+under any supported order and placement. Hence even independent calls
+of differing sizes, functions and address triples can use consecutive
+panel groups. Release at ⌊64p/3⌋ for a call starting on panel p.
+Also score a finite batch from empty to last completion. Pool the
+reservations on one absolute time line, without wrapping. Give each
+invocation its own behavior, trace, jobs and placement; no fusion or
+sharing of information between the independent problems. For any
+nonempty list totaling M panels the dispatched functions must finish
+in ⌈64M/3⌉ + 38 ticks, regardless of order, sizes, operations, input
+data or layout. Select one hard path for each competing behavior
+before scheduling. Every schedule for the resulting batch must take
+at least ⌈64M/3⌉ + 3 ticks. Even the shortest load occupies four
+ticks. This gives a uniform additive gap, not an exact finite
+makespan. These are independent scheduling instances, not a chain
+through the caller, aliased memory or a predictor.
+
+### Address selection experiment
+
+Freeze the four 8,192-byte selectors, their linked callers and
+comparisons in `evidence/hot` before three fresh single-vCPU
+c9g.medium launches. Use the dense caller protocol below: 512 warm
+calls, 27 shuffled batches of 16,384 calls, medians per launch in
+user cycles and elapsed ns. Count the selector and both landing
+instructions inside the invocation. No leading or trailing correction.
+All methods in one comparison get the same caller apart from the BL
+displacement. Require exact function bytes, caller templates, one
+direct call to the stated symbol, and the same counter checks.
+
+Use all four relative line phases with destination offset 0 and
+source offsets 0 or 64. For all four operations compare:
+
+* The selected function and a control that skips the two NOPs at
+  each landing without moving any loop. In each direct B add 2 to
+  the forward displacement in words.
+* Each 348-byte arm alone at a 64-byte-aligned entry. Use all
+  four at every phase, including the three not selected.
+* The five compiler controls from the dense experiment plus
+  `columns`, a C vector loop with the same column order as arm 0.
+
+Score the sixteen selector medians against 1024/3 cycles per call
+on every launch, missing at factors over 1.2 in either direction.
+This tests the direct interval forecast; we expect misses. Separately
+require at least 10% higher throughput than plain C and 5% higher
+than the fastest of all six C medians, **both** cycles and ns in
+each cell. Test whether the selector pays for itself across the four
+phases: for each operation and launch, sum gross cycle medians under
+equal weights. Compare with the smallest of the four sums for a
+fixed arm. Predict a lower sum, not that selecting is always faster
+than knowing the phase in advance.
+
+Report held layouts separately. For XOR, reverse bit 6 on all
+three pointers, then test four more tuples with offsets not all
+divisible by 64. For every operation also change the phase between
+calls: initialize a 64-bit word to 1 for each batch, XOR bits 6,7,8
+into bit 6 of D,A,B respectively, then apply the three XOR shifts
+left 13, right 7 and left 17, in sequence. Include that address
+generation for every method. A batch may overwrite old outputs;
+only a single invocation has a replacement contract. Neither
+identical-address hot repetitions nor this changing-address
+diagnostic measures a schedule of independent jobs from empty.
+
 ### Dense caller experiment
 
 Freeze the assembled 8,192-byte specialization, five compiler

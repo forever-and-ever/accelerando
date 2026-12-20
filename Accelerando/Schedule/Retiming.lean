@@ -47,6 +47,18 @@ private theorem delay_load {p : Nat} (pos : 0 < p) (s : Slot R) (r : R) (t : Nat
   · next ok => rw [if_pos ⟨ok.1,rotate pos ok.2⟩]; exact Nat.le_refl _
   exact Nat.zero_le _
 
+theorem rotate_plan {cap : Supply R} {plan : Plan R} {p : Nat}
+    (fixed : ∀ r t, cap r t = cap r 0) (pos : 0 < p) (lag : Nat)
+    (ok : Fits cap (footprint (.periodic p) plan)) :
+    Fits cap (footprint (.periodic p) (plan.map (Slot.delay lag))) := by
+  intro r t
+  let earlier := (t+(p-lag%p))%p
+  rw [fixed,← fixed r earlier]
+  refine Nat.le_trans ?_ (ok r earlier)
+  unfold load footprint
+  rw [List.flatMap_map,demand_bind,demand_bind]
+  exact demand_mono fun s _ => delay_load pos s r t
+
 private theorem idle (w : Workload) (s : Slot R) (r : R) (t : Nat)
     (free : ∀ d ∈ s.route.uses, d.unit ≠ r) : load (s.draws w) r t = 0 := by
   simp only [Slot.draws,load,demand,List.map_map,Function.comp_def]

@@ -1,5 +1,6 @@
 """Emit one of 16! independently checkable A64 instruction streams per mask and size."""
 
+from argparse import ArgumentTypeError
 from dataclasses import dataclass
 from math import factorial
 from pathlib import Path
@@ -37,11 +38,14 @@ def unpack(serial: int) -> tuple[int, ...]:
 
 
 def parse(value: str) -> int:
-    if "," in value:
-        return index(tuple(map(int, value.split(","))))
-    serial = int(value)
-    unpack(serial)
-    return serial
+    try:
+        if "," in value:
+            return index(tuple(map(int, value.split(","))))
+        serial = int(value)
+        unpack(serial)
+        return serial
+    except ValueError as e:
+        raise ArgumentTypeError(str(e)) from None
 
 
 @dataclass(frozen=True, slots=True)

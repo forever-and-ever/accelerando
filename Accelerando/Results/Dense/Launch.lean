@@ -1,3 +1,4 @@
+import Accelerando.Schedule.Peak
 import Accelerando.Results.Dense.Retimed
 import Accelerando.Schedule.Launch
 
@@ -93,22 +94,8 @@ theorem peak {f : Logic} {n gap : Nat} {d : Deck} {code : List Nat}
     obtain ⟨s,u,pre,run⟩ := ran
     obtain rfl := emitted record ok lo hi pre.2 run
     exact schedule _
-  have right := correct record ok lo hi
-  have included := admission ok lo hi
-  refine ⟨⟨right,included,?_,by decide,?_,fun _ a c _ => lower (pivot f) a c⟩,
-    right,included,attains,?_⟩
-  · intro t ran
-    obtain ⟨_,_,pace⟩ := attains t ran
-    obtain ⟨r,hr⟩ := List.exists_mem_of_length_pos pace.busy
-    exact ⟨_,_,(pace.response r hr).1,trivial,(pace.response r hr).2⟩
-  · intro t ran
-    obtain ⟨_,length,pace⟩ := attains t ran
-    exact ⟨_,(List.length_map _).trans length,pace.repeats (fun _ _ => rfl)⟩
-  intro q allowed implements
-  obtain ⟨t,run,cheap⟩ := lower (pivot f) allowed implements
-  refine ⟨t,run,?_⟩
-  intro p rs pace
-  simpa only [List.length_map,goal] using cheap p _ (pace.repeats (fun _ _ => rfl))
+  exact Joint.peak (goal := goal n gap) (fun _ _ => rfl) (correct record ok lo hi)
+    (admission ok lo hi) (Nat.succ_pos 2) attains (fun _ a c => lower (pivot f) a c)
 
 theorem timely (f : Logic) {n : Nat} (lo : 0 < n) (hi : n < 65536) :
     Peak f n 0 hi (image f n) :=
@@ -123,11 +110,6 @@ theorem bracket {f : Logic} {n : Nat} {code : List Nat} {d : Deck}
     (ok : Recognizes f n code d) (lo : 0 < n) (hi : n < 65536) :
     (model Id).clock.Sandwich (contract (512*n) (eval f)) (admits f hi) (routine record code)
       ((64*n+2)/3 + 3) (response n + 5) := by
-  have cert := (specialize ok lo hi).2
-  refine ⟨cert.correct,cert.eligible,?_,(isolated f lo hi).exclude⟩
-  intro t ran
-  obtain ⟨_,_,pace⟩ := cert.attain t ran
-  obtain ⟨r,hr⟩ := List.exists_mem_of_length_pos pace.busy
-  exact ⟨_,(pace.response r hr).1,trivial,(pace.response r hr).2⟩
+  exact (specialize ok lo hi).2.bracket (cutoff f lo hi)
 
 end Accelerando.Dense

@@ -9,6 +9,7 @@ import Accelerando.Results.Bitset.Receipt
 import Accelerando.Results.Bitset.Atlas
 import Accelerando.Results.Bitset.Decisions
 import Accelerando.Results.Bitset.Exchange
+import Accelerando.Results.Dense.Batch
 import Accelerando.Results.Dense.Factory
 import Accelerando.Results.Dense.Receipt
 import Accelerando.Results.Json.Inline

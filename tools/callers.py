@@ -21,10 +21,12 @@ class Body:
 
     @property
     def retired(self) -> int:
-        """Zero or one back edge and no tail path. Count the actual linked instructions."""
+        """Zero or one B.NE or B.LO back edge and no tail path. Count the actual linked instructions."""
         words = [w for (w,) in iter_unpack("<I", self.code)]
         offsets = [
-            (w >> 5 & 0x7FFFF) - 0x80000 for w in words if w & 0xFF00001F == 0x54000001
+            (w >> 5 & 0x7FFFF) - 0x80000
+            for w in words
+            if w & 0xFF00001F in (0x54000001, 0x54000003)
         ]
         if self.trips == 1 and not offsets and words[-1] == 0xD65F03C0:
             return len(words)
@@ -33,7 +35,7 @@ class Body:
             or not -len(words) < offsets[0] < 0
             or words[-1] != 0xD65F03C0
         ):
-            raise ValueError(f"{self.name}: expected one counted B.NE and RET")
+            raise ValueError(f"{self.name}: expected one counted B.NE or B.LO and RET")
         return len(words) + (1 - offsets[0]) * (self.trips - 1)
 
     def summary(self) -> dict[str, int | str]:

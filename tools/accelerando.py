@@ -17,6 +17,8 @@ import cycles
 import dense
 import factory
 import graviton
+import hotbench
+import hotstudy
 import maskbench
 import maskstudy
 import neoverse as nv
@@ -82,7 +84,7 @@ def arguments() -> argparse.Namespace:
         proof = name in {"bounds", "certify"}
         results = ["raid5"]
         if proof or name in ("probe", "validate"):
-            results.extend(("xor256", "xor4096", "mask"))
+            results.extend(("xor256", "xor4096", "mask", "hot-mask"))
         if proof:
             results.extend(("sad16", "json-prefix"))
         cmd.add_argument("result", choices=results)
@@ -128,7 +130,7 @@ def arguments() -> argparse.Namespace:
             cmd.add_argument(
                 "--panel",
                 metavar="SYMBOL",
-                help="check an independent mask loop in --elf",
+                help="check an independent mask loop or selector in --elf",
             )
             cmd.add_argument(
                 "--op", choices=tuple(dense.OPS), help="operation required of --panel"
@@ -153,7 +155,7 @@ def arguments() -> argparse.Namespace:
         or getattr(args, "op", None) is not None
     ) and (args.result != "mask" or not (args.panel and args.op and args.elf)):
         parser.error("use certify mask --panel SYMBOL --op OP --elf FILE")
-    if getattr(args, "result", None) == "mask":
+    if getattr(args, "result", None) in {"mask", "hot-mask"}:
         if (
             args.target not in (None, "neoverse-v3")
             or getattr(args, "model", None)
@@ -166,6 +168,8 @@ def arguments() -> argparse.Namespace:
             )
         if getattr(args, "bytes", None) is None:
             args.bytes = dense.SIZE
+        if args.result == "hot-mask" and args.bytes != dense.SIZE:
+            parser.error("hot-mask uses 8192 bytes")
         return args
     if (
         getattr(args, "bytes", None) is not None
@@ -299,16 +303,21 @@ def copy_probe(path: Path, output: Path) -> None:
 
 
 def masks(tmp: Path, args: argparse.Namespace) -> bool:
-    if getattr(args, "panel", None):
+    hot = args.result == "hot-mask"
+    if hot:
+        seal = hotbench.certify(tmp, getattr(args, "elf", None))
+    elif getattr(args, "panel", None):
         seal = dense.admit(tmp, args.elf, args.panel, args.op, args.bytes)
     else:
         seal = dense.certify(tmp, args.bytes, getattr(args, "elf", None))
         if args.bytes == dense.SIZE:
             seal.replay()
     if args.command == "probe":
-        copy_probe(maskbench.worker(tmp, seal), args.output)
+        worker = hotbench.worker if hot else maskbench.worker
+        copy_probe(worker(tmp, seal), args.output)
     elif args.command == "validate":
-        results = maskstudy.compare(seal, args.samples)
+        compare = hotstudy.compare if hot else maskstudy.compare
+        results = compare(seal, args.samples)
         results.report(table=args.table)
         return not results.forecast().misses
     elif getattr(args, "json", False):
@@ -377,6 +386,7 @@ def main(tmp: Path) -> bool:
     args = arguments()
     if args.command == "list":
         print("Time · level 6 · AAPCS64 functions")
+        print(f"hot-mask  {dense.NAMESPACE}  kernels/dense/hot.S  8192 bytes")
         print(f"xor4096  {salvo.NAMESPACE}  kernels/bitset/xor4096.S")
         print(
             f"mask  {dense.NAMESPACE}  kernels/dense/mask.S  --bytes 512…33553920 by 512"
@@ -416,7 +426,7 @@ def main(tmp: Path) -> bool:
         return True
     if args.command == "history":
         return recency.run(tmp, args.samples, table=args.table)
-    if getattr(args, "result", None) == "mask":
+    if getattr(args, "result", None) in {"mask", "hot-mask"}:
         return masks(tmp, args)
     if getattr(args, "result", None) == "xor4096":
         return wide(tmp, args)
