@@ -4142,3 +4142,77 @@ requires execution complete by dispatch + H; a dispatch limit B then
 allows ordered retirement with at most B retirements per tick and BH
 operations in flight. Unless separately specified, the completion
 boundary is the last job finish, not reclamation of its window entry.
+
+## Transferable reservations
+
+A block may carry unused reservations across a seam, by resource and
+absolute tick. Give it an incoming and outgoing balance (each itself
+a plan). In each cell require the block's draw plus its outgoing balance
+to fit its incoming balance plus its segment of the rail. At a join
+identify and cancel the common balance. A complete call receives
+no balance at entry. Never aggregate different resources, round a
+segment's length up or spend a late slot on an earlier tick.
+
+## Widen
+
+### Widening function
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Inputs | n naturally aligned elements of 8, 16 or 32 bits at p. A separate naturally aligned output at d for n elements of 16, 32 or 64 bits, strictly wider. Little-endian. Q ≥ 26. | Three full laps after peeling two edge sectors. No padding. |
+| Result | Write the exact zero or sign extension of every input. Preserve all other memory. | Native integer promotion. Unsigned byte to halfword is also Latin-1 to UTF-16. |
+| Charge | Minimize worst-case independent-call interval over contents, including old output. Include control and return. | Output buffers may already contain live values. No assumed initialization. |
+
+### Widening function on AAPCS64
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Arguments | X0 = p, X1 = n, X2 = d. No return value. Require SVE. One symbol per extension. | Base PCS. No scalable arguments or alignment beyond the types. |
+| Projection | Each changed byte belongs to an aligned 16-byte sector paid by a store. Both ranges end strictly below 2^64 and do not overlap. | Bound output transfer capacity independently of the instruction or algorithm. |
+
+Write S and T for source and destination bytes per element, L = 16/T,
+and Q = ceil(((d mod 16) + nT) / 16). No access beyond either extent,
+even within a readable page. In each T-byte output retain the S source
+bytes. Fill the remaining bytes with 255 for a signed extension of a
+negative source, 0 otherwise.
+
+### Neoverse V3 / cast-v1
+
+Use the same conveyor, supplies, durations and independent-call
+assumptions as sieve-v1. Normalize each contiguous load of at most
+16 active bytes as one read without a sector split. In particular one
+SVE extending load takes one wide operation, latency six, including
+conversion. For stores split at each 16-byte sector boundary. A vector
+store uses the vector rather than the scalar data path. Lower a store
+pair to two adjacent vector store operations with a common base and
+the respective data operands. They may dispatch and issue separately.
+There is no fee for an address offset embedded in the instruction.
+Require all true register, flag, memory and control-value dependencies;
+allow renaming, correct forecast of the path, and forwarding at
+completion. Disjoint writes need no store-to-store order edge. No
+initial input advice, reuse between calls or invisible helpers.
+
+The measured machine might combine unaligned stores or steer vector
+work differently. Also consider a weaker exclusion: permit a store
+to affect any 16 bytes. Its floor depends only on output size, not
+the address. Keep these claims distinct.
+
+### Widening witness
+
+The first masked load and store move h = L − (d/T mod L) elements.
+The last masked pair moves u = 1 + ((n−h−1) mod L). A full step
+reads L elements with zero or sign extension to one vector. The
+mask PTRUE VL(L) selects exactly L lanes. A pair of steps writes
+two successive 16-byte sectors with STP. The loop processes eight
+full sectors per lap. Test the 4, 2 and 1 sector bits of the residual
+to select the remaining blocks. The low bits of the failing biased
+subtraction already hold the residual. No instruction depends on
+the sign or value of a data byte. For SVE vector lengths above 128,
+assume preservation of the low 128-bit projection. No wider predicate
+lane is active: both WHILELO counts are between 1 and L.
+
+Number the output sectors in the service queue, including both
+partial edges. With sector index j, issue its load at tick
+floor(j/2)+4 and its store at floor(j/2)+10. Dispatch and integer work
+must also fit. Prove an end-to-end interval of Q/2, an additive bound
+of eleven ticks on any released prefix and a finite retirement window.
