@@ -1,22 +1,19 @@
 """Link one static Rust executable with six real prost string decoders."""
 
 import json
-import os
-import tarfile
 from dataclasses import dataclass
+from functools import partial
 from hashlib import sha256
 from pathlib import Path
-from struct import iter_unpack
-from subprocess import check_output, run
 
-from gate import BULK, EVIDENCE, ROOT
+import rustbench
+from gate import EVIDENCE, ROOT
 from linked import Image
+from rustbench import CPUS
 
 DATA = EVIDENCE / "sieve"
 HERE = ROOT / "calibration/sieve"
 LIB = ROOT / "crates/sieve/src"
-RUST = "1.100.1"
-TARGET = "aarch64-unknown-linux-musl"
 ARCHIVES = {
     "bytes-1.11.1": "1e748733b7cbc798e1434b6ac524f0c1ff2ab456fe201501e6497c8417a4fc33",
     "prost-0.14.4": "528ac67416ff8646872a3c02cad9cc4ee5dc9f9540c9b10771855c95cb2e5ae1",
@@ -38,7 +35,6 @@ ARMS = {
 }
 SYMBOL = "accelerando_sieve"
 PANELS = {"glass": ("scan", "read"), "letter": ("merge", "decode")}
-CPUS = ("generic", "neoverse-v3")
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,29 +87,6 @@ def cases(panel: str) -> tuple[Case, ...]:
     return tuple(cells)
 
 
-def archives(tmp: Path) -> None:
-    cargo = Path(os.environ.get("CARGO_HOME", Path.home() / ".cargo"))
-    for name, expected in ARCHIVES.items():
-        source = next(
-            (
-                f
-                for f in (cargo / "registry/cache").glob(f"*/{name}.crate")
-                if sha256(f.read_bytes()).hexdigest() == expected
-            ),
-            None,
-        )
-        if source is None:
-            package, version = name.rsplit("-", 1)
-            raise ValueError(
-                f"missing {name}.crate: run cargo info {package}@{version}"
-            )
-        with tarfile.open(source, "r:gz") as archive:
-            for item in archive:
-                if not item.isfile() or not item.name.startswith(name + "/"):
-                    raise ValueError(f"{name}: unexpected archive member")
-                archive.extract(item, tmp, filter="data")
-
-
 def decoder(path: Path, call: str) -> None:
     text = path.read_text()
     orig = "match str::from_utf8(drop_guard.0)"
@@ -128,44 +101,9 @@ def build(
 ) -> dict[str, str]:
     if not cases or len(set(cases)) != len(cases):
         raise ValueError("need distinct Sieve cells")
-    archives(tmp)
-    cpu = "neoverse-v3" if tuned else "generic"
-    rust = ["rustc", f"+{RUST}"]
-    identity = check_output([*rust, "--version"], text=True).strip()
-    if not identity.startswith(f"rustc {RUST} "):
-        raise ValueError(f"expected rustc {RUST}")
-    flags = [
-        *rust,
-        "--target",
-        TARGET,
-        "-Copt-level=3",
-        "-Cpanic=abort",
-        "-Ccodegen-units=1",
-        f"-Ctarget-cpu={cpu}",
-        f"--remap-path-prefix={tmp}=lab",
-        f"--remap-path-prefix={ROOT}=accelerando",
-        "-L",
-        f"dependency={tmp}",
-    ]
-
-    def rustlib(
-        name: str, source: Path, *deps: str, edition: int = 2021, std: bool = True
-    ) -> None:
-        run(
-            [
-                *flags,
-                f"--edition={edition}",
-                "--crate-name",
-                name,
-                "--crate-type=rlib",
-                *(["--cfg", 'feature="std"'] if std else []),
-                *links(tmp, deps),
-                source,
-                "-o",
-                tmp / f"lib{name}.rlib",
-            ],
-            check=True,
-        )
+    rustbench.archives(tmp, ARCHIVES)
+    flags = rustbench.options(tmp, CPUS[tuned])
+    rustlib = partial(rustbench.library, flags, tmp)
 
     rustlib("bytes", tmp / "bytes-1.11.1/src/lib.rs", std=False)
     rustlib("simdutf8", tmp / "simdutf8-0.1.5/src/lib.rs", edition=2018)
@@ -184,28 +122,7 @@ def build(
             "bytes",
             *(() if tag == "std" else (call.split(":")[0],)),
         )
-    obj = tmp / "meter.o"
-    run(
-        [
-            *BULK,
-            "clang",
-            "--target=aarch64-linux-musl",
-            "-Wall",
-            "-Werror",
-            "-Wextra",
-            "-O3",
-            "-ffreestanding",
-            "-fno-builtin",
-            "-fno-stack-protector",
-            "-I",
-            ROOT / "calibration/schedule",
-            "-c",
-            HERE / "counter.c",
-            "-o",
-            obj,
-        ],
-        check=True,
-    )
+    obj = rustbench.compile_c(tmp, HERE / "counter.c", "meter")
     data = tmp / "cases.txt"
     data.write_text("".join(c.row() for c in cases))
     names = (
@@ -214,35 +131,10 @@ def build(
         "simdutf8",
         *(f"prost_{tag}" for tag in VALIDATORS),
     )
-    run(
-        [
-            *flags,
-            "--edition=2024",
-            "-Dwarnings",
-            "-Clinker=rust-lld",
-            "-Clto=fat",
-            f"-Clink-arg={obj}",
-            *links(tmp, names),
-            HERE / "worker.rs",
-            "-o",
-            output,
-        ],
-        check=True,
-        env={**os.environ, "SIEVE_CASES": str(data)},
+    rustbench.link(
+        tmp, flags, HERE / "worker.rs", output, (obj,), names, SIEVE_CASES=str(data)
     )
-    if "INTERP" in check_output(["readelf", "-lW", output], text=True):
-        raise ValueError("expected a static worker")
     return inspect(output)
-
-
-def sites(image: Image, name: str) -> int:
-    start = image.symbols[name]
-    target = image.symbols[SYMBOL]
-    return sum(
-        word >> 26 == 0b100101
-        and (word & 0x3FFFFFF) == ((target - start) // 4 - i) % (1 << 26)
-        for i, (word,) in enumerate(iter_unpack("<I", image.function(name)))
-    )
 
 
 def inspect(output: Path) -> dict[str, str]:
@@ -250,20 +142,12 @@ def inspect(output: Path) -> dict[str, str]:
     expected = {"bare", "public", "sieve_read", "sieve_merge", "sieve_decode"}
     for arms in ARMS.values():
         for arm in arms:
-            if sites(image, arm) != int(arm in expected):
+            if rustbench.sites(image, arm, SYMBOL) != int(arm in expected):
                 raise ValueError(f"{arm}: unexpected direct calls to {SYMBOL}")
     return {
         name: sha256(image.function(name)).hexdigest()
         for name in (SYMBOL, *(s for labels in ARMS.values() for s in labels))
     }
-
-
-def links(tmp: Path, names: tuple[str, ...]) -> list[str]:
-    return [
-        arg
-        for name in names
-        for arg in ("--extern", f"{name}={tmp / f'lib{name}.rlib'}")
-    ]
 
 
 def freeze(panel: str, source: dict[str, str], worker: str) -> dict[str, object]:

@@ -4252,3 +4252,49 @@ each expansion preserve a specified projection of executed events.
 Then every finite successful path through the source image has a
 corresponding target path. Deterministic totality additionally
 requires uniqueness; an edit is not permission to drop a bad path.
+
+### Widening trials
+
+One static executable per panel and compiler target. Fix the worker
+digests before measuring. Same singleton c9g.medium, cache state,
+counters, rejection rules and ordered 27-round medians as the ASCII
+study. Three fresh launches per executable. Generic and Neoverse V3
+Rust code generation; always give the C control Neoverse V3. The Rust
+API requires at least 2048 bytes of output for SVE dispatch. The
+`encoding_rs` comparator is 0.8.44 at default stable features. Score
+per launch. No subtraction or pooling.
+
+* Twist: the twelve conversions. For each, 8192 bytes of output
+  at sixteen natural offset pairs, four varied lengths near it
+  and four control sizes. Time the bare STP and split STR bodies,
+  public wrapper, idiomatic Rust loop and restrict C loop. Compare
+  both bare bodies to Q/2 on **all** fixed 4096–16384 byte outputs.
+  The 1.2 factor is an empirical gate, not a model theorem. Report
+  the physical spread between the two forms separately, with the
+  unaltered forecast of a tie. The joint clock cannot predict any
+  spread; flag differences over 5% in either direction.
+* Folio: Latin-1 to UTF-16. Include `encoding_rs`, NEON and
+  vector-length agnostic SVE intrinsics as additional buffer controls.
+  Also compare producing, observing and dropping an owned vector via
+  append to a new Vec against collecting a mapping and allocating
+  plus `encoding_rs`. Primary input: 4096 bytes, 64 natural offset pairs.
+  Also report longer and shorter lengths, two orders of 128 matched
+  shapes (3842 to 4350 bytes), 128 short records, and a rotating
+  working set (4 MiB of input plus 8 MiB of reusable output).
+* Adoption: for each 8192-byte fixed output, compare public dispatch
+  with the fastest non-Accelerando control, separately by elapsed time
+  and cycles. For the owned comparison include allocation and free in
+  all contenders. Require ≥5% throughput gain on **both** median ratios
+  per launch, separately per conversion in Twist, separately for buffer
+  and vector in Folio. Neither a speed win nor a replicated model fit
+  promotes predictions on other kernels to theorems.
+
+For fixed inputs alternate two hot source arrays so each reused
+output sector has a different answer on each call. Source bytes
+alternate high bit between the two arrays. Warm before each measured
+burst. Include the indirect call loop. Check the retired count of
+each fixed bare body against its exact path length plus 11 harness
+instructions per two calls, allowing 500 instructions **per burst**
+for meter and boundaries. Before opening the counters, check all
+buffer kernels at both ends of protected pages and verify slice and
+vector behaviour on both sides of the dispatch threshold.
