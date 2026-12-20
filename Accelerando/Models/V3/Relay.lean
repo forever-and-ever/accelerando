@@ -1,0 +1,34 @@
+import Accelerando.Models.V3.Queue
+import Accelerando.Models.V3.Scalar
+import Accelerando.Schedule.Drain
+
+namespace Accelerando.V3.Relay
+open Joint Arbiter Scalar
+
+def offer (ops : V3.Trace) (i : Nat) : Offers V3.Unit :=
+  let n := ops[i]?.getD ⟨.ret,[]⟩
+  [Queue.dispatchAt n.form i,
+   {needs := Queue.parents ops i,choices := Queue.combinations ops [i]}]
+
+def source : Intake Scalar.Trace V3.Unit where
+  accepts t := t.path.tail.all (fun n => n.form != .choice) &&
+    t.path.getLast?.any (fun n => n.form == .ret) &&
+    t.path.dropLast.all (fun n => n.form != .ret)
+  arrivals t := feedGroups 3 offer t.path
+  keys t :=
+    let ids := List.range t.path.length
+    ids.map Queue.front ++ ids.map Queue.back
+
+def clock := audited physical source permits
+def meets := reaches physical source permits
+def placed := result physical source
+
+theorem refines : clock.Refines Scalar.model :=
+  audited_refines physical source permits
+
+theorem prefix_eq {a b : Scalar.Trace} {k : Nat}
+    (eq : a.path.take (4*(k+1)) = b.path.take (4*(k+1))) :
+    feed (source.arrivals a) k = feed (source.arrivals b) k :=
+  feedGroups_prefix (extra := 3) offer eq
+
+end Accelerando.V3.Relay

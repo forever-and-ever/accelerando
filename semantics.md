@@ -1608,6 +1608,228 @@ Keep these diagnostics out of the score:
   left operand, the right operand or both. Inputs evolve and may
   become constant. Do not run a restricted C control on aliases.
 
+## Cuts through a word result
+
+A reduction must get information **into one register**. Merely
+counting bytes read before return does not express that requirement.
+Separate the calendar of executed instructions from the information
+that can reach the result through those instructions.
+
+### Byte columns
+
+A board has N rows and C columns. Each cell is a symbol from an
+alphabet of size B. A puncture hides one row in each column. Call an
+answer recovering if the public cells, the locations of the holes
+and the answer determine the hidden cells, for every puncture. For
+example, add the little-endian words modulo B^C. After subtracting
+the visible contributions, the remainder has exactly one unknown
+digit in each position. No two of the unknown digits can carry into
+each other. Columnwise exclusive OR has the same property for binary
+digits or groups of bits.
+
+Suppose that on every board x one can exhibit a puncture and send a
+notice in an alphabet of size A. For any board y with the same notice
+and agreeing with x outside x's holes, the answer must agree. The
+holes can depend on the input. For a recovering answer require
+
+    B^C ≤ A N^C.
+
+Indeed the holes, the notice and the remaining (N−1)C cells encode
+all NC cells. This pays even for the choice of the holes. A narrow
+channel may disclose an arbitrary function of the input. It would be
+incorrect to argue that, on a single reference run, a one-bit signal
+could not distinguish every one-cell change from that reference.
+
+### Influence cones
+
+Use a tree per principal result, with arbitrary fan-out by copying
+subtrees. Values and intermediate precision are unrestricted. Leaves
+name observation ports. Give each port a list of observed rows in
+each column at the current input. An observation can be indirect; its
+address and any forwarding decisions can depend on earlier observations.
+
+* A constant costs no observations. A probe names one port and a
+  list of steering ports. A change needs a changed observed cell on
+  one of those ports.
+* A join has two children. It can also consume a hint from an alphabet
+  H, with an arbitrary list of supporting ports. A change requires a
+  change in a child, or a different hint and a changed cell on its
+  support. Support lists can include the entire ancestral observation
+  set. Allow arbitrary gate functions.
+* Account for the returned word and each control decision that can
+  affect it. Record decisions in reverse order. Each can steer the
+  continuation by an entire word, including indirect targets. A fixed
+  continuation need not consume a word.
+
+For any two executions on the hard family with different answers
+and the same number of decisions, require a change as above for the
+answer or for a pair of corresponding decisions. This is a local
+disagreement certificate: a program following the same control path
+must change the answer wire, and otherwise the first divergent decision
+has the same computation up to that point. Subsequent trees need not
+correspond. Use actual port observations on the first execution. Do not
+require counterfactual paths to have the same schedule.
+
+### Joint time law
+
+For a given placement, use the issue time of the actual producer
+for each observation. Require these additional constraints on that
+same placement. A probe cannot arrive before its port, or less than
+four ticks after any steering port. A join takes at least one tick
+after both children and every hint support. The answer must be ready
+by completion. Each material decision takes at least one tick after
+its cone and resolves before the next material decision and the
+return. Thus, counting backwards from completion D, the last decision
+has its inputs by D−2, the one before that by D−3, and so on.
+Check this even if several targets were predicted. An unconditional
+return need not wait for the answer. Finish prices all work.
+
+The trees impose minimum transmission times. They are not additional
+uses of physical execution slots. A multicycle operation can spend its
+ticks on a binary tree (e.g. four inputs in two ticks). Splitting it
+does not erase its physical jobs. The time law grants perfect overlap
+between the two descriptions subject to their common issue times,
+decision times and completion. It does not model a finite issue window.
+
+### The last three ticks
+
+Cut at T = D−3. In each column charge two units per cell observed
+before T, one at T, none later. Repeated observations can be charged
+repeatedly. A shortfall below two per row guarantees a row where a
+change cannot have arrived before T. To rule out a response from
+that row by D, add the following charges:
+
+* Follow the answer tree back three ticks. Follow the last decision
+  back one and the preceding decision back zero. Older decisions
+  needed their inputs before T.
+* When following a probe whose port arrives at T, add one unit per
+  observed row. If later, add two. Steering was complete before T.
+  When following a join at depth zero, all inputs had to arrive
+  before T. At a positive depth, retain its hint and follow both
+  children with one less tick.
+
+If each port arriving at T+k contributes at most 2^k additional
+units, a tree due k ticks after T adds at most 2^k. This is the
+binary fan-in budget with staggered arrivals. The three roots add
+at most 8 + 2 + 1. Keep at most 7 + 1 hints, padding missing joins.
+The notice consists of those hints and the number of decisions. A
+puncture on rows still below two now satisfies the encoding test.
+Neither the positions of the punctures nor a common order of probes
+are given to the algorithm.
+
+## AArch64 / Neoverse V3 / cone-v1
+
+Start with the ports variant of issue-v1, including its ordered
+dispatch stage. Price a whole scalar-returning function. In addition
+to the instruction calendar, require the joint time law above.
+A scalar probe has one result port per GPR, at issue + 4. A vector
+probe has one port at issue + 8 on the scalar side (six ticks for
+the load and two to cross domains). A GPR result can expose one
+row per byte column; a Q result two. This allows unaligned reads:
+eight consecutive bytes cover at most one of each residue modulo
+eight. Signals in a pair are distinct ports of one issue event.
+Charge four GPR result slots per tick at most. Give each join
+eight hint values. A condition or carry can enter through the hint;
+treat a full flag-producing computation as a principal input if
+needed. Variable shifts, flag operations, multiply-adds, table
+lookups, implicit traffic and reassembly of wider operations all
+owe the same projection.
+
+The competitor machine is every admitted behavior, not a list of
+reduction instructions. It includes variable paths, private work,
+arbitrary schedules and arbitrary steering of probes and code.
+The scalar transmission delays, the hint width, and serialization of
+material control are model laws. Projecting other machine code to these
+laws, including any bypasses, memory forwarding, speculation and
+vector-to-flag paths, is an unverified bridge.
+
+### Word fold
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Inputs | N consecutive little-endian 64-bit words; N = 8, 12 or 16, fixed at assembly time. | One to two cache lines. |
+| Result | Sum modulo 2^64, or bitwise XOR of all N words. | Every digit can carry information. |
+| Charge | Entry through return, empty start, worst-case isolated completion in cone-v1. | Measure the dependent use of one word. |
+
+### Word fold on AAPCS64
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Arguments | X0 points to 8N readable bytes, aligned to eight, without address wrap. No overread or public writes. X0 returns the result. | A slice of ordinary 64-bit counters. |
+| Projection | Account for all executed instructions, observation ports and scalar influence cones on the fixed-address experiment. | Allow other algorithms and arbitrary scratch without free data or control. |
+
+Use a board of N words by eight byte columns. Write N = 4m. Suppose
+all inputs can finish by m+5. Then T=m+2 is 4, 5 or 6. Before T
+there are at most 4(T−4) GPR results and at T another four. No Q
+port can arrive on the scalar side before T+2. Thus the total charge
+per column is at most 8(T−4)+4+11 = 2N−1. Encode the number of
+decisions in four bits and the eight hints in 24 bits. Even with
+four bits per hole position this is only 60 bits for a missing
+64-bit word. Hence at least one input needs m+6 ticks.
+
+### Streaming scalar clock: relay-v1
+
+Refine cone-v1 with a causal delivery mechanism. Start with an empty
+scoreboard and a hot sequential instruction stream; the first four
+forms and producer references arrive on tick zero. Supply the next
+four each tick until the final partial group or return. Permit a single leading test of a ready address bit, including
+its dispatch, branch job and resolution before return; the hot
+presentation stage can select the first group from the ready bit
+at tick zero. No other jumps or internal return. For scalar loads,
+binary operations and return, get forms and last-writer names in
+program order. No later instructions, load values or hints are supplied.
+All memory addresses in the witness are offsets of the ready base.
+
+Use the same oldest-ready arbiter as queue-v1. In program order offer
+each dispatch immediately followed by its execution request. Dispatch
+depends on the preceding dispatch start. Issue requires its dispatch
+and all producer finishes; use the ports profile, simple ALU first.
+No packet jobs. Name the two requests for instruction i by 3i and
+3i+1. Audit renumbering, supply, dependencies, transmission and final
+completion as in cone-v1. The policy does not see the candidate
+deadline. The oracle adversary still has the entire cone-v1 domain.
+
+### Aligned pair selection
+
+On entry branch on bit 3 of X0. Divide the input into groups of four
+words. In each group issue two single loads and a pair. For an even
+word address, load words 0 and 1 singly, then words 2 and 3 together.
+For an odd address, load 3 and 0 singly, then 1 and 2 together. Thus
+all pair addresses are multiples of 16. Reassociate the reduction to
+feed each new group into live partial results. The variant consumes
+more instructions than all pairs. Keep the same contract, including
+the eight-byte alignment, for every competitor.
+
+### Fold caller experiment
+
+Test the scalar-returning functions on three fresh c9g.medium
+instances. Use Linux user-mode cycles and instructions with no
+multiplexing. Pin one thread. Take the median of 27 permuted rounds,
+131,072 direct calls per cell after warmup. Keep call, return and
+loop control; subtract nothing. Also take elapsed nanoseconds per
+call. Verify each answer on zeroes, all ones and pseudorandom input,
+then check the ring endpoint. Require the expected linked bodies,
+call targets and dynamic instruction counts (tolerance 500 per batch).
+
+Primary: the result in X0 is the *actual address* of the next record.
+Use 32 hot records, stride 256 bytes, with a common displacement
+0, 8, …, 56. Choose the last word of each record to close the ring.
+No benchmark-specific mask, address calculation or load between calls.
+A caller in which all arguments are ready is a different workload:
+repeat one record there, restoring X0 before each call. A separate
+dependent control varies the displacement inside the ring.
+
+* On every primary cell forecast the complete selected call with
+  relay-v1. Require the ratio of larger to smaller ≤ 1.20. Report
+  separately the same test on the fixed even arm without the branch,
+  the all-pair tree and Clang scalar. The vector control is timed but
+  not decoded by this scalar checker. These are replication launches
+  after selection, not unseen implementations.
+* Against Clang 23.1.7 at -O3 -mcpu=neoverse-v3 require at least
+  1.30× the rate, and at least 1.10× with both vectorizers disabled,
+  in cycles and nanoseconds. Report independent and mixed results
+  separately. No forecast of branch recovery or independent rate.
+
 ## Publication
 
 The live results admit only level 6 or stronger time certificates with

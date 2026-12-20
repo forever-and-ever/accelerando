@@ -16,6 +16,7 @@ import clockwork
 import cycles
 import dense
 import factory
+import fold
 import graviton
 import hotbench
 import hotstudy
@@ -28,6 +29,8 @@ import salvo
 import surface
 import tandem
 import validate
+import wordbench
+import wordstudy
 from distinguish import diagnose
 from gate import (
     EVIDENCE,
@@ -84,7 +87,7 @@ def arguments() -> argparse.Namespace:
         proof = name in {"bounds", "certify"}
         results = ["raid5"]
         if proof or name in ("probe", "validate"):
-            results.extend(("xor256", "xor4096", "mask", "hot-mask"))
+            results.extend(("xor256", "xor4096", "mask", "hot-mask", "fold"))
         if proof:
             results.extend(("sad16", "json-prefix"))
         cmd.add_argument("result", choices=results)
@@ -176,6 +179,18 @@ def arguments() -> argparse.Namespace:
         or getattr(args, "clock", None) == "weave-v1"
     ):
         parser.error("--bytes and weave-v1 are for mask")
+    if getattr(args, "result", None) == "fold":
+        if (
+            args.target not in (None, "neoverse-v3")
+            or getattr(args, "model", None)
+            or getattr(args, "clock", None)
+            or getattr(args, "cohort", None)
+            or getattr(args, "scope", None) == "region"
+        ):
+            parser.error(
+                "fold uses cone-v1 and relay-v1, AAPCS64 function, neoverse-v3, one cohort"
+            )
+        return args
     if getattr(args, "result", None) == "xor4096":
         if (
             args.target not in (None, "neoverse-v3")
@@ -345,6 +360,22 @@ def wide(tmp: Path, args: argparse.Namespace) -> bool:
     return True
 
 
+def words(tmp: Path, args: argparse.Namespace) -> bool:
+    seal = fold.certify(tmp, getattr(args, "elf", None))
+    seal.replay()
+    if args.command == "probe":
+        copy_probe(wordbench.worker(tmp, seal.bodies), args.output)
+    elif args.command == "validate":
+        trial = wordstudy.compare(seal, args.samples)
+        trial.report(table=args.table)
+        return trial.passes()
+    elif getattr(args, "json", False):
+        print(json.dumps(seal.result, indent=2))
+    else:
+        seal.report()
+    return True
+
+
 def bitmap(tmp: Path, args: argparse.Namespace) -> bool:
     if args.command == "probe":
         if args.cohort in arbitration.EXPERIMENTS:
@@ -385,7 +416,10 @@ def bitmap(tmp: Path, args: argparse.Namespace) -> bool:
 def main(tmp: Path) -> bool:
     args = arguments()
     if args.command == "list":
-        print("Time · level 6 · AAPCS64 functions")
+        print("Time · AAPCS64 functions · level 6 or higher")
+        print(
+            f"fold  {fold.TARGET}/cone-v1 + relay-v1  kernels/fold/words.S  8,12,16 words"
+        )
         print(f"hot-mask  {dense.NAMESPACE}  kernels/dense/hot.S  8192 bytes")
         print(f"xor4096  {salvo.NAMESPACE}  kernels/bitset/xor4096.S")
         print(
@@ -428,6 +462,8 @@ def main(tmp: Path) -> bool:
         return recency.run(tmp, args.samples, table=args.table)
     if getattr(args, "result", None) in {"mask", "hot-mask"}:
         return masks(tmp, args)
+    if getattr(args, "result", None) == "fold":
+        return words(tmp, args)
     if getattr(args, "result", None) == "xor4096":
         return wide(tmp, args)
     if getattr(args, "result", None) == "xor256":
