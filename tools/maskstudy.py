@@ -194,3 +194,19 @@ def compare(seal: dense.Seal, samples: Path | None = None) -> Study:
         seal.interval,
         {n: read(seal, dense.DATA / f"{n}.tsv.gz", recorded=True) for n in LAUNCHES},
     )
+
+
+def replay(seal: dense.Seal) -> Study:
+    """The deliberate counterexamples count as successful evidence replay."""
+    results = compare(seal)
+    contained = [r for r in results.hot() if not r.crossing]
+    wins = sum(r.ratio(r.best) > 1 for r in contained)
+    if (
+        (len(contained), wins, results.forecast().misses) != (72, 26, 96)
+        or not all(r.ratio("plain") > 1 and r.ratio("words") > 1 for r in contained)
+        or not all(r.ratio("plain") < 1 for r in results.hot() if r.crossing)
+        or not all(r.ratio(r.best) > 1 for r in contained if r.layout == "page")
+        or list(results.tests().values()) != [True, False, False, True, False]
+    ):
+        raise ValueError("dense caller trials did not reproduce")
+    return results

@@ -366,8 +366,8 @@ def main(tmp: Path) -> bool:
         raise ValueError("receipt does not match evidence/raid5.json")
     if args.command == "check":
         product = dense.certify(tmp)
-        product.replay()
         maskbench.worker(tmp, product)
+        maskstudy.replay(product).report(table=False)
         surface.replay(surface.certify(tmp))
         cycles.replay(clockwork.certify(tmp))
         graviton.check(tmp)
