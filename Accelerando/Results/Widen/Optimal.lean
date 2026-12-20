@@ -6,9 +6,9 @@ namespace Accelerando.Widen
 open Joint V3.Conveyor
 open AArch64.Tile (Entry)
 
-structure Frontier (x : Slice) (code : List Nat) : Prop where
-  correct : Uniform (function x code) (contract x) (path x.turns x.rest)
-  admitted : Accounts x (function x code)
+structure Certificate (x : Slice) (img : List AArch64.Extend.Insn) (code : List Nat) : Prop where
+  correct : Uniform (interpret x img code) (contract x) (path x.turns x.rest)
+  admitted : Accounts x (interpret x img code)
   attained : Repeats supply (work x) x.units (train x)
   copies : (train x).length = 2
   nonempty : ∀ m, (contract x).pre (x.arms m)
@@ -20,9 +20,18 @@ structure Frontier (x : Slice) (code : List Nat) : Prop where
     ∀ {period : Nat} {schedule : Train Port},
       Repeats supply ((clock K).lower ops) period schedule → schedule.length*x.units ≤ period*2
 
-theorem optimal (x : Slice) : Frontier x (program x.mode) :=
-  ⟨correct x,accounted x,repeats x,rfl,x.entry,x.dirty,fun paid right legal hostile ran =>
+theorem certify (x : Slice) {img : List AArch64.Extend.Insn} {code : List Nat}
+    (ok : Uniform (interpret x img code) (contract x) (path x.turns x.rest)) :
+    Certificate x img code := by
+  refine ⟨ok,covers x ok,repeats x,rfl,x.entry,?_,fun paid right legal hostile ran =>
     lower paid right legal hostile ran⟩
+  intro s legal
+  obtain ⟨v,a,b,c,d⟩ := x.dirty s legal
+  exact ⟨v,a,b,c,d.marked (by decide)⟩
+
+abbrev Frontier (x : Slice) := Certificate x (image x.mode)
+
+theorem optimal (x : Slice) : Frontier x (program x.mode) := certify x (correct x)
 
 /-- Rivals need not repeat even when public requests coincide. The
     only time enforced across calls is the common release calendar. -/

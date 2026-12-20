@@ -16,7 +16,7 @@ def Accounts (x : Slice) (b : Behavior Entry (List (Op K))) :=
     Written (sector 16 s.data) (sector 16 t.data) 1 Op.writes ops
 
 def hard (x : Slice) (s : Entry) :=
-  Dirty x.d (x.n*x.mode.dst) s.data (x.render s.data x.n)
+  Marked 16 x.d (x.n*x.mode.dst) s.data (x.render s.data x.n)
 
 theorem mandatory (paid : Accounts x b) (right : Implements b (contract x))
     (legal : (contract x).pre s) (hostile : hard x s) (ran : b.returns s t ops) :
@@ -24,7 +24,7 @@ theorem mandatory (paid : Accounts x b) (right : Implements b (contract x))
   have before := paid _ _ _ legal ran
   rw [(right.result legal ran).2] at before
   rw [← x.charged]
-  exact Dirty.sector hostile (by decide) before
+  exact Marked.work hostile before
 
 def writes (z : List Insn) := demand Op.writes (price z)
 
@@ -44,14 +44,18 @@ theorem volume (x : Slice) : demand Op.writes (path x.turns x.rest) = x.units :=
   have := x.shape
   omega
 
-theorem accounted (x : Slice) : Accounts x (function x (program x.mode)) := by
+theorem covers (x : Slice) {b : Behavior Entry (List (Op AArch64.Stencil.Reg))}
+    (ok : Uniform b (contract x) (path x.turns x.rest)) :
+    Accounts x b := by
   intro s t ops legal ran
-  have ok := correct x
   cases ok.only legal ran
   apply Written.frame (b:=x.d) (n:=x.n*x.mode.dst) _ (by decide)
     (by rw [x.charged,volume]; exact Nat.le_refl _)
   intro a outside
   rw [(ok.result legal ran).2,Slice.render,AArch64.write,if_neg (by omega)]
+
+theorem accounted (x : Slice) : Accounts x (function x (program x.mode)) :=
+  covers x (correct x)
 
 variable [DecidableEq K]
 
@@ -66,8 +70,9 @@ theorem lower (paid : Accounts x b) (right : Implements b (contract x))
 /-- Even granting a transaction an arbitrary set of sixteen bytes
     cannot save more than one store per call. -/
 theorem loose (right : Implements b (contract x))
-    (legal : (contract x).pre s) (hostile : hard x s) (ran : b.returns s t ops)
-    (paid : Written s.data t.data 16 Op.writes ops) {period : Nat} {schedule : Train Port}
+    (legal : (contract x).pre s)
+    (hostile : Dirty x.d (x.n*x.mode.dst) s.data (x.render s.data x.n))
+    (ran : b.returns s t ops) (paid : Written s.data t.data 16 Op.writes ops) {period : Nat} {schedule : Train Port}
     (ok : Repeats supply ((clock K).lower ops) period schedule) :
     schedule.length*((x.n*x.mode.dst+15)/16) ≤ period*2 ∧
       x.units ≤ (x.n*x.mode.dst+15)/16 + 1 := by

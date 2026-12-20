@@ -1,6 +1,7 @@
 """Bind all integer widening theorems to their linked SVE bodies."""
 
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from subprocess import run
@@ -45,13 +46,19 @@ PAIRS = tuple(
 )
 PROOFS = (
     "ISA.Cursor.Runs.unique",
+    "ISA.Cursor.Rewrite.replay",
+    "AArch64.Extend.Fission.rewrite",
+    "AArch64.Extend.Fission.choice",
+    "Widen.fission",
+    "Widen.distinct",
     "AArch64.Extend.restores",
     "Widen.Slice.machine",
     "Widen.checked",
     "Widen.erase",
     "Widen.executed",
     "Widen.correct",
-    "Dirty.sector",
+    "Marked.work",
+    "Dirty.marked",
     "Dirty.flat",
     "Widen.Slice.dirty",
     "Widen.mandatory",
@@ -77,6 +84,7 @@ PROOFS = (
     "Widen.bounded",
     "Widen.tenth",
     *(f"Widen.linked_{pair.tag}" for pair in PAIRS),
+    *(f"Widen.twin_{pair.tag}" for pair in PAIRS),
 )
 
 
@@ -87,12 +95,33 @@ class Seal:
 
     def report(self) -> None:
         print("Widen · 12 × 240 bytes · AAPCS64 + SVE · natural alignment")
+        print(
+            "Each function: 128 distinct binaries at the same price · both extremes linked"
+        )
         print("Q = ceil(((dst mod 16) + output bytes) / 16) ≥ 26")
         print("cast-v1 · optimal worst-case interval Q/2 ticks · any source")
         print("Ordered delivery · ≤11 ticks behind any rival · ≤1.10× at Q ≥ 219")
         print("Rivals: all correct Widen.Accounts paths; A64 projection assumed.")
         if self.result["external"]:
             print("matched: " + ", ".join(self.result["external"]))
+
+
+def twins(target: Path) -> Path:
+    """Claim no trust for the rewriter; Lean checks the recoded branch targets."""
+    src = (LIB / "widen.S").read_text().replace("accelerando_", "split_")
+
+    def fission(hit: re.Match[str]) -> str:
+        v, w, delta = hit.groups()
+        off = int(delta or "0")
+        return f"    str {v}, [x2, #{off}]\n    str {w}, [x2, #{off + 16}]"
+
+    code, sites = re.subn(
+        r"^    stp (q\d), (q\d), \[x2(?:, #(\d+))?\]$", fission, src, flags=re.MULTILINE
+    )
+    if sites != 7:
+        raise ValueError("expected seven paired stores")
+    target.write_text(code)
+    return target
 
 
 def certify(tmp: Path, path: Path | None = None) -> Seal:
@@ -104,6 +133,7 @@ def certify(tmp: Path, path: Path | None = None) -> Seal:
             *PROBE_FLAGS,
             f"-Wl,-e,{PAIRS[0].symbol}",
             LIB / "widen.S",
+            twins(tmp / "twins.S"),
             "-o",
             exe,
         ],
@@ -111,11 +141,13 @@ def certify(tmp: Path, path: Path | None = None) -> Seal:
     )
     image = executable(exe)
     bodies = {p.symbol: image.function(p.symbol) for p in PAIRS}
+    bodies.update({f"split_{p.tag}": image.function(f"split_{p.tag}") for p in PAIRS})
     proof = [
         "import Accelerando.Results.Widen.Receipt",
         "namespace Accelerando.Widen",
         "set_option maxRecDepth 16384",
-        "set_option maxHeartbeats 6400000",
+        "set_option maxHeartbeats 22000000",
+        "def allSites : Nat → Bool := fun _ => true",
     ]
     for p in PAIRS:
         proof += [
@@ -124,6 +156,11 @@ def certify(tmp: Path, path: Path | None = None) -> Seal:
             f"    Frontier x {p.symbol} := by",
             f"  rw [show {p.symbol} = program {p.mode} by decide +kernel,← shape]",
             "  exact optimal x",
+            f"def split_{p.tag} : List Nat := {list(bodies['split_' + p.tag])}",
+            f"theorem twin_{p.tag} (x : Slice) (shape : x.mode = {p.mode}) :",
+            f"    Certificate x (edit x.mode allSites) split_{p.tag} := by",
+            f"  rw [show split_{p.tag} = recode {p.mode} allSites by decide +kernel,← shape]",
+            "  exact fission x allSites",
         ]
     proof += [
         *(f"#print axioms Accelerando.{key}" for key in PROOFS),
@@ -145,9 +182,13 @@ def certify(tmp: Path, path: Path | None = None) -> Seal:
         "rules": rules("Widening function", "AAPCS64"),
         "contract_sha256": digest((ROOT / "semantics.md").read_bytes()),
         "competitors": "Accelerando.Widen.Accounts",
-        "optimality": {p.symbol: f"Accelerando.Widen.linked_{p.tag}" for p in PAIRS},
+        "optimality": {
+            **{p.symbol: f"Accelerando.Widen.linked_{p.tag}" for p in PAIRS},
+            **{f"split_{p.tag}": f"Accelerando.Widen.twin_{p.tag}" for p in PAIRS},
+        },
         "workload": "Independent calls. Worst old destination at any source and placement.",
         "interval": "Q/2 ticks; Q aligned 16-byte destination sectors",
+        "equivalence": "Per width and sign: 128 distinct binaries at one normalized price. Linked both extremes.",
         "queue": "Each ordered release prefix: D to D+11 ticks. Retire at dispatch+13, ≤130 in flight.",
         "assumptions": [
             "A64 encodings implement the stated effects including SVE inactive lanes.",

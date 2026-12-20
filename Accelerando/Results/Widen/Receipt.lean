@@ -1,4 +1,4 @@
-import Accelerando.Results.Widen.Optimal
+import Accelerando.Results.Widen.Fission
 import Lean.Data.Json
 
 namespace Accelerando.Widen

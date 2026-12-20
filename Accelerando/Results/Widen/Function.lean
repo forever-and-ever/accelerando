@@ -11,23 +11,33 @@ def contract (x : Slice) : Contract Entry := abi.protect Call.regs
 
 /-- The slice is the read/write permission of the interpreter.
     The execution itself starts from the caller's registers. -/
-def function (x : Slice) (code : List Nat) : Behavior Entry (List (Op Reg)) :=
-  .graph fun s t ops => code = program x.mode ∧ (image x.mode).all Insn.valid ∧
-    ∃ raw out, x.bank.Runs (image x.mode) ⟨initial s.regs,s.data⟩ raw out ∧
+def interpret (x : Slice) (img : List Insn) (code : List Nat) : Behavior Entry (List (Op Reg)) :=
+  .graph fun s t ops => code = bytes img ∧ img.all Insn.valid ∧
+    ∃ raw out, x.bank.Runs img ⟨initial s.regs,s.data⟩ raw out ∧
       t = ⟨returned s.regs out.reg,out.mem⟩ ∧ ops = price raw
+
+abbrev function (x : Slice) := interpret x (image x.mode)
+
+theorem realized (x : Slice) {img : List Insn} (valid : img.all Insn.valid)
+    (witness : ∀ s, (contract x).pre s → ∃ raw t,
+      x.bank.Runs img ⟨initial s.regs,s.data⟩ raw t ∧
+      price raw = path x.turns x.rest ∧ (contract x).post s ⟨returned s.regs t.reg,t.mem⟩) :
+    Uniform (interpret x img (bytes img)) (contract x) (path x.turns x.rest) := by
+  apply Uniform.graph
+  intro s legal
+  obtain ⟨raw,t,run,same,out⟩ := witness s legal
+  refine ⟨_,⟨rfl,valid,_,_,run,rfl,same.symm⟩,out,?_⟩
+  rintro _ _ ⟨_,_,_,_,other,rfl,rfl⟩
+  obtain ⟨rfl,rfl⟩ := run.unique other
+  exact ⟨rfl,same.symm⟩
 
 theorem correct (x : Slice) :
     Uniform (function x (program x.mode)) (contract x) (path x.turns x.rest) := by
-  apply Uniform.graph
+  apply realized x (checked x.mode).1
   intro s legal
   obtain ⟨p,n,d⟩ := legal.2
   obtain ⟨t,run,out⟩ := x.machine s.data ⟨initial s.regs,s.data⟩ p n d rfl
-  have valid := checked x.mode
-  have frame := restores run valid.2.1
-  refine ⟨⟨returned s.regs t.reg,t.mem⟩,⟨rfl,valid.1,_,_,run,rfl,(erase ..).symm⟩,
-    ⟨frame.restores,out⟩,?_⟩
-  rintro _ _ ⟨_,_,_,_,other,rfl,rfl⟩
-  obtain ⟨rfl,rfl⟩ := run.unique other
-  exact ⟨rfl,(erase ..).symm⟩
+  have frame := restores run (checked x.mode).2.1
+  exact ⟨_,_,run,erase ..,frame.restores,out⟩
 
 end Accelerando.Widen

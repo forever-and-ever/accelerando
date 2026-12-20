@@ -6,6 +6,15 @@ variable {V E : Type} {w b n : Nat} {x y : Nat → V} {charge : E → Nat} {trac
 
 def Dirty (b n : Nat) (x y : Nat → V) := ∀ i < n, x (b+i) ≠ y (b+i)
 
+/-- One disagreement anywhere inside each overlapping sector. -/
+def Marked (w b n : Nat) (x y : Nat → V) :=
+  ∀ k ∈ sectors w b n, sector w x k ≠ sector w y k
+
+theorem Marked.work (h : Marked w b n x y)
+    (covered : Written (sector w x) (sector w y) 1 charge trace) :
+    (sectors w b n).length ≤ demand charge trace := by
+  simpa only [Nat.one_mul,sectors] using covered.work (List.nodup_range' 1 (by decide)) h
+
 /-- Addresses of the changed cells, with no restriction on the shape
     of an individual transaction. -/
 theorem Dirty.flat (h : Dirty b n x y) (covered : Written x y w charge trace) :
@@ -15,17 +24,13 @@ theorem Dirty.flat (h : Dirty b n x y) (covered : Written x y w charge trace) :
     simpa using h i hi
   simpa using covered.work (List.nodup_range' 1 (by decide)) forced
 
-theorem Dirty.sector (h : Dirty b n x y) (pos : 0 < w)
-    (covered : Written (sector w x) (sector w y) 1 charge trace) :
-    (sectors w b n).length ≤ demand charge trace := by
-  have forced (k) (mem : k ∈ sectors w b n) :
-      Accelerando.sector w x k ≠ Accelerando.sector w y k := by
-    obtain ⟨i,rfl⟩ := (mem_sectors pos k).mp mem
-    intro same
-    apply h i i.isLt
-    have inside := congrFun same ⟨(b+i.val)%w,Nat.mod_lt _ pos⟩
-    simpa only [Accelerando.sector,Nat.mul_comm _ w,Nat.div_add_mod] using inside
-  simpa only [Nat.one_mul,sectors] using covered.work (List.nodup_range' 1 (by decide)) forced
+theorem Dirty.marked (h : Dirty b n x y) (pos : 0 < w) : Marked w b n x y := by
+  intro k mem
+  obtain ⟨i,rfl⟩ := (mem_sectors pos k).mp mem
+  intro same
+  apply h i i.isLt
+  have inside := congrFun same ⟨(b+i.val)%w,Nat.mod_lt _ pos⟩
+  simpa only [sector,Nat.mul_comm _ w,Nat.div_add_mod] using inside
 
 /-- An endpoint frame and a measured fee suffice for admission.
     Padding in a partially written sector need not change. -/

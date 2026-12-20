@@ -4229,3 +4229,26 @@ partial edges. With sector index j, issue its load at tick
 floor(j/2)+4 and its store at floor(j/2)+10. Dispatch and integer work
 must also fit. Prove an end-to-end interval of Q/2, an additive bound
 of eleven ticks on any released prefix and a finite retirement window.
+
+### Pair fission
+
+Experiment on the projection itself. At any subset of static store
+pair sites replace STP by the two STRs in address order. Recompute
+each branch displacement in words. Private ordinary memory: no
+intermediate observer, external writes or partial faults. Preserve
+each successful fetch path through the same return and the entire
+final state. Require **identical normalized operations**, not just
+equal total work. The original path must use no more instructions.
+If the two binaries differ in speed, no refinement downstream of this
+projection can distinguish them. This is a test of the projection,
+not evidence of a competing lower modeled price.
+
+For general edits, map source word boundaries to target boundaries
+starting at zero. Assign each source site a positive expansion width.
+The expansion must fit at its relocated address. A live instruction
+must take the source state to the same successor state at the mapped
+successor address. Map the final return to the target return. For
+each expansion preserve a specified projection of executed events.
+Then every finite successful path through the source image has a
+corresponding target path. Deterministic totality additionally
+requires uniqueness; an edit is not permission to drop a bad path.
