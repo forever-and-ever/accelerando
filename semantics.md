@@ -4054,10 +4054,55 @@ use only the first 16 lanes; WHILELO counts are between one and sixteen,
 and the final comparison uses PTRUE VL16. Correctness for longer vector
 lengths assumes that projection. Timing predictions require 16 lanes.
 
-The UTF-8 adapter may fall back immediately if the first 64 bytes contain
-a high bit. Trust an affirmative ASCII answer only: each byte then
+Both adapters can reject the ASCII fast path on finding a high bit
+in the first 64 bytes. Trust an affirmative ASCII answer only: each byte then
 encodes its own Unicode scalar in one byte. Delegate every other case
 to the standard validator on the original slice. The compiler, runtime
 feature detection, linker, ABI bridge and correspondence of the standard
 library to UTF-8 are integration assumptions. The optimality claim ends
 at the assembly return, not at the Rust call site.
+
+### Sieve measurement boundary
+
+Single-threaded Linux AArch64 on a Graviton5 c9g.medium. Count user
+core cycles and retired instructions as a pinned group, recording enabled
+and running time. Reject multiplexed groups. Compare repeated independent
+calls by gross median cycles per record over 27 shuffled rounds per launch.
+Warm each cell before its timed burst. Include the outer loop, opaque call
+and consumption of the result. Do not infer isolated latency from this.
+Test the scanner interval on repeated all-ASCII slices separately from
+any application timing. Ratios are baseline / candidate.
+
+The borrowed validation task observes success, and both Protobuf tasks
+decode a google.protobuf.StringValue wire message with prost. Merge
+clears and refills one preallocated String; decode creates a new String
+and drops the previous one. The offset controls the **wire** alignment,
+not the destination of the copy. Keep prost's copy, merge, guard and
+rejection logic.
+Vary only the validator. Consume the returned status every time. Before
+timing check the scanner and both public adapters on valid and invalid
+inputs, including exact standard errors; verify decoded values and
+rejection against the stock parser. The basic SIMD control suffices for
+the status-only use but cannot supply a drop-in error value.
+
+Use synthetic records to control length, alignment and text class.
+Report them separately. The mixed-length task cycles through a shuffled
+table of distinct messages; its larger working set is outside the
+repeated L1 timing model. Timings do not establish the prevalence of
+any class in production.
+
+Before scoring the releases, fix two builds (generic Linux AArch64 and
+Neoverse V3), three fresh launches per build and panel. Measure both
+user cycles and wall nanoseconds. On each build and launch take a median
+over all 64 starting offsets of a 4096-byte ASCII payload. At each
+offset compare with the best control for that offset and metric;
+exclude the bare function, which needs its caller to check admission.
+Require at least 1.10× for public ASCII and borrowed validation,
+1.02× for merge and 1.00× for decode, on both metrics. Also require
+1.05× for the shuffled 128-record ASCII workload in borrowed validation
+and merge. Score mixed scripts, sparse high bytes, errors, other lengths
+and the shuffled decode separately. These tests concern **adoption**,
+not the clock. Score the clock against gross bare cycles on every fixed
+all-ASCII slice through 16384 bytes, separately per launch. Any factor
+above 1.2 fails. No latency subtraction, pooling hosts or relabelling
+replications as blind forecasts.

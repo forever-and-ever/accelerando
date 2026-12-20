@@ -26,7 +26,7 @@ pub fn is_ascii(bytes: &[u8]) -> bool {
 /// Returns the standard validator's error on the original slice for invalid UTF-8.
 #[inline]
 pub fn from_utf8(bytes: &[u8]) -> Result<&str, Utf8Error> {
-    if bytes.len() >= MIN_BYTES && bytes[..64].is_ascii() && scan(bytes) == Some(true) {
+    if scan(bytes) == Some(true) {
         // SAFETY: the scanner accepted every byte as a one-byte UTF-8 scalar.
         return Ok(unsafe { from_utf8_unchecked(bytes) });
     }
@@ -49,7 +49,9 @@ fn scan(bytes: &[u8]) -> Option<bool> {
         any(target_feature = "sve", feature = "std"),
         not(miri)
     ))]
-    if arm::available() {
+    if !bytes[..64].is_ascii() {
+        return Some(false);
+    } else if arm::available() {
         // SAFETY: a Rust slice is readable and does not wrap. The length check
         // supplies 176 sectors, and the current CPU supports SVE.
         return Some(unsafe { arm::check(bytes) });
