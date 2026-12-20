@@ -2764,6 +2764,27 @@ entry parameters and input induce the same instruction path at all
 three phases. A different legal calendar is allowed at each phase.
 Phase is not exposed to the program.
 
+### Carousel: a causal upper bound
+
+On a single contiguous burst of loads followed by arithmetic and
+return, present instructions as in relay-v1. Start the scoreboards
+empty. Issue dispatch requests and all non-load execution requests
+as in relay. Post a load's execution request on its rotor-v1 release
+tick. Take older waiting requests first, then new dispatch and
+non-load requests in program order, then the released loads in
+read order. A request that cannot issue waits. No more instructions
+are delivered than the four-wide prefix through that tick.
+
+This is implementable without a suffix oracle. At tick k, the visible
+prefix has up to 4(k+1) instructions. Every wave able to release by
+then is determined by at most the first 3(k+1) loads. With loads
+first, each is either present or known absent. Use that prefix at
+every tick, including when replaying old requests. Audit the resulting
+calendar against the releases for the full path, ports, dependencies,
+presentation, transmission and program completion. Check termination
+for each phase on every witness trace. The burst discipline applies
+only to this controller, not to rivals in rotor-v1.
+
 ### The price of a tape
 
 For a path with fourteen slots, take the latest reply time across
@@ -2808,9 +2829,9 @@ on the worst phase, a bound on mean time over the three phases, or
 a guarantee under any mixture of them. It does not combine the best
 phase of one program with the best phase of another.
 
-For either fourteen-word fold the target frontier in the sealed
+For either fourteen-word fold the frontier in the sealed
 machine is (10,10,10,15) and the three rotations of (11,10,10,14).
-This would force at least one extra read slot on ≥1,023/1,024 of
+This forces at least one extra read slot on ≥1,023/1,024 of
 all records in any program meeting ten, without requiring an actual
 duplicate read in an arbitrary rival: a partially filled slot
 also costs capacity.
