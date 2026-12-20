@@ -49,7 +49,7 @@ set_option maxHeartbeats 1200000 in
 theorem safe_turn (p n : Nat) (lo : p ≤ s.num 5) (hi : s.num 5 + 192 ≤ p+n)
     (aligned : s.num 5 % 16 = 0) : Safe m p n s body := by
   have charge := @full p n (s.num 5) 192 lo hi aligned
-  simp +decide only [body,triple,List.cons_append,List.nil_append,Safe,permits,
+  simp +decide only [body,triple,List.cons_append,List.nil_append,Safe,reader,ISA.Cursor.Safe,permits,
     step,File.num,File.setX,File.setV,Nat.reduceAdd,Nat.reduceMul,Nat.reduceMod,
     ite_false,ite_true,true_and,and_true]
   repeat' first | apply charge <;> decide | constructor

@@ -2,7 +2,7 @@ import Accelerando.ISA.AArch64.Frame
 import Accelerando.Results.Sieve.Exit
 
 namespace Accelerando.Sieve
-open AArch64.Stencil AArch64.AAPCS64 V3.Sieve
+open AArch64.Stencil AArch64.AAPCS64 V3.Conveyor
 open AArch64 (Memory)
 open AArch64.Tile (Entry base)
 
@@ -36,7 +36,7 @@ theorem machine (q : Slice) (s : File) (m : Memory) (base : s.num 0 = q.p) (size
   rw [cur,k] at y
   rw [start.signs,cur,k] at facts
   obtain ⟨t,finish,result⟩ := close q v m x y facts
-  refine ⟨t,⟨_,_,(head.thenDo main).thenDo finish,by decide +kernel,?_⟩,result⟩
+  refine ⟨t,⟨_,_,(head.thenDo main).thenDo finish,show image[105]? = some .ret by decide +kernel,?_⟩,result⟩
   simp only [trace,Sieve.ending,fringe,keep,List.append_assoc]
   rfl
 

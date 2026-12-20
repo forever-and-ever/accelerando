@@ -2,7 +2,7 @@ import Accelerando.Results.Sieve.Limit
 import Accelerando.Results.Sieve.Stitch
 
 namespace Accelerando.Sieve
-open Joint V3.Sieve AArch64.Stencil
+open Joint V3.Conveyor AArch64.Stencil
 open AArch64.Tile (Entry)
 
 def work (q : Slice) := (clock Reg).lower (path q)

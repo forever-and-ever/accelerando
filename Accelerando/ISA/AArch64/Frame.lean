@@ -31,18 +31,13 @@ theorem Insn.saves {i : Insn} (ok : i.scratch) : Keeps s (step m s i) := by
 
 theorem Path.keeps (h : Path image m p n pc s path last t) (ok : image.all Insn.scratch) :
     Keeps s t := by
-  induction h with
-  | nil => exact ⟨fun _ _ => rfl,fun _ _ _ => rfl⟩
-  | @cons a b i _ _ _ fetch _ _ _ ih =>
-    have first : Keeps b (step m b i) := Insn.saves
-      (List.all_eq_true.mp ok _ (List.mem_iff_getElem?.mpr ⟨a,fetch⟩))
-    exact ⟨fun r lo => (ih.x r lo).trans (first.x r lo),
-      fun r lo hi => (ih.v r lo hi).trans (first.v r lo hi)⟩
+  have valid (i : Insn) (h : i ∈ image) (a : File) : Keeps a (step m a i) :=
+    Insn.saves (List.all_eq_true.mp ok i h)
+  exact ⟨fun j lo => h.frame (fun r => r.x j) (fun i hi a => (valid i hi a).x j lo),
+    fun j lo hi => h.frame (fun r => r.v j) (fun i hi' a => (valid i hi' a).v j lo hi)⟩
 
-theorem Runs.restores {r : Registers} (h : Runs image m p n (initial r) path t)
-    (ok : image.all Insn.scratch) : abi.observe (returned r t) = abi.expect r := by
-  obtain ⟨_,_,ran,_⟩ := h
-  have keep := ran.keeps ok
+theorem Keeps.restores {r : Registers} (keep : Keeps (initial r) t) :
+    abi.observe (returned r t) = abi.expect r := by
   have link : t.x 30 = r.x 30 := keep.x 30 (by decide)
   have xs : (fun i : Fin 11 => t.x (19+i.val)) = fun i => r.x (19+i.val) :=
     funext fun i => keep.x _ (by omega)
@@ -51,5 +46,10 @@ theorem Runs.restores {r : Registers} (h : Runs image m p n (initial r) path t)
   simp only [abi,view,returned,link,xs]
   congr 1
   exact funext fun i => funext fun j => congrFun (congrFun vs i) j.val
+
+theorem Runs.restores {r : Registers} (h : Runs image m p n (initial r) path t)
+    (ok : image.all Insn.scratch) : abi.observe (returned r t) = abi.expect r := by
+  obtain ⟨_,_,ran,_⟩ := h
+  exact (Path.keeps ran ok).restores
 
 end Accelerando.AArch64.Stencil

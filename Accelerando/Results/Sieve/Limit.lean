@@ -2,7 +2,7 @@ import Accelerando.Results.Sieve.Function
 import Accelerando.Schedule.Batch
 
 namespace Accelerando.Sieve
-open AArch64.Stencil V3.Sieve Joint
+open AArch64.Stencil V3.Conveyor Joint
 open AArch64.Tile (Entry base)
 
 variable {K : Type} {q : Slice} {b : Behavior Entry (List (Op K))} {s t : Entry}

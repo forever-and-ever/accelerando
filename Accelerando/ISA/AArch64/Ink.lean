@@ -1,4 +1,5 @@
 import Accelerando.ISA.AArch64.Stencil
+import Accelerando.ISA.Cursor
 import Accelerando.ISA.AArch64.Tile
 import Accelerando.Specs.Words
 
@@ -87,90 +88,30 @@ def permits (p len : Nat) (s : File) : Insn → Prop
 
 def execute (mem : Memory) (s : File) (path : List Insn) := path.foldl (step mem) s
 
-def Safe (mem : Memory) (p n : Nat) (s : File) : List Insn → Prop
-  | [] => True
-  | i::is => permits p n s i ∧ Safe mem p n (step mem s i) is
+def reader (mem : Memory) (p n : Nat) : ISA.Cursor Insn File :=
+  ⟨.ret,Insn.next,permits p n,step mem⟩
 
-/-- Program counters are word indices relative to the entry.
-    Ordinary steps, including untaken branches, fetch at pc+1. -/
-inductive Path (image : List Insn) (mem : Memory) (p n : Nat) :
-    Nat → File → List Insn → Nat → File → Prop where
-  | nil (pc s) : Path image mem p n pc s [] pc s
-  | cons {pc s i is last t} (atPc : image[pc]? = some i) (live : i ≠ .ret)
-      (valid : permits p n s i)
-      (tail : Path image mem p n (i.next s pc) (step mem s i) is last t) :
-      Path image mem p n pc s (i::is) last t
+abbrev Safe (mem : Memory) (p n : Nat) := (reader mem p n).Safe
+abbrev Path (image : List Insn) (mem : Memory) (p n : Nat) := (reader mem p n).Path image
+abbrev Runs (image : List Insn) (mem : Memory) (p n : Nat) := (reader mem p n).Runs image
 
-def Runs (image : List Insn) (mem : Memory) (p n : Nat) (s : File)
-    (trace : List Insn) (t : File) :=
-  ∃ path last, Path image mem p n 0 s path last t ∧
-    image[last]? = some .ret ∧ trace = path ++ [.ret]
-
-variable {mem : Memory} {p n pc j k : Nat} {s t u : File} {image path front back : List Insn}
-
-theorem Path.thenDo (a : Path image mem p n pc s front j t) (b : Path image mem p n j t back k u) :
-    Path image mem p n pc s (front ++ back) k u := by
-  induction a with
-  | nil => exact b
-  | cons atPc live valid _ ih => exact .cons atPc live valid (ih b)
+variable {mem : Memory} {p n pc : Nat} {s : File} {image path : List Insn}
 
 theorem Path.one {i : Insn} (fetch : image[pc]? = some i)
     (live : i ≠ .ret) (valid : permits p n s i) :
     Path image mem p n pc s [i] (i.next s pc) (step mem s i) :=
-  .cons fetch live valid (.nil ..)
-
-private theorem Path.unique (a : Path image mem p n pc s front j t)
-    (b : Path image mem p n pc s back k u)
-    (first : image[j]? = some .ret) (second : image[k]? = some .ret) :
-    front = back ∧ t = u := by
-  induction a generalizing back with
-  | nil =>
-    cases b with
-    | nil => exact ⟨rfl,rfl⟩
-    | cons fetch live => exact absurd (Option.some.inj (fetch.symm.trans first)) live
-  | cons fetch live valid tail ih =>
-    cases b with
-    | nil => exact absurd (Option.some.inj (fetch.symm.trans second)) live
-    | cons fetch' _ _ rest =>
-      cases Option.some.inj (fetch.symm.trans fetch')
-      obtain ⟨rfl,rfl⟩ := ih rest first
-      exact ⟨rfl,rfl⟩
-
-theorem Runs.unique (a : Runs image mem p n s front t) (b : Runs image mem p n s back u) :
-    front = back ∧ t = u := by
-  obtain ⟨_,_,x,r,rfl⟩ := a
-  obtain ⟨_,_,y,w,rfl⟩ := b
-  obtain ⟨rfl,rfl⟩ := x.unique y r w
-  exact ⟨rfl,rfl⟩
+  ISA.Cursor.Path.one fetch live valid
 
 def straight : Insn → Bool
   | .again _ | .skip .. | .ret => false
   | _ => true
 
-def Linear (image : List Insn) (pc : Nat) (path : List Insn) :=
-  path.all straight ∧ (image.drop pc).take path.length = path
-
-instance : Decidable (Linear image pc path) := by unfold Linear; infer_instance
+abbrev Linear := ISA.Cursor.Linear straight
 
 theorem Linear.run (line : Linear image pc path) (safe : Safe mem p n s path) :
     Path image mem p n pc s path (pc+path.length) (execute mem s path) := by
-  induction path generalizing pc s with
-  | nil => exact .nil ..
-  | cons i path ih =>
-    obtain ⟨linear,fetch⟩ := line
-    rw [List.all_cons,Bool.and_eq_true_iff] at linear
-    have yes : i ≠ .ret ∧ i.next s pc = pc+1 := by
-      cases i <;> simp [straight,Insn.next] at linear ⊢
-    have ⟨here,after⟩ : image[pc]? = some i ∧ Linear image (pc+1) path := by
-      rw [← List.head?_drop]
-      refine ⟨?_,linear.2,?_⟩
-      · cases e : image.drop pc <;> simp [e] at fetch ⊢
-        exact fetch.1
-      rw [← List.tail_drop]
-      cases e : image.drop pc <;> simp [e] at fetch ⊢
-      exact fetch.2
-    apply Path.cons here yes.1 safe.1
-    rw [yes.2,List.length_cons,show pc+(path.length+1)=pc+1+path.length by omega]
-    exact ih after safe.2
+  refine ISA.Cursor.Linear.run ?_ line safe
+  intro i h a j
+  cases i <;> simp [straight,reader,Insn.next] at h ⊢
 
 end Accelerando.AArch64.Stencil

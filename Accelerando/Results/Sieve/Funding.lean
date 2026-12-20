@@ -1,8 +1,8 @@
-import Accelerando.Models.V3.Sieve
+import Accelerando.Models.V3.Conveyor
 import Accelerando.Schedule.Balance
 
 namespace Accelerando.Sieve.Funding
-open Joint V3.Sieve
+open Joint V3.Conveyor
 
 /-- Six independent progress counters. Dispatch can run ahead of
     execution, and a fixed opening cost need not recur with the loop. -/

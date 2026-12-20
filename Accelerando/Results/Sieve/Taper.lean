@@ -56,7 +56,7 @@ private theorem group_ok (m : Memory) (p n : Nat) (wrap : p+n < 2^64) :
     intro s lo hi aligned
     refine ⟨Linear.run (by decide +kernel) ?_,?_,?_,?_⟩
   all_goals
-    simp [eight,four,two,one,group,Intact,execute,Safe,permits,step,File.num,
+    simp [eight,four,two,one,group,Intact,execute,Safe,reader,ISA.Cursor.Safe,permits,step,File.num,
       File.setV,File.setX,List.range_succ,combine,clean_load _ _ 16 (by decide),
       eightfold,fourfold,twice,Nat.add_assoc]
   all_goals

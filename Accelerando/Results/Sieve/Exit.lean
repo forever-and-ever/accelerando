@@ -9,7 +9,7 @@ private theorem finish (m : Memory) (p n : Nat) (s : File) :
     Path image m p n 92 s reduce 105 t ∧
       (t.x 0 = 1 ↔ Intact s) ∧ (t.x 0 = 0 ↔ ¬Intact s) := by
   refine ⟨Linear.run (by decide +kernel) ?_,?_⟩
-  · simp [Safe,reduce,permits,step,File.setX,File.setV,File.setP]
+  · simp [Safe,reader,ISA.Cursor.Safe,reduce,permits,step,File.setX,File.setV,File.setP]
   have merge : (s.x 2 ||| s.x 3) &&& mask = 0#64 ↔ quiet (s.x 2) ∧ quiet (s.x 3) :=
     pair _ _
   simp [Intact,execute,reduce,step,File.setX,File.setV,File.setP,combine,clean_iff,

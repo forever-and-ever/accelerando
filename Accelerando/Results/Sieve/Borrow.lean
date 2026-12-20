@@ -2,7 +2,7 @@ import Accelerando.Results.Sieve.Function
 
 namespace Accelerando.Sieve
 open AArch64.Tile (Entry)
-open V3.Sieve AArch64.Stencil
+open V3.Conveyor AArch64.Stencil
 
 theorem threshold (p n : Nat) (admit : 2816 ≤ n) : 176 ≤ count p n := by
   unfold count

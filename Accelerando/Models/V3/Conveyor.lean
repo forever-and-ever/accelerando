@@ -1,6 +1,6 @@
 import Accelerando.Schedule.Debit
 
-namespace Accelerando.V3.Sieve
+namespace Accelerando.V3.Conveyor
 open Joint
 
 inductive Port where
@@ -86,4 +86,4 @@ theorem drain (tr : List (Op K)) :
   simp only [Op.expand]
   cases f <;> decide +kernel
 
-end Accelerando.V3.Sieve
+end Accelerando.V3.Conveyor

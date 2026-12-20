@@ -1,7 +1,7 @@
 import Accelerando.Results.Sieve.Funding
 
 namespace Accelerando.Sieve.Funding
-open Joint V3.Sieve
+open Joint V3.Conveyor
 
 def interval (a n t : Nat) := if a ≤ t ∧ t < a+n then 1 else 0
 

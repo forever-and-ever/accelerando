@@ -1,4 +1,4 @@
-import Accelerando.Models.V3.Sieve
+import Accelerando.Models.V3.Conveyor
 
 namespace Accelerando.AArch64.Stencil
 
@@ -77,7 +77,7 @@ def v (i : Nat) : Reg := Fin.ofNat _ (32+i)
 def pred (i : Nat) : Reg := Fin.ofNat _ (64+i)
 def flags : Reg := 66
 
-def Insn.op : Insn → V3.Sieve.Op Reg
+def Insn.op : Insn → V3.Conveyor.Op Reg
   | .align d n | .nibble d n | .high d n | .add d n _ | .sub d n _ =>
       ⟨.integer,[x n],[x d]⟩
   | .plus d n m | .minus d n m | .orX d n m => ⟨.integer,[x n,x m],[x d]⟩

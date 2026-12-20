@@ -2,7 +2,7 @@ import Accelerando.Results.Sieve.Windows
 import Accelerando.Results.Sieve.Kernel
 
 namespace Accelerando.Sieve.Calendar
-open Joint Joint.Scoreboard V3.Sieve
+open Joint Joint.Scoreboard V3.Conveyor
 open AArch64.Stencil (Insn Reg)
 
 abbrev Script := Tile Reg Port

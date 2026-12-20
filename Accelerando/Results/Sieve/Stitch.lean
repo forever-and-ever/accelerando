@@ -1,7 +1,7 @@
 import Accelerando.Results.Sieve.Fit
 
 namespace Accelerando.Sieve.Calendar
-open Joint Joint.Scoreboard V3.Sieve Funding
+open Joint Joint.Scoreboard V3.Conveyor Funding
 open AArch64.Stencil (Insn Reg)
 
 theorem Audit.run {z : Script} {code : List Insn} {s t : Board}

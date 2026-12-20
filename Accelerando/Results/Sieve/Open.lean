@@ -45,7 +45,7 @@ theorem beginScan (q : Slice) (m : Memory) (s : File) (base : s.num 0 = q.p) (si
   have final : min 16 q.last = q.last := by omega
   have ok : Safe m q.p q.n s entry ∧ Begun q m (execute m s entry) := by
     constructor
-    · simp +decide only [entry,Safe,permits,step,File.setX,File.setP,File.setV,File.num,
+    · simp +decide only [entry,Safe,reader,ISA.Cursor.Safe,permits,step,File.setX,File.setP,File.setV,File.num,
         BitVec.toNat_ofNat,show (s.x 0).toNat = q.p from base,show (s.x 1).toNat = q.n from size,
         A,B,C,D,E,F,G,H,I,J,K,len,final,ite_false,ite_true,true_and,and_true,Option.some.injEq]
       unfold inside
