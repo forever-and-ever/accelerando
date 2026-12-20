@@ -22,6 +22,7 @@ CALIBRATION = {
     "banks": "bank-a",
     "spans": "span-a",
     "pairs": "duo-a",
+    "rotation": "rotation-a",
 }
 TRIAL = ("holdout-a", "holdout-b")
 type Roster = dict[str, tuple[int, int]]
@@ -38,6 +39,8 @@ def experiments(cohort: str) -> Iterator[tuple[str, int, list[str]]]:
             return banks.runs()
         case "pairs":
             return banks.paired()
+        case "rotation":
+            return banks.rotate()
         case _:
             raise ValueError(f"unknown calibration set: {cohort}")
 

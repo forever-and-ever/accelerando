@@ -1,0 +1,282 @@
+{
+  "model": "accelerando/aarch64/neoverse-v3/banks-v1",
+  "symbols": {
+    "xor256_scalar": {
+      "size": 44,
+      "hex": "231040a9451840a9272041a9492841a9630005ca840006cae70009ca08010aca031000a9072001a9c0035fd6",
+      "sha256": "5ef7ff3c5cbb68156c0e83152910fc1108dddf4edac90f47730677e4bbe6965c"
+    },
+    "grid_scalar": {
+      "size": 520,
+      "sha256": "007724e4ad0adf62ee6ae94efa98c282d797171cfce7441bb13974d632f67ded"
+    },
+    "xor256_stock": {
+      "size": 24,
+      "hex": "200440ad420c40ad611c216e401c206e000400adc0035fd6",
+      "sha256": "a514263b542770737be46db6aa05e6ee38e11f191af4a7ee4bc3e7a2b32ee2d4"
+    },
+    "grid_stock": {
+      "size": 280,
+      "sha256": "e6d8dd4d8436c720348581d316fa9c3e0f132ea0476df96afd33c00682321d49"
+    }
+  },
+  "loop_ticks_by_phase": {
+    "00": {
+      "scalar": 36,
+      "stock": 36
+    },
+    "01": {
+      "scalar": 36,
+      "stock": 36
+    },
+    "02": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "03": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "04": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "05": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "06": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "07": {
+      "scalar": 36,
+      "stock": 36
+    },
+    "10": {
+      "scalar": 36,
+      "stock": 36
+    },
+    "11": {
+      "scalar": 36,
+      "stock": 36
+    },
+    "12": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "13": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "14": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "15": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "16": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "17": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "20": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "21": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "22": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "23": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "24": {
+      "scalar": 24,
+      "stock": 16
+    },
+    "25": {
+      "scalar": 24,
+      "stock": 16
+    },
+    "26": {
+      "scalar": 24,
+      "stock": 16
+    },
+    "27": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "30": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "31": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "32": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "33": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "34": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "35": {
+      "scalar": 24,
+      "stock": 16
+    },
+    "36": {
+      "scalar": 24,
+      "stock": 16
+    },
+    "37": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "40": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "41": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "42": {
+      "scalar": 24,
+      "stock": 16
+    },
+    "43": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "44": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "45": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "46": {
+      "scalar": 24,
+      "stock": 16
+    },
+    "47": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "50": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "51": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "52": {
+      "scalar": 24,
+      "stock": 16
+    },
+    "53": {
+      "scalar": 24,
+      "stock": 16
+    },
+    "54": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "55": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "56": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "57": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "60": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "61": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "62": {
+      "scalar": 24,
+      "stock": 16
+    },
+    "63": {
+      "scalar": 24,
+      "stock": 16
+    },
+    "64": {
+      "scalar": 24,
+      "stock": 16
+    },
+    "65": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "66": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "67": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "70": {
+      "scalar": 36,
+      "stock": 36
+    },
+    "71": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "72": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "73": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "74": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "75": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "76": {
+      "scalar": 24,
+      "stock": 24
+    },
+    "77": {
+      "scalar": 36,
+      "stock": 36
+    }
+  },
+  "schedules_sha256": "9a2ba5f9e425cc041e392db98aeb71589740c465c62cd53fd230f445ed918a20"
+}

@@ -79,6 +79,7 @@ def wide_group(
     shift: int,
     dest: int,
     store_pair: bool | None = None,
+    first: int = 0,
 ) -> list[str]:
     def next_group(i: int) -> list[str]:
         lines = []
@@ -90,7 +91,7 @@ def wide_group(
             return f"q{registers[b] + j}"
 
         def mem(base: int, j: int) -> str:
-            offset = g + (dest, 0, shift)[base] + j * 16
+            offset = g + (dest, first, shift)[base] + j * 16
             loc = f"[x{base}, #{offset}]"
             reg = bank(base, j)
             if pair if base else writes:
@@ -167,5 +168,36 @@ def paired() -> Iterator[tuple[str, int, list[str]]]:
                         8,
                         wide_group(
                             8, step, word, 2, loads, "plain", shift, dest, stores
+                        ),
+                    )
+
+
+def rotate() -> Iterator[tuple[str, int, list[str]]]:
+    positions = (
+        (0, 0),
+        (0, 1),
+        (1, 1),
+        (1, 7),
+        (0, 2),
+        (1, 4),
+        (2, 2),
+        (2, 3),
+        (2, 4),
+        (3, 6),
+        (5, 7),
+        (6, 2),
+    )
+    for i, j in positions:
+        for rot in (0, 1, 2, 3):
+            for pair in (False, True):
+                for n in (6, 8):
+                    left = 16 * ((rot + i) % 8)
+                    right = 16 * ((rot + j) % 8)
+                    name = f"rot_{i}_{j}_{rot}_{int(pair)}_{n}"
+                    yield (
+                        name,
+                        n,
+                        wide_group(
+                            n, 128, "xor", 2, True, "plain", right, 16 * rot, pair, left
                         ),
                     )

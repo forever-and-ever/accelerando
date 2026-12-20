@@ -744,6 +744,180 @@ unconditional six-slot floor for that case. Pairing can also alter
 instruction count and scheduling; failure to beat the floor does not
 identify how many slots were used.
 
+### Sector phase
+
+Fix the destination as the origin. A configuration is the pair of
+relative input offsets in units of 16 bytes modulo eight. For a subset
+of configurations rotate the three spans together by one sector before
+generating code. This interchanges 32-byte alignment of the destination
+without changing relative banks. Test the paired store and the two
+independent stores. A shift that leaves the multiset of relative banks
+unchanged tests the sufficiency of a bank-only refinement. Where the
+aligned destination and sector model disagree, check variation with
+the number of distinct groups. Use eight groups for primary comparisons.
+Leave other configurations unseen until the next forecast is frozen.
+
+## Calendars
+
+An address, the data it supplies and the service it consumes need not
+be the same unit of work. For example, an instruction may calculate
+one address, transfer two pieces of data and occupy two banks.
+
+A **packet** names users (job indices), a list of location tags and
+a list of setup resources. It contributes one job of duration one,
+reserving one unit per tag on its mapped resource and one unit per
+setup entry. All users and the packet start together. Express equality
+by start edges in both directions. Multiple packets may name a user;
+repeated tags are repeated reservations. Erasing this calendar leaves
+a schedule of the original jobs, also for pooled trains. A constraint
+on a packet must hold in the same placement as all other constraints.
+
+Map observations and changed cells to tags. Require local coverage:
+on the reference path a tag for each probed key and each targeted
+output must appear among the packets. The location of an occurrence
+may not be reassigned to a different tag. This rule alone does not
+require any particular observations or outputs. If replay establishes
+that a list of distinct tags is compulsory, the count on each mapped
+resource is a service lower bound, independent of the number, packing
+or execution order of the packets. This counts a tag only once even
+if many keys need it. Do not add read and write counts for a shared
+tag unless they require distinct service.
+
+### Endpoint certificates
+
+For one metric at a time, require a correct admitted implementation
+with an upper bound for every legal run. For each correct admitted
+rival with finite single-call schedules, exhibit a legal run where
+every train meets the rate floor. An interval is P/n, compared by
+cross multiplication. No restriction to periodic launches in program
+order or to a particular unroll factor is imposed in this exclusion.
+The latency and interval optima may use different programs. Two such
+certificates do not by themselves identify a Pareto frontier.
+If one implementation reaches both minima and the two exclusions hold
+on the same hard run, the frontier consists of that one point.
+
+## AArch64 / Neoverse V3 / banks-v1
+
+Use the issue-v1 forms, dependencies and dispatch rules. Drop the
+four-address rule on normalized beats. There can still be at most
+five beats per tick (three loads and two stores). The revised limits
+concern packets rather than individual beats:
+
+1. Four memory packets can start per tick. Each normalized load or
+   store needs one packet. A paired store of Q registers may group
+   both store jobs in a single packet. Both vector store data jobs
+   still consume service. There is no discount for paired loads.
+2. A bank supplies one aligned 16-byte sector per tick, shared between
+   reads and writes. Sector index is address divided by 16, bank is
+   index modulo eight. A packet for either half of an aligned bitmap
+   reserves its bank at issue. A two-sector packet needs both. Queuing
+   and delayed writeback are not simulated.
+3. Price fresh service. Distinct invocations require distinct sectors
+   even if their addresses agree modulo 128. A memory controller
+   reusing a line, broadcasting the same read to several calls or
+   merging stores across calls is outside the rate experiment.
+
+These are idealized rules, not a claim of L1 circuit identification.
+The eight-bank and paired-store hypotheses come from the calibration
+sweeps. Do not infer alignment invariance for silicon: in particular
+a 32-byte store crossing a cache line can be far slower. The register
+limits still have three profiles. Test whether both marginal minima
+survive even with pair and result-slot restrictions relaxed.
+
+### Bitmap phases
+
+For the 32-byte function, compare **same-phase trains**. A phase is
+the ordered pair (A,D-relative; B,D-relative) of input starts in
+16-byte sectors relative to the destination, reduced modulo eight.
+All invocations in the experiment have the same absolute residues.
+Renaming the banks by a common rotation does not change the cost.
+This covers all 512 triples of aligned residues, reduced to 64
+relative arrangements. A contiguous stream generally changes phases
+of the physical banks from one group to the next, even when the
+relative arrangement is unchanged. Do not price it as a same-phase
+train. Each placement class includes separate input spans; an
+optimization only for equal input pointers cannot win the worst case.
+
+Use a separate tag for each logical span and half. A touched key or
+target must have a packet bearing its tag. Give rivals freedom to
+coalesce repeated uses of a tag and to choose the paying user,
+but require routing to the actual bank. For the packet count grant
+any grouping of two vector stores, even without an A64 encoding.
+Service on scratch or on unrelated data cannot count as reading an
+input unless it represents the actual transfer from that input.
+
+At the hard input every tag is required. If b is the greatest number
+of the six tags in any one bank, any train takes at least max(b,4/3)
+cycles per call. The second term counts mandatory load beats; neither
+term relies on address, pair or result-slot ceilings. The six-tick
+cut for latency survives separately. These arguments exclude faster
+rivals on the same run.
+
+### Spatial schedules
+
+A scalar function can dispatch ten operations at tick zero and RET
+at tick one, load both halves of A at zero and both halves of B at
+one, execute four EORs at five and store both halves at six. The
+relative phase is immaterial. At interval two, delay each store that
+collides with A by one tick. With a triple collision store at eight
+and repeat every three ticks. In the clear case the scalar interval
+is two under the four-result hypothesis; any completion within nine
+ticks requires at least two cycles per call under this hypothesis.
+A fourth store already forces that rate; otherwise use the nine-tick
+cut and count results instead.
+
+With six distinct banks a paired vector function can run three
+independent calls in four ticks. Start three of the four loads of
+call i at tick i. Start the remaining one at tick three, choosing a
+different deferred load in each call. Two vector operations per call
+can run on pipes 2 and 3 while its paired store uses 0 and 1 at a
+different tick. The two pressure groups are simultaneous: each tick
+has three loads, leaving one setup slot for the paired store.
+The paired vector function also has schedules attaining the minimum
+interval in the other two classes.
+
+### Twelve-group validation
+
+For each absolute triple in units of 16 bytes modulo 128, test the
+scalar body and the paired-Q Clang body on a same-phase train. Use
+twelve disjoint triples, stepping by 128 bytes in each array. Repeat
+the same twelve groups on hot data as an approximation to a longer
+stream of independent sectors. This is a test **of** the fresh-service
+assumption; it does not establish that reuse is absent. Normalize by
+32-byte outputs, not by instructions or transfer beats.
+
+The linked loop has twelve copies with RET removed. Change only
+the base registers and immediate displacements. Precompute bases at
++512 and +1024 for each argument and protect the counter and all nine
+bases. Check the word encoding of the setup, all relocated instructions
+including their pairing, SUBS, B.NE and RET. Test every call and loop
+against bytewise XOR. Measure with the same counter and rejection
+protocol as the four-copy validation, with no subtraction of fixed
+setup overhead. The clock predicts steady state.
+
+A template of n = 1 or 3 consecutive calls occupies P ticks, n dividing
+twelve. Check dispatch order including across periods. Reserve space
+for SUBS and B.NE even after every template, dispatching both at tick
+P−1 after all calls in program order. Issue the decrement then and
+the branch one tick later, with a predicted backedge. Counter updates
+are at least a tick apart. Price the whole placement, including
+competition between calls, the loop controls and overlapping periods.
+Retaining the unused return reservations is a conservative construction
+of a schedule. Thinning it to the actual code releases all the returns
+and all but the last loop control of each twelve. A lower bound on the
+loop must not rely on deleted work: count the four loads, the six
+locations and, in the scalar case under ports, eight load results.
+
+Freeze both schedules, the worker and all predictions before collecting
+two fresh launches. Compare all 1024 cases per launch with their
+banks-v1 ports forecasts. Use the same 1.2× maximum median error test
+and report the worst choice among tied winners. Also stratify by
+whether the destination crosses a cache line, and separately identify
+relative placements not in the pairing or sector-phase calibration.
+Count rotations as measurements, not independent processors. The
+compiler and scalar bodies here are placement tests of known code,
+not held-out instruction families.
+
 ## Publication
 
 The live results admit only level 6 or stronger time certificates with

@@ -145,7 +145,7 @@ theorem exactRate (p : Issue) (k : Kernel) :
   have same : cycles p k = cycles (representative p k) k := by cases p <;> cases k <;> rfl
   have cap : ∀ u, rate (representative p k) u ≤ rate p u := by
     intro u
-    cases p <;> cases k <;> cases u <;> decide
+    cases p <;> cases k <;> cases u <;> first | exact Nat.le_refl _ | decide
   let plan := assign (jobs (representative p k) k) (schedule p k)
   refine ⟨plan,?_⟩
   rw [same]

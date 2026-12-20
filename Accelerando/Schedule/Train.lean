@@ -153,30 +153,36 @@ private theorem onePhase (p : Nat) (pos : 0 < p) (r : R) (t : Nat) (u : Draw R) 
       omega
     simpa [load,demand,hit] using ih
 
+theorem cycle_tiles {plan : Plan R} (positive : 0 < period)
+    (pooled : Fits cap (footprint (.periodic period) plan))
+    (flat : ∀ r t, cap r t = cap r 0) (n : Nat) :
+    Fits cap (Joint.tile period n (footprint .single plan)) := by
+  intro r t
+  have periodized : footprint (.periodic period) plan =
+      (footprint .single plan).map fun u => {u with tick := u.tick % period} := by
+    simp [footprint,Slot.draws,List.map_flatMap,Function.comp_def,Workload.phase]
+  have pay := pooled r (t % period)
+  rw [periodized,flat] at pay
+  rw [flat]
+  refine Nat.le_trans ?_ pay
+  suffices ∀ ds : List (Draw R), load (Joint.tile period n ds) r t ≤
+      load (ds.map fun u => {u with tick := u.tick % period}) r (t % period) from this _
+  intro ds
+  induction ds with
+  | nil => exact Nat.zero_le _
+  | cons u ds ih =>
+    have one := onePhase period positive r t u n
+    simp only [Joint.tile,List.flatMap_cons,List.flatMap_nil,List.append_nil,
+      load,demand,List.map_cons,List.map_append,List.sum_append,List.map_nil,
+      List.sum_cons,List.sum_nil,Nat.add_zero] at one ih ⊢
+    exact Nat.add_le_add one ih
+
 theorem Repeats.tile (h : Repeats cap jobs period train)
     (flat : ∀ r t, cap r t = cap r 0) {d : Nat} (done : Done train.flatten d) (n : Nat) :
     Fits cap (Joint.tile period n (footprint .single train.flatten)) ∧
       ∀ i < n, ∀ s ∈ train.flatten, i * period + s.finish ≤ (n-1)*period + d := by
   constructor
-  · intro r t
-    have periodized : footprint (.periodic period) train.flatten =
-        (footprint .single train.flatten).map fun u => {u with tick := u.tick % period} := by
-      simp [footprint,Slot.draws,List.map_flatMap,Function.comp_def,Workload.phase]
-    have pay := h.pooled r (t % period)
-    rw [periodized,flat] at pay
-    rw [flat]
-    refine Nat.le_trans ?_ pay
-    suffices ∀ ds : List (Draw R), load (Joint.tile period n ds) r t ≤
-        load (ds.map fun u => {u with tick := u.tick % period}) r (t % period) from this _
-    intro ds
-    induction ds with
-    | nil => exact Nat.zero_le _
-    | cons u ds ih =>
-      have one := onePhase period h.positive r t u n
-      simp only [Joint.tile,List.flatMap_cons,List.flatMap_nil,List.append_nil,
-        load,demand,List.map_cons,List.map_append,List.sum_append,List.map_nil,
-        List.sum_cons,List.sum_nil,Nat.add_zero] at one ih ⊢
-      exact Nat.add_le_add one ih
+  · exact cycle_tiles h.positive h.pooled flat n
   intro i lt s mem
   exact Nat.add_le_add (Nat.mul_le_mul_right period (by omega)) (done s mem)
 

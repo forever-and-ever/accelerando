@@ -42,6 +42,10 @@ structure Valid [DecidableEq R] (b : Cut C R) (a : Alphabet C V) (m : Fabric C R
     1 + b.transit f ≤ m.lag f g + r.duration + b.tail g
   route : ∀ f s, s.route ∈ m.routes f → s.finish ≤ b.deadline → b.paid a f s
 
+theorem Valid.rebudget [DecidableEq R] (valid : b.Valid a m) (supply : Supply R) :
+    b.Valid a {m with supply} :=
+  ⟨valid.choice,valid.slack,valid.live,valid.process,valid.route⟩
+
 theorem route_of_check [DecidableEq R]
     (test : ∀ f, ∀ r ∈ m.routes f, ∀ t ∈ List.range (b.deadline+1),
       (Slot.mk t r).finish ≤ b.deadline → b.paid a f ⟨t,r⟩) :
@@ -264,7 +268,7 @@ theorem alternatives {y : K → V} (same : ∀ k ∈ collect plan (b.observed a 
 variable {S : Type} {c : Contract S} {answer : (K → V) → J → V}
 
 include v run law in
-theorem required (plain : ∀ f, b.exception f = false) (e : Experiment c answer) {p : Behavior S (Path C)} (ok : Implements p c)
+theorem required (plain : ∀ f, b.exception f = false) (e : Experiment c answer) {T : Type} {p : Behavior S T} (ok : Implements p c)
     (replay : ∀ y, SameChoices a path l x y →
       ∃ u r, p.returns (e.start y) u r ∧ e.extract u = result a path l y)
     {keys : List K} (distinct : keys.Nodup)

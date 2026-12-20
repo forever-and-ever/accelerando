@@ -65,7 +65,7 @@ theorem checked (p : Issue) (k : Kernel) : feasible p k := by
     | mixed => cases p <;> exact base .mixed
     | neon => cases p <;> exact base .neon
     | stock => cases p <;> exact base .stock
-  exact supply (by intro u; cases k <;> cases p <;> cases u <;> decide)
+  exact supply (by intro u; cases k <;> cases p <;> cases u <;> first | exact Nat.le_refl _ | decide)
     (by cases k <;> cases p <;> rfl) (by cases k <;> cases p <;> rfl)
     (by cases k <;> cases p <;> rfl) core
 

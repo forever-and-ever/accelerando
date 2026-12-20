@@ -11,6 +11,23 @@ structure Uniform {S T : Type} (p : Behavior S T) (c : Contract S) (path : T)
 variable {S T U V R H M : Type} {p : Behavior S T} {q : Behavior S U}
     {c d : Contract S} {a : T} {b : U}
 
+/-- Interpret additional trace information without modifying control
+    flow, termination or the state observed by a caller. -/
+def Behavior.annotate (q : Behavior S T) (f : T → U) : Behavior S U where
+  returns s t r := ∃ tr, q.returns s t tr ∧ r = f tr
+  fails := q.fails
+
+theorem Uniform.annotate (h : Uniform p c a) (f : T → U) : Uniform (p.annotate f) c (f a) := by
+  constructor
+  · constructor
+    · intro s valid
+      obtain ⟨safe,t,r,ran⟩ := h.total s valid
+      exact ⟨safe,t,f r,r,ran,rfl⟩
+    rintro _ _ _ valid ⟨_,ran,_⟩
+    exact h.result valid ran
+  rintro _ _ _ valid ⟨_,ran,rfl⟩
+  rw [h.only valid ran]
+
 theorem Uniform.graph {run : S → S → T → Prop}
     (proof : ∀ s, c.pre s → ∃ t, run s t a ∧ c.post s t ∧
       ∀ u r, run s u r → t = u ∧ a = r) :

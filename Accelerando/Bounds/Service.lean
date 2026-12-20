@@ -15,7 +15,7 @@ def Role.bytesOut : Role → Nat
 variable {C R V K J S : Type} {a : Alphabet C V} {m : Fabric C R} {b : Cut C R}
     {path : Path C} {x : K → V} {l : Ledger K J V} {plan : Plan R}
     {c : Contract S} {answer : (K → V) → J → V} {e : Experiment c answer}
-    {p : Behavior S (Path C)} {d : Nat}
+    {T : Type} {p : Behavior S T} {d : Nat}
 
 def work (charge : C → Nat) (path : Path C) := demand (charge ∘ Node.form) path
 
@@ -137,17 +137,13 @@ theorem Fabric.Run.allKeys (run : m.Run path plan d) (law : Local a path x l)
       exact ⟨(n,i),List.mem_zipIdx_iff_getElem?.mpr get,by simpa [reads,kind] using mem⟩
     exact law.react get (not_exists.mp read) _ parents
 
-theorem Fabric.Run.traffic (run : m.Run path plan d) (law : Local a path x l)
+theorem Fabric.Run.necessary (run : m.Run path plan d) (law : Local a path x l)
     (init : l.initial = e.extract (e.start x))
     (ok : Implements p c)
     (replay : ∀ y, SameChoices a path l x y →
-      ∃ u r, p.returns (e.start y) u r ∧ e.extract u = result a path l y)
-    {keys : List K} (distinct : keys.Nodup)
-    (essential : ∀ k ∈ keys, EssentialAt (fun z j => z j) answer x k)
-    {cells : List J} (unique : cells.Nodup)
-    (changed : ∀ j ∈ cells, e.extract (e.start x) j ≠ answer x j) :
-    keys.length ≤ work (fun f => (a.role f).bytesIn) path ∧
-    cells.length ≤ work (fun f => (a.role f).bytesOut) path := by
+      ∃ u r, p.returns (e.start y) u r ∧ e.extract u = result a path l y) :
+    DeterminesAt (fun z j => z j) answer x (inventory path (reads a l)) ∧
+    ∀ j, e.extract (e.start x) j ≠ answer x j → j ∈ inventory path (writes a l x) := by
   have eq : ∀ y, SameChoices a path l x y → answer y = result a path l y := by
     intro y choices
     obtain ⟨u,r,ran,out⟩ := replay y choices
@@ -163,22 +159,36 @@ theorem Fabric.Run.traffic (run : m.Run path plan d) (law : Local a path x l)
         obtain ⟨src,_,get,_⟩ := (run.valid node found).2.2.2 j used
         exact ⟨src,get⟩
       rw [start,eq y (fun i n get _ => fixed i n get),fixed.result_eq law refs]
-    apply Nat.le_trans (det.count distinct essential)
+    exact det
+  · intro j changed
+    have h := offered a path l x j
+    rw [← start] at h
+    rcases h with old | ⟨i,n,w,b,get,kind,_,pick,_⟩
+    · rw [init] at old
+      exact False.elim (changed old.symm)
+    exact List.mem_flatMap.mpr ⟨(n,i),List.mem_zipIdx_iff_getElem?.mpr get,
+      by simpa [writes,kind] using (law.width get kind x).2 j b pick⟩
+
+theorem Fabric.Run.traffic (run : m.Run path plan d) (law : Local a path x l)
+    (init : l.initial = e.extract (e.start x))
+    (ok : Implements p c)
+    (replay : ∀ y, SameChoices a path l x y →
+      ∃ u r, p.returns (e.start y) u r ∧ e.extract u = result a path l y)
+    {keys : List K} (distinct : keys.Nodup)
+    (essential : ∀ k ∈ keys, EssentialAt (fun z j => z j) answer x k)
+    {cells : List J} (unique : cells.Nodup)
+    (changed : ∀ j ∈ cells, e.extract (e.start x) j ≠ answer x j) :
+    keys.length ≤ work (fun f => (a.role f).bytesIn) path ∧
+    cells.length ≤ work (fun f => (a.role f).bytesOut) path := by
+  obtain ⟨det,target⟩ := run.necessary law init ok replay
+  constructor
+  · apply Nat.le_trans (det.count distinct essential)
     apply inventory_le
     intro i n get
     unfold reads
     cases kind : a.role n.form <;> try exact Nat.le_refl _
     exact (law.read get kind).1
-  · apply Nat.le_trans (m := (inventory path (writes a l x)).length)
-    · apply unique.length_le_of_subset
-      intro j mem
-      have h := offered a path l x j
-      rw [← start] at h
-      rcases h with old | ⟨i,n,w,b,get,kind,_,pick,_⟩
-      · rw [init] at old
-        exact False.elim (changed _ mem old.symm)
-      exact List.mem_flatMap.mpr ⟨(n,i),List.mem_zipIdx_iff_getElem?.mpr get,
-        by simpa [writes,kind] using (law.width get kind x).2 j b pick⟩
+  · apply Nat.le_trans (unique.length_le_of_subset fun j mem => target _ (changed j mem))
     apply inventory_le
     intro i n get
     unfold writes

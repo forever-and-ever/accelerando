@@ -1,0 +1,156 @@
+"""Replay all placement classes and the two linked twelve-group loops."""
+
+import json
+from dataclasses import dataclass
+from itertools import product
+from pathlib import Path
+from typing import Any
+
+import bitmap
+from clockwork import DATA, digest, matches
+from contract import rules
+from cycles import Roster
+from gate import ROOT, check_axioms, lean
+from linked import Image
+
+NAMESPACE = "accelerando/aarch64/neoverse-v3/banks-v1"
+PROOFS = (
+    "Joint.Packet.capacity",
+    "Joint.Repeats.allowance",
+    "Palette.Sites.covered",
+    "Bitset.Spatial.sample_keys",
+    "Bitset.Spatial.correct",
+    "Bitset.Spatial.admitted",
+    "Bitset.Spatial.certified",
+    "Bitset.Spatial.hard",
+    "Bitset.Spatial.earliest",
+    "Bitset.Spatial.fastest",
+    "Bitset.Spatial.together",
+    "Bitset.Spatial.interval",
+    "Bitset.Spatial.Body.addresses",
+    "Bitset.Spatial.Body.minimum",
+    "Bitset.Spatial.Body.core",
+    "Bitset.Spatial.Body.control",
+    "Bitset.Spatial.Body.head",
+    "Bitset.Spatial.Body.allowance",
+)
+
+
+@dataclass(frozen=True, slots=True)
+class Atlas:
+    result: dict[str, Any]
+    roster: Roster
+
+    def summary(self) -> dict[str, Any]:
+        phases = self.result["phases"]
+        return {
+            "model": NAMESPACE,
+            "symbols": self.result["symbols"],
+            "loop_ticks_by_phase": {
+                k: {symbol: p[symbol]["loop_ticks"] for symbol in bitmap.GRID}
+                for k, p in phases.items()
+            },
+            "schedules_sha256": digest(json.dumps(phases, sort_keys=True).encode()),
+        }
+
+    def replay(self) -> None:
+        if self.summary() != json.loads((DATA / "atlas.json").read_text()):
+            raise ValueError(
+                "linked schedules differ from evidence/schedule/atlas.json"
+            )
+
+    def report(self) -> None:
+        print(f"{NAMESPACE}  AAPCS64  joint schedules  (model cycles)")
+        print("Least single-call latency: 7  xor256_scalar")
+        print("Least same-phase interval: xor256_stock  (relative input offsets / 16)")
+        print("      " + " ".join(f"{n:>4}" for n in range(8)))
+        for i in range(8):
+            cells = []
+            for j in range(8):
+                p = self.result["phases"][f"{i}{j}"]["stock"]
+                cells.append(
+                    str(p["ticks"]) if p["calls"] == 1 else f"{p['ticks']}/{p['calls']}"
+                )
+            print(f"{i:>4}  " + " ".join(f"{c:>4}" for c in cells))
+        print("Fresh sectors; fixed pointer residues mod 128 across independent calls")
+        print("Accelerando.Bitset.Spatial.admits; arbitrary A64 projection assumed")
+        for k in self.result.get("external", ()):
+            print(f"external match: {k}")
+
+
+def link(tmp: Path, exe: Path) -> dict[str, Any]:
+    image = Image.read(exe, machine=183)
+    proof = [
+        "import Accelerando",
+        "open Accelerando Bitset Spatial",
+        "set_option maxRecDepth 8192",
+        "set_option maxHeartbeats 2500000",
+        *[f"#print axioms Accelerando.{n}" for n in PROOFS],
+    ]
+    symbols = {}
+    for k, b in (("scalar", "scalar"), ("stock", "paired")):
+        symbol = f"xor256_{k}"
+        code = image.function(symbol)
+        symbols[symbol] = {"size": len(code), "hex": code.hex(), "sha256": digest(code)}
+        proof.append(f"example : Kernel.bytes .{k} = {list(code)} := by decide +kernel")
+        name = f"grid_{k}"
+        body = image.function(name)
+        symbols[name] = {"size": len(body), "sha256": digest(body)}
+        proof.append(
+            f"example : Body.linked .{b} {list(body)} = true := by decide +kernel"
+        )
+    proof.extend(
+        [
+            (
+                "example (p : Phase) (i : V3.Issue) : (machine i p).clock.Optimal "
+                "(slice p) (Spatial.admits p) (Spatial.routine Kernel.scalar.bytes) 7 := earliest p i"
+            ),
+            (
+                "example (p : Phase) (i : V3.Issue) : Joint.Fastest (machine i p) (slice p) "
+                "(Spatial.admits p) (Spatial.routine Kernel.stock.bytes) (tier p).period (tier p).calls := fastest p i"
+            ),
+            "#eval IO.println Atlas.atlas.compress",
+        ]
+    )
+    path = tmp / "Grid.lean"
+    path.write_text("\n".join(proof) + "\n")
+    *lines, output = lean(path).splitlines()
+    data = json.loads(output)
+    if set(data["phases"]) != {f"{a}{b}" for a, b in product(range(8), repeat=2)}:
+        raise ValueError("expected a complete 8×8 relative phase table")
+    return {
+        "model": NAMESPACE,
+        "scope": "function",
+        "abi": "AAPCS64 / Linux",
+        "contract": "Accelerando.Bitset.Spatial.slice",
+        "competitors": "Accelerando.Bitset.Spatial.admits",
+        "latency": "Accelerando.Bitset.Spatial.earliest",
+        "interval": "Accelerando.Bitset.Spatial.fastest",
+        "profile": "ports",
+        "rules": rules("Bitmap function", "AAPCS64"),
+        "contract_sha256": digest((ROOT / "semantics.md").read_bytes()),
+        "toolchain": (ROOT / "lean-toolchain").read_text().strip(),
+        "assumptions": [
+            "The decoded leaf effects agree with AArch64. Other implementations project to locally accounted paths.",
+            "The timed machine uses optimistic issue with a 16-byte bank every 128 bytes and shared setup for paired Q stores.",
+            "Independent invocations require fresh sectors. Every call in the train has the same pointer residues modulo 128.",
+        ],
+        "axes": {
+            "ab": "(a - dst)/16 and (b - dst)/16 modulo 8",
+            "solo": "cycles from dispatch to completion including RET",
+            "ticks/calls": "cycles per independent invocation",
+            "loop_ticks": "cycles per twelve outputs in steady state",
+        },
+        "symbols": symbols,
+        "axioms": check_axioms(lines, PROOFS),
+        **data,
+    }
+
+
+def certify(tmp: Path, path: Path | None = None) -> Atlas:
+    exe = tmp / "grid"
+    roster = bitmap.grid(exe)
+    result = link(tmp, exe)
+    if path is not None:
+        result["external"] = matches(path, result["symbols"], bitmap.GRID)
+    return Atlas(result, roster)

@@ -5,6 +5,7 @@ static xor256_fn *const functions[] = {
     xor256_scalar, xor256_split, xor256_mixed, xor256_neon, xor256_stock,
 };
 
+#ifndef GRID
 struct chunk {
   byte dst, left, right;
 };
@@ -12,6 +13,7 @@ static const struct chunk moves[][4] = {
 #include "moves.h"
 };
 _Static_assert(sizeof moves / sizeof *moves == count, "layout count");
+#endif
 
 static byte left[4096], right[4096], expected[4096];
 
@@ -53,6 +55,16 @@ static void verify(void) {
       compare();
     }
   }
+#ifdef GRID
+  for (unsigned i = 0; i < count; ++i) {
+    clear();
+    const byte *l = a + suite[i].left, *r = b + suite[i].right;
+    for (unsigned j = 0; j < suite[i].groups; ++j)
+      answer(suite[i].dst + 128 * j, l + 128 * j, r + 128 * j);
+    suite[i].run(out + suite[i].dst, l, r, 5);
+    compare();
+  }
+#else
   /* XORing the two 16-byte halves of the first output recovers the
      input addresses. Both halves must participate in closing the chain. */
   for (unsigned i = 0; i < 16; ++i) {
@@ -68,4 +80,5 @@ static void verify(void) {
     suite[k].run(out + 448, a + 64, b + 192, 5);
     compare();
   }
+#endif
 }

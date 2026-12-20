@@ -15,6 +15,7 @@ import cycles
 import graviton
 import neoverse as nv
 import rate
+import surface
 import validate
 from distinguish import diagnose
 from gate import (
@@ -65,6 +66,11 @@ def arguments() -> argparse.Namespace:
             cmd.add_argument("--target", choices=["zen2", *nv.CORES])
         if name in {"bounds", "certify", "validate"}:
             cmd.add_argument("--model", type=Model, choices=list(Model))
+            cmd.add_argument(
+                "--clock",
+                choices=("issue-v1", "banks-v1"),
+                help="AArch64 xor256 schedule model",
+            )
         if proof:
             cmd.add_argument(
                 "--scope",
@@ -75,7 +81,13 @@ def arguments() -> argparse.Namespace:
             cmd.add_argument("--target", choices=nv.CORES, required=True)
             cmd.add_argument(
                 "--cohort",
-                choices=[graviton.PILOT, *nv.SUITES, *cycles.CALIBRATION, "loops"],
+                choices=[
+                    graviton.PILOT,
+                    *nv.SUITES,
+                    *cycles.CALIBRATION,
+                    "loops",
+                    "grid",
+                ],
             )
             cmd.add_argument("output", type=Path, metavar="NEW_ELF")
         elif name == "certify":
@@ -96,14 +108,22 @@ def arguments() -> argparse.Namespace:
     args = parser.parse_args()
     if getattr(args, "result", None) == "xor256":
         if args.target not in (None, "neoverse-v3") or getattr(args, "model", None):
-            parser.error("xor256 replays all issue-v1 profiles on neoverse-v3")
+            parser.error("xor256 uses --clock on neoverse-v3")
         if getattr(args, "scope", None) == "region":
             parser.error("xor256 has a function contract")
         if args.command == "probe":
-            args.cohort = args.cohort or "loops"
-            if args.cohort not in (*cycles.CALIBRATION, "loops"):
+            args.cohort = args.cohort or "grid"
+            if args.cohort not in (*cycles.CALIBRATION, "loops", "grid"):
                 parser.error("not an xor256 cohort")
+        elif args.command == "validate":
+            if args.clock == "banks-v1":
+                parser.error("banks-v1 has no validation launches yet")
+            args.clock = "issue-v1"
+        else:
+            args.clock = args.clock or "banks-v1"
         return args
+    if getattr(args, "clock", None):
+        parser.error("--clock is for xor256")
     if args.command in {"validate", "distinguish"}:
         args.target = args.target or "zen2"
     if args.command == "probe":
@@ -195,7 +215,10 @@ def neoverse(tmp: Path, args: argparse.Namespace) -> bool:
 
 def bitmap(tmp: Path, args: argparse.Namespace) -> bool:
     if args.command == "probe":
-        if args.cohort == "loops":
+        if args.cohort == "grid":
+            surface.certify(tmp).replay()
+            path = tmp / "grid"
+        elif args.cohort == "loops":
             clockwork.certify(tmp).replay()
             path = tmp / "worker"
         else:
@@ -204,6 +227,14 @@ def bitmap(tmp: Path, args: argparse.Namespace) -> bool:
         with args.output.open("xb") as out:
             out.write(path.read_bytes())
         args.output.chmod(0o700)
+        return True
+    if args.clock == "banks-v1":
+        atlas = surface.certify(tmp, getattr(args, "elf", None))
+        atlas.replay()
+        if getattr(args, "json", False):
+            print(json.dumps(atlas.result, indent=2))
+        else:
+            atlas.report()
         return True
     seal = clockwork.certify(tmp, getattr(args, "elf", None))
     seal.replay()
@@ -220,7 +251,10 @@ def main(tmp: Path) -> bool:
     args = arguments()
     if args.command == "list":
         print("Time · level 6 · AAPCS64 functions")
-        print(f"xor256  {clockwork.NAMESPACE}  kernels/bitset/xor256.S")
+        print(
+            f"xor256  {surface.NAMESPACE}  kernels/bitset/xor256.S + calibration/schedule/stock.S"
+        )
+        print(f"xor256  {clockwork.NAMESPACE}  --clock issue-v1")
         print("Other objectives · function (--scope function)")
         for call in (calls.scanner(), calls.sad(), calls.zen(), calls.arm()):
             for clock in call.models:
@@ -282,6 +316,7 @@ def main(tmp: Path) -> bool:
     if proof.receipt() != json.loads((EVIDENCE / "raid5.json").read_text()):
         raise ValueError("receipt does not match evidence/raid5.json")
     if args.command == "check":
+        surface.certify(tmp).replay()
         cycles.replay(clockwork.certify(tmp))
         graviton.check(tmp)
         calls.replay(tmp, image)

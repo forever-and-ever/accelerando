@@ -40,22 +40,25 @@ def decode (w : Nat) : Option Insn := do
   | 0x3d800000 => return .store .q d n (16*imm)
   | _ => none
 
-def program : List Nat → Option (List Insn)
+/-- A pair can have one address even when it has two data beats. -/
+def instructions : List Nat → Option (List (List Insn))
   | [0xc0,0x03,0x5f,0xd6] => some []
   | a::b::c::d::bs => do
     guard (a < 256 && b < 256 && c < 256 && d < 256)
     let w := a + 256 * (b + 256 * (c + 256 * d))
-    let rest ← program bs
+    let rest ← instructions bs
     let lo := w % 32
     let hi := w / 1024 % 32
     let base := w / 32 % 32
     let off := w / 32768 % 64 * 16
     if w &&& 0xffe00000 == 0xad400000 && lo != hi then
-      return .load .q lo base off :: .load .q hi base (off+16) :: rest
+      return [.load .q lo base off,.load .q hi base (off+16)] :: rest
     if w &&& 0xffe00000 == 0xad000000 then
-      return .store .q lo base off :: .store .q hi base (off+16) :: rest
-    return (← decode w) :: rest
+      return [.store .q lo base off,.store .q hi base (off+16)] :: rest
+    return [← decode w] :: rest
   | _ => none
+
+def program (code : List Nat) := (instructions code).map List.flatten
 
 abbrev Input (size : Nat) := Bool × Fin size
 abbrev Lines (size : Nat) := Script Form (Input size) (Fin size) Logic

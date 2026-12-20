@@ -11,6 +11,7 @@ inductive Unit where
   | load | address | result | pair | store | data
   | simple | multi | v0 | v1 | v2 | v3 | branch
   | dispatch | loadsIn | branchesIn
+  | bank (id : Nat) | setup
   deriving Repr, DecidableEq
 
 inductive Issue where
@@ -22,7 +23,8 @@ abbrev Trace := Path Form
 def rate (profile : Issue) : Unit → Nat
   | .load | .branch => 3
   | .store | .data | .multi => 2
-  | .address | .branchesIn => 4
+  | .address | .branchesIn | .setup => 4
+  | .bank _ => 1
   | .simple | .loadsIn => 6
   | .v0 | .v1 | .v2 | .v3 => 1
   | .dispatch => 10
@@ -75,13 +77,13 @@ theorem pairs_open : (clock .pairs).Refines (clock .openPipe) := by
   · rfl
   intro u t
   change rate .pairs u ≤ rate .openPipe u
-  cases u <;> decide
+  cases u <;> first | exact Nat.le_refl _ | decide
 
 theorem ports_pairs : (clock .ports).Refines (clock .pairs) := by
   apply Model.relax
   · rfl
   intro u t
   change rate .ports u ≤ rate .pairs u
-  cases u <;> decide
+  cases u <;> first | exact Nat.le_refl _ | decide
 
 end Accelerando.V3

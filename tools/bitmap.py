@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 from dataclasses import dataclass
+from itertools import product
 from pathlib import Path
 from struct import iter_unpack
 from subprocess import run
@@ -60,7 +61,9 @@ class Case:
         )
 
 
-def displace(word: int, slots: tuple[int, int, int]) -> int:
+def displace(
+    word: int, slots: tuple[int, int, int], bases: tuple[int, int, int] = (0, 1, 2)
+) -> int:
     """Generate a proposal. Lean decodes each final .text copy independently."""
     if word & 0xFFC00000 in {0xA9400000, 0xA9000000, 0xAD400000, 0xAD000000}:
         field = 15
@@ -69,7 +72,8 @@ def displace(word: int, slots: tuple[int, int, int]) -> int:
     else:
         return word
     scale = 16 if word & (1 << 26) else 8
-    return word + ((32 * slots[(word >> 5) & 31] // scale) << field)
+    src = (word >> 5) & 31
+    return word + ((32 * slots[src] // scale) << field) + ((bases[src] - src) << 5)
 
 
 def cases(name: str, code: bytes) -> Iterator[Case]:
@@ -120,19 +124,19 @@ def functions(path: Path) -> dict[str, bytes]:
     return {k: image.function(f"xor256_{k}") for k in KERNELS}
 
 
-def suite(tmp: Path) -> list[Case]:
+def bodies(tmp: Path) -> dict[str, bytes]:
     path = tmp / "xor256"
     run(
         [*BULK, "clang", *PROBE_FLAGS, "-Wl,-e,xor256_scalar", *CODE, "-o", path],
         check=True,
     )
-    return [c for k, b in functions(path).items() for c in cases(k, b)]
+    return functions(path)
 
 
 def worker(output: Path) -> list[Case]:
     with TemporaryDirectory() as td:
         tmp = Path(td)
-        batch = suite(tmp)
+        batch = [c for k, b in bodies(tmp).items() for c in cases(k, b)]
         (tmp / "cases.h").write_text(
             "".join(f"CASE({c.name}, {COPIES}, {c.retired})\n" for c in batch)
         )
@@ -142,24 +146,70 @@ def worker(output: Path) -> list[Case]:
                 for c in batch
             )
         )
-        code = tmp / "suite.S"
-        code.write_text(".text\n" + "\n".join(c.asm() for c in batch))
-        run(
-            [
-                *BULK,
-                "clang",
-                *PROBE_FLAGS,
-                "-DOUTPUT",
-                "-I",
-                tmp,
-                "-I",
-                SOURCE,
-                LAB / "driver.c",
-                *CODE,
-                code,
-                "-o",
-                output,
-            ],
-            check=True,
-        )
+        link(tmp, output, batch)
         return batch
+
+
+def link(tmp: Path, output: Path, batch: list[Case], *flags: str) -> None:
+    code = tmp / "suite.S"
+    code.write_text(".text\n" + "\n".join(c.asm() for c in batch))
+    run(
+        [
+            *BULK,
+            "clang",
+            *PROBE_FLAGS,
+            "-DOUTPUT",
+            *flags,
+            "-I",
+            tmp,
+            "-I",
+            SOURCE,
+            LAB / "driver.c",
+            *CODE,
+            code,
+            "-o",
+            output,
+        ],
+        check=True,
+    )
+
+
+GRID = ("scalar", "stock")
+GROUPS = 12
+
+
+def grid_case(k: str, code: bytes) -> Case:
+    """Keep twelve same-bank-color triples in three runs of four."""
+    bases = ((0, 1, 2), (11, 12, 13), (14, 16, 17))
+    setup = ["mov x15, x3"]
+    for i, bank in enumerate(bases[1:], 1):
+        setup.extend(f"add x{reg}, x{j}, #{i * 512}" for j, reg in enumerate(bank))
+    words = [w for (w,) in iter_unpack("<I", code[:-4])]
+    slots = tuple((i * 4, i * 4, i * 4) for i in range(GROUPS))
+    block = []
+    for i in range(GROUPS):
+        for w in words:
+            block.append(f".inst {displace(w, slots[i % 4], bases[i // 4]):#x}")
+    return Case(f"grid_{k}", slots, setup, block)
+
+
+def grid(output: Path) -> dict[str, tuple[int, int]]:
+    with TemporaryDirectory() as td:
+        tmp = Path(td)
+        kernels = bodies(tmp)
+        loops = [grid_case(k, kernels[k]) for k in GRID]
+        expectations = {}
+        rows = []
+        for a, b, d in product(range(8), repeat=3):
+            left = 64 + 16 * ((4 + a) % 8)
+            right = 192 + 16 * ((4 + b) % 8)
+            dst = 448 + 16 * ((4 + d) % 8)
+            for c in loops:
+                label = f"{c.name}_{a}{b}{d}"
+                rows.append(
+                    f"CELL({label},{c.name},{GROUPS},{c.retired},{dst},{left},{right})\n"
+                )
+                expectations[label] = (GROUPS, c.retired)
+        (tmp / "cases.h").write_text("".join(rows))
+        link(tmp, output, loops, "-DGRID")
+        return expectations
