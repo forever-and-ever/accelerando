@@ -1,4 +1,5 @@
 import Accelerando.Results.Widen.Fission
+import Accelerando.Validation.Collision
 import Lean.Data.Json
 
 namespace Accelerando.Widen
@@ -42,5 +43,19 @@ def calendar (p : Nat) : Json := Json.mkObj [
   ("exit",toJson ((List.range 8).map fun r => rows (exit canonical r) (Calendar.closing p r)))]
 
 def receipt := toJson ((List.range 2).map calendar)
+
+/-- The two median cycle counts are observations, checked against the
+    Twist rows by the replay gate. Applies to any scalar clock factoring
+    through this trace, including arbitrary downstream schedule models. -/
+theorem blind (x : Slice) {a b : List AArch64.Extend.Insn} {left right : List Nat}
+    (first : Certificate x a left) (second : Certificate x b right)
+    {s t u v : AArch64.Tile.Entry} (ok : (contract x).pre s) (ready : (contract x).pre u)
+    {p q} (run : (interpret x a left).returns s t p) (other : (interpret x b right).returns u v q)
+    (clock : List (V3.Conveyor.Op AArch64.Stencil.Reg) → Nat)
+    {scale : Nat} (positive : 0 < scale) :
+    ¬ (Validation.Fits 23 20 (clock p) (scale*132469) ∧
+        Validation.Fits 23 20 (clock q) (scale*179842)) := by
+  rw [first.correct.only ok run,second.correct.only ready other]
+  exact Validation.incompatible (by decide) positive _
 
 end Accelerando.Widen

@@ -4,25 +4,19 @@ import json
 from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
-from statistics import median, median_low
 
 import cycles
 import sieve
 import sievebench as bench
 from callers import HEADER
 from clockwork import digest
+from paired import Gate, Time
 from series import ROUNDS, contents
 from sievebench import ARMS, DATA, PANELS, Case
 
 COHORTS = {f"{p}-{c}": (p, c) for p in PANELS for c in bench.CPUS}
 PRIMARY = {"scan": 110, "read": 110, "merge": 102, "decode": 100}
 SHUFFLED = {"read": 105, "merge": 105}
-
-
-@dataclass(frozen=True, slots=True)
-class Time:
-    cycles: Fraction
-    ns: Fraction
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,10 +27,7 @@ class Row:
 
     def gain(self) -> Time:
         controls = self.times[1:-1] if self.case.task == "scan" else self.times[:-1]
-        return Time(
-            min(t.cycles for t in controls) / self.times[-1].cycles,
-            min(t.ns for t in controls) / self.times[-1].ns,
-        )
+        return self.times[-1].gain(controls)
 
 
 def read(panel: str, tag: str, path: Path, *, recorded: bool) -> list[Row]:
@@ -86,29 +77,12 @@ def read(panel: str, tag: str, path: Path, *, recorded: bool) -> list[Row]:
         samples[key].append((ticks, ns))
 
     def measure(c: Case, i: int) -> Time:
-        ticks, ns = zip(*samples[f"{c.name}_{i}"], strict=True)
-        return Time(
-            Fraction(median_low(ticks), c.calls), Fraction(median_low(ns), c.calls)
-        )
+        return Time.per_call(samples[f"{c.name}_{i}"], c.calls)
 
     return [
         Row(tag, c, tuple(measure(c, i) for i in range(len(ARMS[c.task]))))
         for c in cases
     ]
-
-
-@dataclass(frozen=True, slots=True)
-class Gate:
-    launch: str
-    task: str
-    size: int
-    ratio: Time
-    count: int
-    wins: int
-    minimum: int
-
-    def passed(self) -> bool:
-        return min(self.ratio.cycles, self.ratio.ns) * 100 >= self.minimum
 
 
 @dataclass(frozen=True, slots=True)
@@ -124,9 +98,7 @@ class Study:
                 if c.size == size and c.kind == "a" and c.task in limits:
                     groups.setdefault((row.launch, c.task), []).append(row.gain())
             for (launch, task), xs in groups.items():
-                ratio = Time(median(x.cycles for x in xs), median(x.ns for x in xs))
-                won = sum(min(x.cycles, x.ns) > 1 for x in xs)
-                out.append(Gate(launch, task, size, ratio, len(xs), won, limits[task]))
+                out.append(Gate.score(launch, task, size, xs, limits[task]))
         return out
 
     def score(self) -> cycles.Score:

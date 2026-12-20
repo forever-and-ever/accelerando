@@ -72,7 +72,8 @@ theorem lower (paid : Accounts x b) (right : Implements b (contract x))
 theorem loose (right : Implements b (contract x))
     (legal : (contract x).pre s)
     (hostile : Dirty x.d (x.n*x.mode.dst) s.data (x.render s.data x.n))
-    (ran : b.returns s t ops) (paid : Written s.data t.data 16 Op.writes ops) {period : Nat} {schedule : Train Port}
+    (ran : b.returns s t ops) (paid : Written s.data t.data 16 Op.writes ops)
+    {period : Nat} {schedule : Train Port}
     (ok : Repeats supply ((clock K).lower ops) period schedule) :
     schedule.length*((x.n*x.mode.dst+15)/16) ≤ period*2 ∧
       x.units ≤ (x.n*x.mode.dst+15)/16 + 1 := by

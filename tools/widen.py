@@ -51,6 +51,7 @@ PROOFS = (
     "AArch64.Extend.Fission.choice",
     "Widen.fission",
     "Widen.distinct",
+    "Widen.blind",
     "AArch64.Extend.restores",
     "Widen.Slice.machine",
     "Widen.checked",

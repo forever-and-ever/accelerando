@@ -22,4 +22,6 @@ uses `From`. No dependencies.
 
 Replay with `bin/accelerando certify widen --elf PATH` before stripping
 the linked executable. The time theorem covers the 240-byte functions;
-measure the caller including dispatch and allocation.
+the [caller tests](../../evidence/widen/) include dispatch and allocation.
+The reusable-buffer comparisons passed. Allocating a vector or streaming
+through a larger working set can lose the gain.
