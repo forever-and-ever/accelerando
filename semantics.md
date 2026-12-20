@@ -2796,12 +2796,42 @@ If every phase meets ten, this merged clock has only 2^10 units.
 Give each returned slot the power of two of its latest release
 plus four, meaning 2^(4+release). Give each of the two rows of a
 wide reply half of 2^(8+release) instead. For a pair each row has a
-separate reply. The total is at least 1,040. A finite cut suffices
-for this inequality: a single consumes one slot, a pair or a wide
-read two. Enumerate all 10,923 strings of these three shapes with
-total capacity fourteen. This calculation eliminates *only* the
-shape variable. It does not enumerate arithmetic, branches, probe
-addresses or schedules.
+separate reply. The total is at least 1,040, by the local inequalities
+below. This step eliminates only the load shapes. It does not
+enumerate arithmetic, branches, probe addresses or schedules.
+
+#### What must survive a change in the replay law
+
+Divide charges by sixteen. Group read capacity into waves zero,
+one, two, and everything later. Let the four groups carry a, b, c, d
+slots and cost x, y, z, w. There are at least seven loads. The
+first two waves are full. If there is anything after wave two then
+it is full too. Use just these conservative prices:
+
+| Group | Minimum charge |
+|---|---|
+| 0 | x ≥ max(a, 8a−25) |
+| 1 | y ≥ 2 max(b, 8b−25) |
+| 2 | z ≥ 4c; if c ≥ 4, z ≥ 8c−4 |
+| Later | w ≥ 8d; if d ≥ 4, w ≥ 8d+8 |
+
+One interaction survives. For a ≥ 4, c = 3 and d > 0, require
+**x+z ≥ 8a−5**. Wave two then consists of three single-result,
+single-slot reads. A pair in wave zero puts at least one of them
+two ticks late in some phase. A wide first-wave probe already
+pays enough. No exact identity of the delayed lane is needed.
+
+Check the local prices on the first and third wave together, and
+on the second and fourth together. Each earlier wave has 27 forms
+and each later one at most 40, including incomplete and empty waves.
+No other wave can affect these bills. Charge any remainder at its
+nominal release. The linear inequalities and a+b+c+d=14 imply
+x+y+z+w ≥ 65. This argument also applies to different releases that
+supply these inequalities on the actual merged reply prices.
+
+The interaction is material: at (4,4,3,3) the four independent
+prices alone allow (7,14,12,24), totaling just 57. A cheaper bill
+is not by itself a faster program.
 
 The tape reduction and the resulting 1,040 > 1,024 gap leave a
 missing digit per column after revealing at most twelve hints.
