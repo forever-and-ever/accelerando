@@ -1,4 +1,5 @@
 import Accelerando.Bounds.Redirect
+import Accelerando.Core.Multiplicity
 
 namespace Accelerando.Cone
 open Puncture Census
@@ -51,29 +52,12 @@ structure Fits (u : Account P A n c) (cut : Nat) (due : P → Nat) : Prop where
   ready : u.roots.Ready due (cut+3)
   column : ∀ j, ∃ base, Layer due cut (u.rows j) base ∧ base.length+11 < 2*n
 
-private theorem crowd {R : Type} [DecidableEq R] (xs ys : List R)
-    (bill : ∀ x, xs.count x ≤ ys.count x) : xs.length ≤ ys.length := by
-  induction xs generalizing ys with
-  | nil => exact Nat.zero_le _
-  | cons x xs ih =>
-    have mem : x ∈ ys := List.count_pos_iff.mp (Nat.lt_of_lt_of_le
-      (by rw [List.count_cons_self]; omega) (bill x))
-    obtain ⟨l,r,rfl⟩ := List.mem_iff_append.mp mem
-    have less : ∀ i, xs.count i ≤ (l ++ r).count i := by
-      intro i
-      specialize bill i
-      by_cases h : x = i
-      · subst i; simp at bill ⊢; omega
-      simp [h] at bill ⊢
-      exact bill
-    simpa [← Nat.add_assoc] using ih _ less
-
 private theorem short {xs : List (Fin n)} (lt : xs.length < 2*n) :
     ∃ i, xs.count i < 2 := by
   apply Classical.byContradiction
   intro no
   have all (i) : 2 ≤ xs.count i := Nat.le_of_not_gt fun h => no ⟨i,h⟩
-  have le := crowd (List.finRange n ++ List.finRange n) xs (by
+  have le := multiplicity (List.finRange n ++ List.finRange n) xs (by
     intro i
     simpa [List.count_append,(List.nodup_finRange n).count] using all i)
   simp at le

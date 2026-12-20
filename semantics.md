@@ -4342,3 +4342,114 @@ slot cursor from c to max(c, sum_{t<a} b(t)) + q. The resulting
 cursor cannot exceed the supply strictly before the completion
 deadline minus the mandatory clearance. This lower bound does not
 require an opening calendar.
+
+# Crucible
+
+## Inventory
+
+Treat an output sector as one address with a payload of w bytes.
+A **touch** is one transfer to that address, even if it changes no
+bytes. A **mint** is a payment for making one sector payload available.
+These are two different currencies. A minted value can be used any
+number of times. Start with a specified stock of free payloads.
+
+Require a frame outside the list of touches. If a sector changes in
+every byte and is touched exactly once, its final payload must be
+in the original stock or among the mints. Permit arbitrary merging
+on multiple touches. Even let a competitor use tomorrow's mint today.
+This relaxation composes: the second segment can start with the
+first segment's stock and mints.
+
+For Q distinct sectors changed throughout, with distinct final payloads
+outside the initial stock, any execution spends at least Q touches and
+at least 2Q touches plus mints combined. In particular, making extra
+writes to avoid computing whole payloads is not automatically a way to
+win. At prices m per mint and w per touch, every execution spends at
+least Q(w + min(m,w)). When m ≤ w and the bill is tight, w > m forces
+exactly Q touches, and m > 0 then forces exactly Q mints.
+
+## Activity budget
+
+Independently of the ordinary clock, put one charge at the start of
+each job. Impose a token bucket: for **every** half-open interval of
+L wall ticks the sum of charges must not exceed rL + B. Here r > 0 is
+the refill per tick and B the burst credit, in points. Include all
+overlapping calls, including both sides of a block boundary. This
+rule allows the full credit at time zero and never banks more by
+waiting. Scalar control consumes its usual time and resources even
+when it incurs no points.
+
+For an ideal calendar, suppose each interval of n logical ticks costs
+at most (n + h)A/g, g > 0. Use wall tick
+
+    floor(i × max(A, gr) / (gr))
+
+for starts at logical tick i. Keep durations and edges in wall ticks.
+When reservations are immediate and the ordinary supply constant,
+this preserves ordinary legality. Use B with gB ≥ (h+1)A.
+Do not round each lap or start a fresh bucket at a call boundary.
+
+Measure sustained independent-call throughput, including entry
+and return. A sharp rate requires matching affine bounds for
+arbitrarily many calls: a joint upper calendar with one additive
+latency allowance, and an exclusion with one additive burst allowance.
+Neither allowance may grow with the number of calls. No common period,
+order, response deadline or implementation is required of rivals.
+Every call starts from its own input and initial inventory.
+
+For a variable refill let V(t) be the supply strictly before t.
+Use V(b)−V(a) in place of r(b−a) for interval [a,b). For an ideal
+calendar burning at most T > 0 points per tick, take B = T−1 and
+0 ≤ V(t+1)−V(t) ≤ T, with unbounded cumulative supply. Count
+ceil(V(t)/T) openings before t. This gives an online policy with no
+forecast of state changes. It need not fit actual walls outside that
+envelope. In particular excess supply on fast ticks can benefit a
+rival that moves work between phases: do not simply clamp the refill
+to T in a lower bound.
+
+## Aligned widening function
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Inputs | Widening inputs with d divisible by 16, nT divisible by 128 and 32 ≤ Q = nT/16 < 65536. | Whole laps. Even byte-to-doubleword expansion can encode Q nonzero sector numbers. |
+| Result | Identical memory and ABI contract to Widen. | Specialize layout, never data. |
+| Charge | Worst-case sustained independent-call cost, including control, all masks, writes and return. | A backlogged batch with the next operands ready. |
+
+## Aligned widening function on AAPCS64
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Arguments | X0 = p, X1 = n, X2 = d. No return value. Linux little-endian base PCS with SVE. | As for Widen, no alignment beyond the stated layout. |
+| Projection | Account for 16-byte output sectors by inventory. Free stock consists of initial 128-bit vector register values. | A single intact direct store needs an available payload. |
+
+Number sectors from one. Use the low byte of the sector number as the
+first byte of the first source element and its high byte as the first
+byte of the second. Widening preserves both bytes for every sign and
+width. Start the vector registers at zero. Change each old destination
+byte to disagree with its answer. This derives the inventory obligations
+for one legal input per shape, not a special class of allowed inputs.
+
+## Neoverse V3 / crucible-v1
+
+Use the cast-v1 clock. In addition, retain the store form across
+normalization. Charge m points for a load or vector result, w for
+a write transfer, and e extra for an unpaired write. Two adjacent
+sector writes of a single Q-register STP can each use the paired rate.
+Two STRs cannot, even to the same addresses. No instruction,
+including ST4, gets a rate below w per sector. Both halves still owe
+the full structural costs and can start on different ticks. Charge
+each payment at execution issue. A multi-result operation must pay
+for each payload it makes available. A store that assembles a whole
+sector without an intact vector source (e.g. interleaving, combining
+two GPRs or a synthesized constant) pays a mint too, or is split into
+multiple touches. This projection for other A64 instructions is an
+assumption. In particular these are not assertions about ownership
+of physical ports.
+
+For a numerical example take m=3, w=6, e=1, r=16. The estimates
+are hypotheses about mixed load/store streams. No identification of
+power, current, actual counter state or a hardware control loop is
+implied. Vary the tariff. A paired lap of eight sectors costs 8(m+w);
+splitting k of its four pairs adds 2ke points. For a stream of paired
+laps the target time per lap is max(4, 8(m+w)/r). The compiler is not
+assumed to schedule the hardware according to this calendar.
