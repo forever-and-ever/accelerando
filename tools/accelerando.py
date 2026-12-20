@@ -11,6 +11,7 @@ from tempfile import TemporaryDirectory
 import arbitration
 import arm
 import calls
+import census
 import clockwork
 import cycles
 import dense
@@ -109,6 +110,14 @@ def arguments() -> argparse.Namespace:
         elif name == "certify":
             cmd.add_argument("--elf", type=Path, help="unstripped object or executable")
             cmd.add_argument("--json", action="store_true")
+            cmd.add_argument(
+                "--panel",
+                metavar="SYMBOL",
+                help="check an independent mask loop in --elf",
+            )
+            cmd.add_argument(
+                "--op", choices=tuple(dense.OPS), help="operation required of --panel"
+            )
         elif name == "validate":
             cmd.add_argument("--samples", type=Path)
             cmd.add_argument("--table", action="store_true")
@@ -122,6 +131,11 @@ def arguments() -> argparse.Namespace:
         elif name == "measure":
             cmd.add_argument("measure", type=Path, metavar="NEW.tsv")
     args = parser.parse_args()
+    if (
+        getattr(args, "panel", None) is not None
+        or getattr(args, "op", None) is not None
+    ) and (args.result != "mask" or not (args.panel and args.op and args.elf)):
+        parser.error("use certify mask --panel SYMBOL --op OP --elf FILE")
     if getattr(args, "result", None) == "mask":
         if (
             args.target not in (None, "neoverse-v3")
@@ -268,9 +282,12 @@ def copy_probe(path: Path, output: Path) -> None:
 
 
 def masks(tmp: Path, args: argparse.Namespace) -> bool:
-    seal = dense.certify(tmp, args.bytes, getattr(args, "elf", None))
-    if args.bytes == dense.SIZE:
-        seal.replay()
+    if getattr(args, "panel", None):
+        seal = dense.admit(tmp, args.elf, args.panel, args.op, args.bytes)
+    else:
+        seal = dense.certify(tmp, args.bytes, getattr(args, "elf", None))
+        if args.bytes == dense.SIZE:
+            seal.replay()
     if args.command == "probe":
         copy_probe(maskbench.worker(tmp, seal), args.output)
     elif args.command == "validate":
@@ -425,6 +442,15 @@ def main(tmp: Path) -> bool:
         tandem.worker(tmp, versions)
         tandem.replay(paced, versions).report(table=False)
         product = dense.certify(tmp)
+        masks_checked = census.run(tmp, product)
+        if masks_checked != {
+            "total": 3160,
+            "valid": 158,
+            "accepted": 158,
+            "identical": 0,
+        }:
+            raise ValueError(f"XOR transposition census changed: {masks_checked}")
+        print("XOR swaps: 158/3160 valid; independent and Lean checks agree")
         maskbench.worker(tmp, product)
         maskstudy.replay(product).report(table=False)
         surface.replay(surface.certify(tmp))

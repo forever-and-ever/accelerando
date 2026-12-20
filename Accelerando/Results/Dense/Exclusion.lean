@@ -33,31 +33,32 @@ theorem replay {n : Nat} (φ : Phase) {x y : Input}
     omega
   cases b <;> simp [touched] <;> exact ⟨j%16,by omega,by omega⟩
 
-theorem admission (f : Logic) {n : Nat} (lo : 0 < n) (hi : n < 65536) :
-    admits f hi (mask f n) := by
+theorem admission {f : Logic} {n : Nat} {d : AArch64.Panel.Deck} {code : List Nat}
+    (matchCode : Recognizes f n code d) (lo : 0 < n) (hi : n < 65536) :
+    admits f hi (routine record code) := by
   constructor
   · rintro tr ⟨s,t,pre,h⟩
-    obtain rfl := emitted record f lo hi pre.2 h
-    rw [recorded]
-    exact formed _ _
+    obtain rfl := emitted record matchCode lo hi pre.2 h
+    exact Strip.formed matchCode.2.1 _ _
   intro x t tr ran
   let e := trial (small hi) (eval f)
-  obtain rfl := emitted record f lo hi (e.legal x).2 ran
+  obtain rfl := emitted record matchCode lo hi (e.legal x).2 ran
   have regs (z : Input) : (e.start z).regs = baseCase := rfl
   refine ⟨touched,?_,?_⟩
-  · rw [recorded]
-    exact fun i _ => read_width _ _ i
+  · exact fun i _ => read_width (phase baseCase) n i
   intro y same
-  have ok := correct record f lo hi
+  have ok := correct record matchCode lo hi
   obtain ⟨u,tr,other⟩ := (ok.total _ (e.legal y)).2
-  have eq := emitted record f lo hi (e.legal y).2 other
+  have eq := emitted record matchCode lo hi (e.legal y).2 other
   rw [regs] at eq
   subst tr
   refine ⟨_,other,?_⟩
   rw [e.result x _ (ok.result (e.legal x) ran),e.result y _ (ok.result (e.legal y) other)]
-  rw [recorded] at same
+  have agree : ∀ label ∈ (stream (phase baseCase) n).order,
+      ∀ k ∈ touched label, id x k = id y k :=
+    fun i hi => same i ((Strip.perm matchCode.2.1 _ _).mem_iff.mpr hi)
   funext j
-  rw [answer,atByte,replay (phase baseCase) same false j.isLt,replay (phase baseCase) same true j.isLt]
+  rw [answer,atByte,replay (phase baseCase) agree false j.isLt,replay (phase baseCase) agree true j.isLt]
   rfl
 
 /-- The hard trace need not be the longest in any syntactic metric.

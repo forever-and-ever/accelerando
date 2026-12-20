@@ -44,7 +44,7 @@ theorem located {f : Logic} {n : Nat} (lo : 0 < n) (hi : n < 65536)
     {t : Stream Id} (ran : (mask f n).Run (contract (512*n) (eval f)) t) :
     ∃ φ, t = stream φ n := by
   obtain ⟨s,u,pre,done⟩ := ran
-  obtain rfl := emitted record f lo hi pre.2 done
+  obtain rfl := emitted record (reference f lo hi) lo hi pre.2 done
   exact ⟨_,recorded ..⟩
 
 theorem upper (f : Logic) {n : Nat} (lo : 0 < n) (hi : n < 65536) :
@@ -57,7 +57,7 @@ theorem upper (f : Logic) {n : Nat} (lo : 0 < n) (hi : n < 65536) :
     have the same minimum. Both bounds concern the same callable image. -/
 theorem optimal (f : Logic) {n : Nat} (lo : 0 < n) (hi : n < 65536) :
     Fastest (model Id) (contract (512*n) (eval f)) (admits f hi) (mask f n) (64*n) 3 := by
-  refine ⟨correct record f lo hi,admission f lo hi,(upper f lo hi).total,by decide,?_,?_⟩
+  refine ⟨correct record (reference f lo hi) lo hi,admission (reference f lo hi) lo hi,(upper f lo hi).total,by decide,?_,?_⟩
   · intro t ran
     obtain ⟨φ,rfl⟩ := located lo hi ran
     exact ⟨train φ n,rfl,repeats φ lo⟩
@@ -101,7 +101,7 @@ theorem tail (t : Stream Id) : ∀ j ∈ t.frame.jobs, Trails V3.Unit.load 3 j :
 theorem isolated (f : Logic) {n : Nat} (lo : 0 < n) (hi : n < 65536) :
     (model Id).clock.Sandwich (contract (512*n) (eval f)) (admits f hi) (mask f n)
       ((64*n+2)/3 + 3) (horizon n) := by
-  refine ⟨correct record f lo hi,admission f lo hi,upper f lo hi,?_⟩
+  refine ⟨correct record (reference f lo hi) lo hi,admission (reference f lo hi) lo hi,upper f lo hi,?_⟩
   intro q proj ok _
   obtain ⟨t,ran,heavy⟩ := bottleneck (pivot f) proj ok
   refine ⟨t,ran,?_⟩

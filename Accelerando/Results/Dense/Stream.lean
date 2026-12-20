@@ -129,4 +129,35 @@ theorem formed (φ : Phase) (n : Nat) : (stream φ n).Well := by
   | _ => simp [Beat.well,show (stream φ n).beat = operation φ from rfl,operation,
       V3.loads,V3.stores]
 
+namespace Strip
+
+abbrev Order := List AArch64.Panel.Name
+
+variable {seq : Order}
+
+theorem local_perm (h : seq.Perm sweep) (a b : Bool) :
+    (parts seq a b).Perm (parts sweep a b) := by
+  unfold parts
+  exact (((h.map _).append_left _).append_right _).append_right _
+
+theorem perm (h : seq.Perm sweep) (φ : Phase) (n : Nat) :
+    (stream φ n seq).order.Perm (stream φ n).order := by
+  simp only [stream]
+  generalize List.range n = xs
+  induction xs with
+  | nil => exact .nil
+  | cons p ps ih =>
+    simp only [List.flatMap_cons]
+    exact ((local_perm h _ _).map _).append ih
+
+theorem formed (h : seq.Perm sweep) (φ : Phase) (n : Nat) :
+    (stream φ n seq).Well := by
+  have same := perm h φ n
+  refine ⟨same.nodup_iff.mpr (unique_order ..),?_⟩
+  intro i hi
+  have ok := (Dense.formed φ n).2 i (same.mem_iff.mp hi)
+  simp only [Beat.well,same.mem_iff] at ok ⊢
+  exact ok
+
+end Strip
 end Accelerando.Dense

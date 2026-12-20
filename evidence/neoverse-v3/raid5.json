@@ -13,7 +13,7 @@
     "sha256": "3eaaaf91b7d1544a60bc61644e20dab5423402bf55c78bb5bf2df5bb24fc2292"
   },
   "specification": "Accelerando.Raid5.answer",
-  "contract_sha256": "176e4058ea9f1ac1f3ee9c2d19541bae195c5a25a65326c140c584ed4878451b",
+  "contract_sha256": "574954c9496e7edca26a6c565ebc4606412e7bc14ddbff83508f226e797fed82",
   "implementation": "Accelerando.Raid5.Arm.Realizes",
   "competitors": "Accelerando.Raid5.Arm.Eligible",
   "assumptions": [

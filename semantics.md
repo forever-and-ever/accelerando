@@ -1251,6 +1251,23 @@ Calendars can be superposed if their **combined** demands fit. In
 particular disjoint resources suffice. Capacity in the pooled calendar
 also bounds each standalone placement.
 
+### Reordering the front end
+
+Suppose dispatch uses resources disjoint from execution. A permutation
+of named occurrences keeps their routes and links by **name**.
+It may use a different dispatch time for every occurrence. Delay all
+execution jobs by the same nonnegative amount. This preserves all
+issue dependencies and rotates the pooled execution footprint on a
+stationary machine. Check the dispatch order, dispatch capacity and
+arrival at issue separately. If those pass, the train keeps its rate.
+
+A weighted strip is one way to pack dispatch in any given order. Each
+occurrence owns a contiguous ticket of integer width. Lay tickets
+end to end and divide the start position by a positive pitch, rounding
+down. For resource r charged once at dispatch, let every user own at
+least w positions. At most ⌈pitch/w⌉ such tickets can start in a tick:
+the first w positions of successive users cannot overlap.
+
 ## AArch64 / Neoverse V3 / weave-v1
 
 This clock takes a named stream. Use the forms, issue latencies,
@@ -1382,6 +1399,38 @@ triples. Hence a 16-tick motif suffices to check all service, even
 when the inputs and output have different phases. The interval is
 64 n / 3 cycles, including control. This is an existence statement
 about a joint schedule, not an assertion that hardware finds it.
+
+### Dense releases
+
+Release each call on the tick of its MOVZ dispatch: at 0,
+⌊64n/3⌋ and ⌊128n/3⌋ in each period of 64n. The calendar must finish
+every call within ⌈64n/3⌉ + 32 ticks of its own release. This is a
+bound on response at the optimal rate, not the isolated minimum.
+An admissible response bound on every call is stronger than
+periodic feasibility: in the latter, a schedule could assign one
+stage per period and keep an arbitrarily deep pipeline full.
+
+### Permuting a dense panel
+
+The order and allocation of the witness are not restrictions on
+competitors. For a second way to certify a witness, decode its linked
+function. Require the same loop envelope, any permutation of the 128
+named data beats and the correct output expressions. Require the
+sequential shadow check, including the read-before-write condition,
+for every alias permitted by the function contract.
+
+For each panel reserve a full strip including the entry and return
+even when not executed. Pitch 30. Width 5 for loads, 8 for branches
+and returns, 3 otherwise. The 135 tickets occupy 543 positions. Thus
+dispatch needs at most 18 ticks per panel, with at most ten operations,
+six loads and four branches in any one tick. Use the same starts
+⌊64p/3⌋. Delay all execution by five ticks. The first data service
+starts no earlier than tick 17, pointer updates and subtraction no
+earlier than 19. The entry dispatches at zero. The longest allowed
+dispatch-to-completion time on the constructed train is 58 ticks.
+Retain the same releases and add five ticks to the response bound. Check the interval
+under the same model without specializing competitors or ignoring
+control flow. This construction need not minimize isolated latency.
 
 ### Dense caller experiment
 

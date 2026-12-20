@@ -49,9 +49,14 @@ def sweep := (List.range 26).flatMap wave
 def expression (op : Logic) (i : Nat) : Panel.Expr :=
   .binary op (.read (false,i)) (.read (true,i))
 
+def computes (op : Logic) (d : Deck) :=
+  ∀ i : Fin 32, d.output.lookup i.val = some (expression op i.val)
+
+instance (op : Logic) (d : Deck) : Decidable (computes op d) := by
+  unfold computes; infer_instance
+
 def correctDeck (op : Logic) :=
-  (open512 (payload op)).isSome ∧ (deck op).order = sweep ∧
-    ∀ i : Fin 32, (deck op).output.lookup i.val = some (expression op i.val)
+  (open512 (payload op)).isSome ∧ (deck op).order = sweep ∧ computes op (deck op)
 
 instance (op : Logic) : Decidable (correctDeck op) := by unfold correctDeck; infer_instance
 
@@ -67,9 +72,22 @@ theorem decoded (op : Logic) {n : Nat} (lo : 0 < n) (hi : n < 65536) :
   unfold deck
   cases e : open512 (payload op) <;> simp [e] at good ⊢
 
-theorem byte (op : Logic) (a : Bool → Nat → BitVec 8) (d : Nat → BitVec 8)
-    {i : Nat} (lt : i < 512) : (deck op).run a d i = eval op (a false i) (a true i) := by
-  rw [Deck.run,(sectors op).2.2 ⟨i/16,by omega⟩]
+/-- The same obligations apply to a supplied binary and to a generated one. -/
+def Recognizes (op : Logic) (n : Nat) (code : List Nat) (d : Deck) :=
+  decode512 code = some (n,d) ∧ d.order.Perm sweep ∧ computes op d
+
+instance (op : Logic) (n : Nat) (code : List Nat) (d : Deck) :
+    Decidable (Recognizes op n code d) := by unfold Recognizes; infer_instance
+
+def scan (code : List Nat) := ((decode512 code).getD (0,{})).2
+
+theorem reference (op : Logic) {n : Nat} (lo : 0 < n) (hi : n < 65536) :
+    Recognizes op n (image op n) (deck op) :=
+  ⟨decoded op lo hi,(sectors op).2.1 ▸ List.Perm.refl _,(sectors op).2.2⟩
+
+theorem byte {op : Logic} {d : Deck} (ok : computes op d) (a : Bool → Nat → BitVec 8) (prior : Nat → BitVec 8)
+    {i : Nat} (lt : i < 512) : d.run a prior i = eval op (a false i) (a true i) := by
+  rw [Deck.run,ok ⟨i/16,by omega⟩]
   simp only [expression,Tape.Term.eval]
   rw [show 16*(i/16) + i%16 = i by omega]
 

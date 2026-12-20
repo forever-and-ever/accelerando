@@ -113,14 +113,17 @@ def routine (code : List Nat) : Behavior Entry T :=
     ISA.Loop (permitted s.regs n ins) (advance ins) finished (boot s n) steps u ∧
     t = ⟨resume u.regs,u.data⟩ ∧ tr = record s.regs steps d
 
-private theorem canonical {s : Entry} {n : Nat} (f : Logic) (lo : 0 < n) (hi : n < 65536)
+variable {f : Logic} {n : Nat} {code : List Nat} {d : Deck}
+
+private theorem canonical {s : Entry} (matchCode : Recognizes f n code d)
+    (lo : 0 < n) (hi : n < 65536)
     (pre : valid (512*n) s.regs) :
-    ∃ t, (routine record (image f n)).returns s t (record s.regs n (deck f)) ∧
+    ∃ t, (routine record code).returns s t (record s.regs n d) ∧
       (contract (512*n) (eval f)).post s t ∧
-      ∀ u tr, (routine record (image f n)).returns s u tr →
-        t = u ∧ record s.regs n (deck f) = tr := by
-  obtain ⟨ins,code,parsed⟩ := raw (decoded f lo hi)
-  obtain ⟨c,steps,bytes⟩ := counted f lo hi pre
+      ∀ u tr, (routine record code).returns s u tr →
+        t = u ∧ record s.regs n d = tr := by
+  obtain ⟨ins,code,parsed⟩ := raw matchCode.1
+  obtain ⟨c,steps,bytes⟩ := counted matchCode.2.2 lo hi pre
   obtain ⟨v,ran,rel⟩ := steps.simulate (Shadow s.regs) (lift pre parsed) (init s hi)
   refine ⟨⟨resume v.regs,v.data⟩,⟨_,_,_,_,_,code,parsed,ran,rfl,rfl⟩,
     ⟨rel.kept,rel.data.trans bytes⟩,?_⟩
@@ -132,18 +135,18 @@ private theorem canonical {s : Entry} {n : Nat} (f : Logic) (lo : 0 < n) (hi : n
   obtain ⟨rfl,rfl⟩ := ran.unique exec
   exact ⟨rfl,rfl⟩
 
-theorem emitted {s t : Entry} {n : Nat} {tr : T} (f : Logic) (lo : 0 < n)
+theorem emitted {s t : Entry} {tr : T} (matchCode : Recognizes f n code d) (lo : 0 < n)
     (hi : n < 65536) (pre : valid (512*n) s.regs)
-    (ran : (routine record (image f n)).returns s t tr) :
-    tr = record s.regs n (deck f) := by
-  obtain ⟨_,_,_,only⟩ := canonical record f lo hi pre
+    (ran : (routine record code).returns s t tr) :
+    tr = record s.regs n d := by
+  obtain ⟨_,_,_,only⟩ := canonical record matchCode lo hi pre
   exact (only _ _ ran).2.symm
 
-theorem correct {n : Nat} (f : Logic) (lo : 0 < n) (hi : n < 65536) :
-    Implements (routine record (image f n)) (contract (512*n) (eval f)) := by
+theorem correct (matchCode : Recognizes f n code d) (lo : 0 < n) (hi : n < 65536) :
+    Implements (routine record code) (contract (512*n) (eval f)) := by
   apply Behavior.graph_implements
   intro s pre
-  obtain ⟨t,h⟩ := canonical record f lo hi (s := s) pre.2
+  obtain ⟨t,h⟩ := canonical record matchCode lo hi (s := s) pre.2
   exact ⟨t,_,h⟩
 
 end Accelerando.Dense

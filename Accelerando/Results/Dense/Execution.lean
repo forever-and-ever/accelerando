@@ -35,11 +35,12 @@ private theorem fresh {s : Entry} {f : Op} {n k : Nat} {c : Cursor}
   rw [h.2.2,written,patch,if_neg (by unfold separated at sep; omega)]
   simp [inputs,Nat.add_assoc]
 
-private theorem progress {s : Entry} {f : Logic} {n : Nat} (small : n < 65536)
+private theorem progress {s : Entry} {f : Logic} {n : Nat} {d : Deck} (ok : computes f d)
+    (small : n < 65536)
     (pre : valid (512*n) s.regs) (k : Nat) (c : Cursor)
     (h : inv s (eval f) n (k+1) c) :
-    safe s.regs n c ∧ inv s (eval f) n k (step s.regs (deck f) c) ∧
-      (stop (step s.regs (deck f) c) = true ↔ k = 0) := by
+    safe s.regs n c ∧ inv s (eval f) n k (step s.regs d c) ∧
+      (stop (step s.regs d c) = true ↔ k = 0) := by
   obtain ⟨left,pos,mem⟩ := h
   refine ⟨⟨by omega,by omega,by omega,?_⟩,⟨?_,?_,?_⟩,?_⟩
   · intro i hi
@@ -53,7 +54,7 @@ private theorem progress {s : Entry} {f : Logic} {n : Nat} (small : n < 65536)
     · next inside =>
       let i := j - (addr s.regs 0 + c.offset)
       have lt : i < 512 := by unfold i; omega
-      rw [byte f _ _ lt]
+      rw [byte ok _ _ lt]
       change eval f (c.bytes (addr s.regs 1 + c.offset + i))
         (c.bytes (addr s.regs 2 + c.offset + i)) = _
       have read := fun b => fresh pre ⟨left,pos,mem⟩ b lt
@@ -69,15 +70,16 @@ private theorem progress {s : Entry} {f : Logic} {n : Nat} (small : n < 65536)
       split <;> split <;> first | rfl | omega
   · simp [stop,step,left]
 
-theorem counted {s : Entry} {n : Nat} (f : Logic) (lo : 0 < n) (hi : n < 65536)
+theorem counted {s : Entry} {n : Nat} {f : Logic} {d : Deck}
+    (ok : computes f d) (lo : 0 < n) (hi : n < 65536)
     (pre : valid (512*n) s.regs) :
-    ∃ c, ISA.Loop (safe s.regs n) (step s.regs (deck f)) stop
+    ∃ c, ISA.Loop (safe s.regs n) (step s.regs d) stop
       ⟨0,n,s.data⟩ n c ∧ c.bytes = written s (eval f) (512*n) := by
   have base : inv s (eval f) n n ⟨0,n,s.data⟩ := by
     refine ⟨rfl,Nat.zero_add _,?_⟩
     funext i
     simp [written,patch]; omega
-  obtain ⟨c,ran,_,pos,h⟩ := ISA.Loop.countdown _ (progress hi pre) lo base
+  obtain ⟨c,ran,_,pos,h⟩ := ISA.Loop.countdown _ (progress ok hi pre) lo base
   simp only [Nat.mul_zero,Nat.add_zero] at pos
   exact ⟨c,ran,by rw [h,pos]⟩
 
