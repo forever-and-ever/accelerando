@@ -2,14 +2,17 @@
 
 import json
 from dataclasses import dataclass
+from fractions import Fraction
 from itertools import product
 from pathlib import Path
 from typing import Any
 
+import banks
 import bitmap
+import cycles
 from clockwork import DATA, digest, matches
 from contract import rules
-from cycles import Roster
+from cycles import Comparison, Roster, Score
 from gate import ROOT, check_axioms, lean
 from linked import Image
 
@@ -154,3 +157,63 @@ def certify(tmp: Path, path: Path | None = None) -> Atlas:
     if path is not None:
         result["external"] = matches(path, result["symbols"], bitmap.GRID)
     return Atlas(result, roster)
+
+
+TRIAL = ("grid-a", "grid-b")
+SEEN = {*banks.ROTATIONS, *product((0, 2, 4, 6), repeat=2)}
+
+
+def relative(a: int, b: int, d: int) -> str:
+    return f"{(a - d) % 8}{(b - d) % 8}"
+
+
+def compare(atlas: Atlas, samples: Path | None = None) -> list[Score]:
+    observed = (
+        {samples.name: cycles.read(samples, atlas.roster)}
+        if samples
+        else cycles.holdout(atlas.roster, TRIAL, ".tsv.gz")
+    )
+    rows = []
+    novel = []
+    groups: dict[str, list[Comparison]] = {}
+    for a, b, d in product(range(8), repeat=3):
+        key = relative(a, b, d)
+        layout = f"{a}{b}{d}"
+        phase = atlas.result["phases"][key]
+        line = "cross" if d % 4 == 3 else "within"
+        for k in bitmap.GRID:
+            per = Fraction(phase[k]["loop_ticks"], bitmap.GROUPS)
+            for name, pts in observed.items():
+                case = Comparison(name, layout, k, per, pts[f"grid_{k}_{layout}"])
+                rows.append(case)
+                groups.setdefault(f"{k}/{line}", []).append(case)
+                if ((a - d) % 8, (b - d) % 8) not in SEEN:
+                    novel.append(case)
+    return [
+        Score("banks-v1/ports", rows),
+        Score("unseen phases", novel),
+        *[Score(name, v) for name, v in groups.items()],
+    ]
+
+
+def validate(atlas: Atlas, samples: Path | None, *, table: bool) -> bool:
+    all_cases, *others = compare(atlas, samples)
+    all_cases.report(table)
+    for g in others:
+        g.report()
+    return not all_cases.misses
+
+
+def replay(atlas: Atlas) -> None:
+    atlas.replay()
+    whole, *groups = compare(atlas)
+    whole.report()
+    if whole.misses != 720 or {
+        g.profile: g.misses for g in groups if "/" in g.profile
+    } != {
+        "stock/cross": 256,
+        "stock/within": 0,
+        "scalar/cross": 252,
+        "scalar/within": 212,
+    }:
+        raise ValueError("frozen banks-v1 errors did not reproduce")

@@ -172,22 +172,24 @@ def paired() -> Iterator[tuple[str, int, list[str]]]:
                     )
 
 
+ROTATIONS = (
+    (0, 0),
+    (0, 1),
+    (1, 1),
+    (1, 7),
+    (0, 2),
+    (1, 4),
+    (2, 2),
+    (2, 3),
+    (2, 4),
+    (3, 6),
+    (5, 7),
+    (6, 2),
+)
+
+
 def rotate() -> Iterator[tuple[str, int, list[str]]]:
-    positions = (
-        (0, 0),
-        (0, 1),
-        (1, 1),
-        (1, 7),
-        (0, 2),
-        (1, 4),
-        (2, 2),
-        (2, 3),
-        (2, 4),
-        (3, 6),
-        (5, 7),
-        (6, 2),
-    )
-    for i, j in positions:
+    for i, j in ROTATIONS:
         for rot in (0, 1, 2, 3):
             for pair in (False, True):
                 for n in (6, 8):

@@ -93,7 +93,9 @@ def calibration() -> dict[str, Timings]:
     return observed
 
 
-def holdout(cases: Roster, labels: tuple[str, ...]) -> dict[str, Timings]:
+def holdout(
+    cases: Roster, labels: tuple[str, ...], suffix: str = ".tsv"
+) -> dict[str, Timings]:
     records = [
         json.loads((DATA / (tag + ".metadata.json")).read_text()) for tag in labels
     ]
@@ -102,7 +104,7 @@ def holdout(cases: Roster, labels: tuple[str, ...]) -> dict[str, Timings]:
         or len({r["sha256"] for r in records}) != 1
     ):
         raise ValueError("need distinct launches of the same worker")
-    return {tag: read(DATA / (tag + ".tsv"), cases, recorded=True) for tag in labels}
+    return {tag: read(DATA / (tag + suffix), cases, recorded=True) for tag in labels}
 
 
 @dataclass(frozen=True, slots=True)
@@ -152,10 +154,14 @@ class Score:
             print(f"{self.profile}\tpredicted\tobserved\terror")
             for c in self.rows:
                 print(f"{c.label}\t{c.prediction}\t{c.observed:.4f}\t{c.error:.4f}")
+        choice = (
+            f", worst choice among predicted winners {self.regret():.4f}× best measured"
+            if len({row.kernel for row in self.rows}) > 1
+            else ""
+        )
         print(
             f"{self.profile}: {self.misses}/{len(self.rows)} above 1.2×, "
-            f"worst {self.worst.error:.4f}× ({self.worst.label}), "
-            f"worst choice among predicted winners {self.regret():.4f}× best measured"
+            f"worst {self.worst.error:.4f}× ({self.worst.label}){choice}"
         )
 
 

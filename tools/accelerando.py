@@ -115,10 +115,6 @@ def arguments() -> argparse.Namespace:
             args.cohort = args.cohort or "grid"
             if args.cohort not in (*cycles.CALIBRATION, "loops", "grid"):
                 parser.error("not an xor256 cohort")
-        elif args.command == "validate":
-            if args.clock == "banks-v1":
-                parser.error("banks-v1 has no validation launches yet")
-            args.clock = "issue-v1"
         else:
             args.clock = args.clock or "banks-v1"
         return args
@@ -231,6 +227,8 @@ def bitmap(tmp: Path, args: argparse.Namespace) -> bool:
     if args.clock == "banks-v1":
         atlas = surface.certify(tmp, getattr(args, "elf", None))
         atlas.replay()
+        if args.command == "validate":
+            return surface.validate(atlas, args.samples, table=args.table)
         if getattr(args, "json", False):
             print(json.dumps(atlas.result, indent=2))
         else:
@@ -316,7 +314,7 @@ def main(tmp: Path) -> bool:
     if proof.receipt() != json.loads((EVIDENCE / "raid5.json").read_text()):
         raise ValueError("receipt does not match evidence/raid5.json")
     if args.command == "check":
-        surface.certify(tmp).replay()
+        surface.replay(surface.certify(tmp))
         cycles.replay(clockwork.certify(tmp))
         graviton.check(tmp)
         calls.replay(tmp, image)
