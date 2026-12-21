@@ -209,8 +209,13 @@ def scores(
 
 def locked() -> None:
     manifest = json.loads((DATA / "freeze.json").read_text())
+    dispatch = json.loads((DATA / "dispatch.json").read_text())
+    source = "crates/utf8/src/lib.rs"
+    old = sha256((DATA / "dispatch.v1.rs").read_bytes()).hexdigest()
+    if manifest["inputs"][source] != old:
+        raise ValueError("original UTF-8 adapter changed")
     if (
-        manifest["inputs"] != bench.inputs()
+        {**manifest["inputs"], source: dispatch["adapter"]} != bench.inputs()
         or manifest["libraries"] != bench.rustbench.ARCHIVES
         or manifest["cases"] != sha256(bench.panel().encode()).hexdigest()
     ):

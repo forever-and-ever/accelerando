@@ -5605,8 +5605,11 @@ the general entry. Transfer there directly below 32 bytes.
 
 On Linux x86-64 with usable AVX2, test slices of at least 32 bytes
 with the automatic entry. The dense variant uses the general entry
-from 128 bytes. Both accept every slice and return exactly the same
-boolean. Else delegate to the standard library. Without the std
+from 128 bytes. Both handle every slice and return exactly the same
+boolean. Else delegate to the standard library. For slices below 32
+bytes, accept ASCII directly and use standard UTF-8 validation on a
+high bit. The first forward test used only standard UTF-8 validation
+for these small fields. Without the std
 feature use AVX2 only when it is a target feature.
 
 On success borrow the original bytes without changing them or their
@@ -6089,3 +6092,8 @@ Use 15 shuffled rounds, the same counters as the forward test, and
 paired total wall times. A claim over mixtures of measured cells must
 use **times**, not a weighted average of speed ratios. Keep both target
 builds separate. A faster median on one mix does not imply a Pareto win.
+
+Freeze the short ASCII dispatch separately. Rebuild all three
+workers, retaining the original forward test as the scored prediction
+panel. Use the dispatch replay as an adoption control, not an
+independent timing-model holdout.
