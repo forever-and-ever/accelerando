@@ -4839,3 +4839,81 @@ competing side. Visibility and steering assumptions in the
 finite-deadline certificate below are additional. Neither
 certificate asserts that every instruction takes this long on
 silicon.
+
+## The price of steering
+
+Fix the public shape and history. Before new data can affect
+delivery, allow any speculation. Suppose every early patch, its
+selection and its address can be reconstructed given one of A
+advice symbols. Limit each transcript to m distinct cells,
+padding with arbitrary guesses up to m ≤ q if necessary. This
+includes clairvoyant selection among transcripts, but not
+clairvoyant selection of additional patches outside them. In
+particular, the number of instructions, paths or bits of predictor
+state need not be small. Only the range of distinguishable early
+effects matters. With input-independent history, unbounded but
+causal speculation needs no advice (A = 1) until a read returns.
+Any path-dependent cancellation, steering or read finishing
+earlier must be accounted for.
+
+For one transcript and independent labels, counting strings with
+at least k correct guesses gives the following bound. Write
+B(N,0,0)=1, B(N,0,k+1)=0 and
+
+    B(N,m+1,k) = B(N,m,max(0,k−1)) + (N−1) B(N,m,k).
+
+The fraction on which **any** transcript hits k or more labels is
+at most A B(N,m,k) / N^m. This charges only early seats, not the
+length of the output. Equality is unnecessary for exclusion.
+For one fixed guess remove its cell from the test on the remaining
+cells. An injecting family of answers with that guess correct
+expands by a factor N on forgetting the guessed value. There are
+N−1 ways to miss. Union over advice choices last, without assuming
+they are independent. For k = m a worst-case win requires at least
+N^m transcripts. For k = 1 the stronger worst-case bound A ≥ N
+follows by simultaneously avoiding every incomplete column.
+
+## Finite deadline on lathe-v1
+
+At release the caller reveals the shape; data are fresh. Define an
+early prediction as the value assembled at a destination sector that
+receives no write **issued** at or after release+5. Unchanged sectors
+do not need predictions. Project a predicted sector onto the low
+bytes of the widened elements. Allow a table of A possible
+transcripts, each with m ≤ 5 guesses for distinct sectors (pad
+with arbitrary labels). Slots from different transcripts cannot
+be mixed. Require A > 0 and A < N = 256^b, where b is the source
+bytes represented by one destination sector. The chooser can see
+the entire answer. This is generous on selection but restricts
+early data exposure. In particular a fast scalar load, incoming
+registers or oracle branch choices can widen the range of early
+effects. They are not exempt from this premise. Predicted transfers
+still consume store bandwidth.
+
+For causal policies, a sufficient condition is that all selection
+and early effects through tick 4 are functions of the shape,
+pre-release history, at most A distinct messages and completed
+observations of the current input. If every read issues at or
+after release and takes at least five ticks to reach this interface,
+the messages alone distinguish the transcripts. This is a statement
+about the model boundary. The two-buffer timing harness does not
+initialize such a fresh call or test this response-time intercept.
+
+Allow a rival to pick each new table after seeing all past data.
+The adversary chooses the new input before scheduling and after
+the table, avoiding all its predictions at once. A batch charges
+every job of each projected call once on a common calendar. Calls
+may not share a store fee or precompute an unreleased hidden input.
+Any work outside the projected calls can only make their reservations
+harder to fit. Every nonempty ordered prefix has exact worst deadline
+F + 5, with F the delayed-service recurrence at width one and charges
+Q. A single causal calendar achieves all these deadlines. For one
+fresh call the deadline is release + Q + 5. Under uniform independent
+input bytes the earlier steering bound applies to saving k ticks
+relative to this deadline with 1 ≤ k ≤ 5.
+
+These are three different claims: the sustained interval Q, the
+deadline under a bound on advice, and the small fraction that can
+beat the deadline even with advice. Only the first is free of
+information-arrival premises. None gives an empirical latency
+guarantee.
