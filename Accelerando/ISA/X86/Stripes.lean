@@ -1,4 +1,4 @@
-import Accelerando.ISA.X86.Packed
+import Accelerando.ISA.X86.Preserve
 import Accelerando.Specs.Seven
 
 namespace Accelerando.X86
@@ -21,9 +21,11 @@ theorem Block.signs_zero (x : Memory) :
 
 namespace Packed
 
-def stripe (m : Memory) (a offset : Nat) : Nat → Memory
+def strand (k : Vex.Binary) (m : Memory) (a offset : Nat) : Nat → Memory
   | 0 => Block.read32 m (a+offset)
-  | i+1 => union (stripe m a offset i) (Block.read32 m (a+((i+1)*64+offset)))
+  | i+1 => k.apply (strand k m a offset i) (Block.read32 m (a+((i+1)*64+offset)))
+
+abbrev stripe := strand .bor
 
 def folded (m : Memory) (a n : Nat) := union (stripe m a 0 n) (stripe m a 32 n)
 
@@ -34,14 +36,14 @@ theorem both (m : Memory) (a n : Nat) :
       simpa only [Block.read32,Block.readBytes,if_pos hj] using h j hj
   have glue (x y : Memory) :
       Scan.clear 32 (union x y) ↔ Scan.clear 32 x ∧ Scan.clear 32 y := merge x y
-  unfold folded
+  unfold folded stripe
   induction n with
   | zero =>
-    rw [glue,stripe,stripe,one,one]
+    rw [glue,strand,strand,one,one]
     exact (chop (n:=32) (k:=32)).symm
   | succ n ih =>
     rw [glue] at ih
-    rw [glue,stripe,stripe,glue,glue,one,one,Nat.add_zero,
+    rw [glue,strand,strand,Vex.Binary.apply,Vex.Binary.apply,glue,glue,one,one,Nat.add_zero,
       ← Nat.add_assoc a ((n+1)*64) 32,Nat.succ_mul (n+1) 64,chop]
     rw [show Seven m (a+(n+1)*64) 64 ↔ _ from chop (n:=32) (k:=32)]
     exact ⟨fun h => ⟨ih.mp ⟨h.1.1,h.2.1⟩,h.1.2,h.2.2⟩,

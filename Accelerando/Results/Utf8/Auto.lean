@@ -1,0 +1,54 @@
+import Accelerando.Results.Utf8.March
+import Accelerando.Results.Utf8.Certificate
+
+namespace Accelerando.Utf8.Guard
+open ISA Scan X86 X86.Vex X86.SysV
+
+def run (e : Slice.Entry) (t : Vex.State) (tr : List Event) :=
+  Trip e base (enter e) tr t
+
+def validator := ISA.decode run leave some
+
+def Hot (e : Slice.Entry) (n : Nat) :=
+  Slice.size e = 512*(n+1) ∧ Seven e.data (Slice.base e) (Slice.size e)
+
+def route (e : Slice.Entry) (tr : List Event) :=
+  ∀ n, Hot e n → tr = record (Slice.base e) n
+
+set_option maxRecDepth 8192
+
+theorem executes (law : LaneLaw) (e : Slice.Entry) (ok : Legal e) :
+    ∃ t tr, run e t tr ∧ gpr t.cpu 0 = answer (Slice.base e) (Slice.size e) e.data ∧
+      route e tr := by
+  let u := step Text.constants (enter e) (.cmpImm 6 512)
+  have ready : Rest e u (Slice.base e) (Slice.size e) :=
+    ⟨rfl,rfl,rfl,rfl,rfl,Nat.le_refl _,Nat.le_refl _⟩
+  have start : Leg e base (enter e) (code [.cmpImm 6 512]) 114 u :=
+    Cursor.Track.one (c:=cursor e Text.constants) (i:=.cmpImm 6 512) (s:=enter e)
+      (observe:=Vex.observe) (pc:=base) (by decide +kernel) (by simp [cursor]) trivial
+  have head : Leg e base (enter e) (code entry) (if Slice.size e < 512 then 0 else 115) u := by
+    refine start.link (branchAt (pc:=114) (cc:=.below) (dst:=0) (wide:=true)
+      (by decide +kernel) rfl ?_)
+    change (if decide (Slice.size e < 512) then 0 else 115) = _
+    simp
+  split at head
+  · obtain ⟨t,tr,ran,result⟩ := ready.handoff law ok
+    exact ⟨t,_,head.transfer ran,result,fun _ h => by have := h.1; omega⟩
+  obtain ⟨t,tr,ran,result,log⟩ := loop law ok ready (by omega)
+  refine ⟨t,_,head.transfer ran,result,?_⟩
+  exact fun n h => congrArg (code entry ++ ·) (log n h.1 h.2)
+
+/-- The path condition restricts the hot schedule only. Correctness
+    includes every short, multilingual and malformed slice. -/
+theorem machine (proof : mismatch.Closed) :
+    Implements validator (Slice.function answer) ∧
+      ∀ {e t tr}, Legal e → validator.returns e t tr → route e tr := by
+  apply ISA.traced (record:=route)
+  · intro e ok
+    obtain ⟨t,tr,ran,answer,log⟩ := executes (laneOfUnsat proof) e ok
+    exact ⟨t,tr,tr,ran,rfl,returnsAt (by decide +kernel) ran answer,log⟩
+  exact fun a b => Cursor.From.unique a b
+
+theorem correct : Implements validator (Slice.function answer) := (machine mismatch.unsat).1
+
+end Accelerando.Utf8.Guard

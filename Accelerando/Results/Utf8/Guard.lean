@@ -1,4 +1,5 @@
 import Accelerando.Results.Utf8.Text
+import Accelerando.ISA.X86.Braid
 
 namespace Accelerando.Utf8.Guard
 open X86.Vex
@@ -7,11 +8,9 @@ def base := 113
 def short := Op.branch .below 0 true
 def entry : List Op := [.cmpImm 6 512,short]
 
-def scan : List Op :=
-  [.load 0 {base := 7},.load 1 {base := 7,disp := 32}] ++
-    (List.range 14).map (fun i => Op.memory .bor (i%2) (i%2)
-      {base := 7,disp := (i+2:Nat)*32}) ++
-    [.binary .bor 0 0 1,.signs 0 0,.cmpImm 0 0]
+def probe := Braid.train 7 .bor 7
+def flag : List Op := [.binary .bor 0 0 1,.signs 0 0,.cmpImm 0 0]
+def scan := probe ++ flag
 
 def escape := Op.branch .above 0 true
 def done := Op.branch .equal 143
