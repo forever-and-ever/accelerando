@@ -50,6 +50,9 @@ import transfer
 import turn
 import turnbench
 import turnstudy
+import utf8bench
+import utf8proof
+import utf8study
 import validate
 import widen
 import widenbench
@@ -139,6 +142,7 @@ def arguments() -> argparse.Namespace:
                     "hedge",
                     "turn",
                     "sieve",
+                    "utf8",
                     "widen",
                     "crucible",
                     "lathe",
@@ -201,6 +205,12 @@ def arguments() -> argparse.Namespace:
             cmd.add_argument("--elf", type=Path, help="unstripped object or executable")
             cmd.add_argument("--json", action="store_true")
             cmd.add_argument(
+                "--export-query",
+                type=Path,
+                metavar="NEW_DIR",
+                help="write UTF-8 DIMACS and LRAT",
+            )
+            cmd.add_argument(
                 "--panel",
                 metavar="SYMBOL",
                 help="check a mask loop, selector or pattern fill in --elf",
@@ -238,6 +248,21 @@ def arguments() -> argparse.Namespace:
             parser.error("--profile selects one --op and --words combination")
         return args
     cohort = getattr(args, "cohort", None)
+    if getattr(args, "result", None) == "utf8":
+        if (
+            args.target not in (None, "zen2")
+            or cohort
+            or getattr(args, "bytes", None) is not None
+            or getattr(args, "clock", None)
+            or getattr(args, "model", None)
+            or getattr(args, "scope", None) == "region"
+            or getattr(args, "panel", None) is not None
+            or getattr(args, "op", None)
+        ):
+            parser.error("utf8 uses both Zen 2 function entries and one panel")
+        return args
+    if getattr(args, "export_query", None):
+        parser.error("--export-query requires certify utf8")
     if getattr(args, "result", None) == "braid":
         if (
             args.target not in (None, "aarch64", *braidstudy.DEPTHS)
@@ -279,7 +304,7 @@ def arguments() -> argparse.Namespace:
             parser.error("lathe uses a Zen 2 function and one cohort")
         return args
     if args.command == "probe" and args.target == "zen2":
-        parser.error("only lathe supports probe --target zen2")
+        parser.error("only lathe and utf8 support probe --target zen2")
     production = {
         "sieve": tuple(sievestudy.COHORTS),
         "widen": tuple(widenstudy.COHORTS),
@@ -592,6 +617,9 @@ def main(tmp: Path) -> bool:
     args = arguments()
     if args.command == "list":
         print("Time · ABI functions · level 6 or higher")
+        print(
+            "utf8  zen2/weir-v1  crates/utf8/src/avx2.S  hot ASCII and fresh arbitrary bytes"
+        )
         print(f"braid  {braidstudy.MODEL}  emit braid  AAPCS64  32-byte patterns")
         print(f"lathe  {lathe.MODEL}  crates/widen/src/lathe.S  ≥16 sectors, aligned")
         print(f"crucible  {crucible.MODEL}  crates/widen/src/strip.S  32…65528 sectors")
@@ -637,6 +665,22 @@ def main(tmp: Path) -> bool:
         rust.gate("verify")
     targets = ("Historical",) if args.command == "check" else ()
     build(*targets)
+    if getattr(args, "result", None) == "utf8":
+        code = utf8proof.certify(tmp, getattr(args, "elf", None))
+        if args.command == "probe":
+            utf8study.locked()
+            binary = tmp / "worker"
+            utf8bench.build(tmp, binary, code)
+            copy_probe(binary, args.output)
+        elif args.command == "validate":
+            return utf8study.compare(args.samples, table=args.table)
+        else:
+            stamp = utf8proof.receipt(tmp, getattr(args, "export_query", None))
+            if getattr(args, "json", False):
+                print(json.dumps(stamp, indent=2))
+            else:
+                utf8proof.report()
+        return True
     if getattr(args, "result", None) == "braid":
         if args.command == "emit":
             if args.cells is not None and not 1 <= args.cells <= 4096:
@@ -853,6 +897,8 @@ def main(tmp: Path) -> bool:
     if proof.receipt() != json.loads((EVIDENCE / "raid5.json").read_text()):
         raise ValueError("receipt does not match evidence/raid5.json")
     if args.command == "check":
+        utf8proof.certify(tmp)
+        utf8study.compare()
         paced = salvo.certify(tmp)
         paced.replay()
         versions = tandem.roster(paced, dense.certify(tmp, 512))

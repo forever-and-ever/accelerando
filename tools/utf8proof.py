@@ -1,6 +1,7 @@
 """Certify the two linked UTF-8 functions and their shared read-only tables."""
 
 import json
+import sys
 from hashlib import sha256
 from pathlib import Path
 from subprocess import run
@@ -148,7 +149,7 @@ def exercise(tmp: Path, code: bytes) -> None:
         check=True,
     )
     linked(exe, code)
-    run([*BULK, exe], check=True)
+    run([*BULK, exe], check=True, stdout=sys.stderr)
 
 
 def certify(tmp: Path, elf: Path | None = None) -> bytes:
@@ -158,3 +159,49 @@ def certify(tmp: Path, elf: Path | None = None) -> bytes:
     else:
         exercise(tmp, code)
     return code
+
+
+def receipt(tmp: Path, export: Path | None) -> dict[str, object]:
+    query, proof = tmp / "utf8.cnf", tmp / "utf8.lrat"
+    if export is not None:
+        export.mkdir()
+        for path in query, proof:
+            (export / path.name).write_bytes(path.read_bytes())
+    return {
+        "abi": "Linux x86-64 / System V AMD64 + AVX2",
+        "model": "zen2/weir-v1",
+        "contract": "RFC 3629 validity without error positions, any slice",
+        "contract_sha256": sha256((ROOT / "semantics.md").read_bytes()).hexdigest(),
+        "image_sha256": IMAGE,
+        "cnf_sha256": QUERY,
+        "lrat_sha256": sha256(proof.read_bytes()).hexdigest(),
+        "reduction": PURE,
+        "native_replay": CHECKED,
+        "extra_axiom": NATIVE,
+        "symbols": {
+            RAW: {
+                "implementation": "Accelerando.Utf8.validator",
+                "competitor": "Accelerando.Utf8.Fresh.Rivals",
+                "eligible": "64q bytes, aligned to 64, q ≥ 80; H ≤ 16 channels, L ≥ 9H ticks",
+                "sustained": "qL/H ticks per independent fresh call",
+                "single": "≤ 1.10 × optimum for q ≥ 223",
+            },
+            AUTO: {
+                "implementation": "Accelerando.Utf8.Guard.validator",
+                "competitor": "Accelerando.Utf8.Hot.Rival",
+                "eligible": "512m bytes, aligned to 32, ASCII, m ≥ 1; L1 hits",
+                "sustained": "8m + 1/2 ticks per independent hot call",
+                "single": "≤ 1.10 × optimum for m ≥ 17",
+            },
+        },
+    }
+
+
+def report() -> None:
+    print("UTF-8 · Linux x86-64 AVX2 · all lengths · Zen 2 weir-v1 model ticks")
+    print(
+        f"  {RAW}: fresh 64q bytes, aligned 64, q ≥ 80: qL/H per call (H ≤ 16, L ≥ 9H)"
+    )
+    print(f"  {AUTO}: hot 512m ASCII bytes, aligned 32, m ≥ 1: 8m + ½ per call")
+    print("  Sustained rates. The physical random-chain calibration failed.")
+    print(f"  Native Lean LRAT replay · DIMACS sha256 {QUERY}")
