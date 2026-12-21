@@ -7,7 +7,7 @@ open Joint Joint.Scoreboard Zen2 Zen2.Weir
 set_option maxRecDepth 8192
 set_option maxHeartbeats 3000000
 
-private theorem inspect {period pad : Nat} {s : Board} {xs : Tape} {z : Weir.Tile}
+theorem inspect {period pad : Nat} {s : Board} {xs : Tape} {z : Weir.Tile}
     {log : Station.Record Nat}
     (ok : 0 < period ∧ s.door ≤ pad ∧ (∀ r : Reg, s.atName r ≤ pad) ∧
       Station.Receipt xs z log ∧

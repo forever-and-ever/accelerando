@@ -6223,3 +6223,52 @@ address registers on T0. Subtraction sets carry on unsigned borrow.
 A shift zero-fills and copies the last bit shifted out to carry.
 Each sets ZF on a zero result. Charge the new arithmetic like integer
 addition under Weir, with both true inputs, result and flags.
+
+## Two-front sweep: cumulative time bounds
+
+The timing domain is an input of q ≥ 512 fresh 64-byte lines,
+aligned to 64. Keep the Weir core, including its return, hint,
+retirement and rename prices. The two-front entry uses the same
+system call convention as the single-front entry. No early exit.
+On other inputs only the function contract applies.
+
+Let a = floor((q−56)/2) and z = q−56−a. Give the lines their
+acquisition ranks by taking 0 and z−1 first, followed by
+1,z,2,z+1,… up to the point at which the first stream reaches
+z−1. Skip duplicates and take the rest of the second stream in order.
+These ranks permute the input keys; they change neither the bytes
+nor the memory dependencies of any load.
+
+Use P/Q cycles per fresh line, P ≥ 8Q, 0 < Q ≤ 40, transit ≤ P.
+P/Q must be the price of a tight reservation of the sluice.
+Launch rank j at base tick 8+8j; every launch requires a strictly
+earlier explicit T0, even at the seam. Assume reliable queueing and
+retention to the last demand. Speculation beyond explicit hints is
+unnecessary. Begin with the following integer strip:
+
+    interval start     work
+    0                  dispatch, setup and 58 initial hints
+    24                 tables and first 64 input bytes
+    46 + 15i           pair i (0 ≤ i < a)
+    60 + 15a           transfer to the shared loop
+    61 + 15a + 8i      final 56 single-line turns
+    521 + 15a          end condition and return
+    538 + 15a          end of strip and retirement
+
+Map every strip tick t < 24 to itself. Otherwise compute
+u = t+392+min(floor(max(t−46,0)/15), a−90). Map t to u if u < 8q,
+else u+24. This reserves the next prologue without dropping the
+current epilogue. Use the reservation machine with lag 416, drain
+52 indices and global dilation t ↦ floor(t·P/(8Q)). Share 150
+reorder entries and retire at most five per cycle. The release
+policy receives the lengths of calls as they arrive, never their
+bytes or the length of the queue still to arrive. Rivals get all
+keys authorized at release and all computation for free, subject
+to the same acquisition rules and first-read replay.
+
+This clock admits a one-sided stress test. Permit a rival a
+different sluice at a price P′/Q′ ≤ P/Q; it is not subject to the
+witness's transit or reach requirements. Compare deadlines after
+scaling each by its own rate. Report the rate ratio explicitly;
+equality of rates is a separate hypothesis, not a fitted
+consequence of a reader measurement.

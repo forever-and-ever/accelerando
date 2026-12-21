@@ -13,11 +13,11 @@ private theorem relabel (o : Op) (s : Bool) (tag : Probe Nat) (d r : Nat → Nat
 theorem sameCode (b : Nat) (ops : List Op) : tape b (code ops) = tape 0 (code ops) := by
   simp only [tape,code,List.flatMap_map,project,Weir.observe]
 
-private theorem bare (ops : List Op) (d r : Nat → Nat) :
+theorem bare (ops : List Op) (d r : Nat → Nat) :
     (tape 0 (code ops)).map (Station.relabel d r) = tape 0 (code ops) := by
   simp only [tape,code,List.flatMap_map,List.map_flatMap,project,relabel,Weir.observe,Probe.rekey]
 
-private def offsetOK (p : Nat) : Op → Bool
+def offsetOK (p : Nat) : Op → Bool
   | .memory _ _ _ a | .load _ a => (-a.disp).toNat ≤ p
   | _ => true
 
@@ -32,7 +32,7 @@ private theorem readMove {r : Nat → Nat} (b i a : Nat) :
 
 /-- Translate an aligned group, but let the hint target change
     independently of the read keys at the last lookahead. -/
-private theorem slide (b i p a h j : Nat) (ops : List Op)
+theorem slide (b i p a h j : Nat) (ops : List Op)
     (bounds : ops.all (offsetOK p)) (request : ∀ ad, Op.hint ad ∈ ops →
         ((b+i)*64+p+a)/64-b = j) :
     tape b (group ((b+i)*64+p) a ops) =

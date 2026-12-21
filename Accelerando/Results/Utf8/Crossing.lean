@@ -30,19 +30,8 @@ private theorem hintAt {j i m : Nat} (lo : i ≤ j) (hi : j < i+m) :
 
 private theorem loopAt {v : Probe Nat × Nat} {q i m : Nat} :
     v ∈ loopIO q i m ↔
-    ∃ j, i ≤ j ∧ j < i+m ∧ v ∈ Station.shift (48+j*8) (next j (target q j)) := by
-  induction m generalizing i with
-  | zero => simp [loopIO]; intro j _ _; omega
-  | succ m ih =>
-    rw [loopIO,List.mem_append,ih]
-    constructor
-    · rintro (here|⟨j,lo,hi,mem⟩)
-      · exact ⟨i,Nat.le_refl _,by omega,here⟩
-      exact ⟨j,by omega,by omega,mem⟩
-    rintro ⟨j,lo,hi,mem⟩
-    by_cases eq : i = j
-    · subst j; exact Or.inl mem
-    exact Or.inr ⟨j,by omega,by omega,mem⟩
+    ∃ j, i ≤ j ∧ j < i+m ∧ v ∈ Station.shift (48+j*8) (next j (target q j)) :=
+  Station.event
 
 private theorem issued {q j : Nat} (large : 80 ≤ q) (valid : j < q) :
     ∃ t, (.request j,t) ∈ docket q ∧ wall q t < 8+j*9 := by
