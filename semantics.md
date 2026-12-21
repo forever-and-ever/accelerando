@@ -4638,3 +4638,29 @@ Conversely, a faster observation puts a lower bound on required
 bandwidth or waivers. This is a margin calculation on existing
 measurements. Apply only to functions with these output obligations,
 not to fused callers free to eliminate intermediate results.
+
+## Store bandwidth stress
+
+Challenge the effect margin on three fresh c9g.medium instances.
+Keep the 8192-byte hot destination and Hammer call loop. For each
+arm pool six windows in shuffled tours. Use the same count and
+warm-in on real widening, except for the slow DC ZVA control.
+Record the Linux EL0 feature bits for SVE, SVE2, SME, MOPS and LS64.
+The contract is ordinary process RAM, not special device memory.
+
+* Fill: alternate nonzero bytes throughout, varying the ratio of
+  vector to integer payloads. Include mixed STP Q and STP X, mixed
+  STR Q and STP X, STNP, SVE and interleaving/structure stores,
+  placement offsets and unroll factors. Forecast gross bandwidth
+  ≤32.32 changed bytes per user cycle for every pooled arm.
+* Widen: try the same hybrid on unsigned 32 → 64, using W loads for
+  free zero extension of the integer paths. Test the 2.08 patch/cycle
+  premise (plus the window burst). Compare to g=8 on the same launch.
+  Try DC ZVA plus byte stores on unsigned 8 → 64 when enabled with
+  64-byte lines. Predict at least 1.25× more cycles than g=8.
+* Period: on the Latin-1 pair, add 0, 1, 2 or 6 consecutive 4096-add
+  chains every two blocks. Predict later engagement in wall time as
+  active time falls, and fewer distinct slow intervals. Use 340.002 µs
+  from Hammer to locate phase. Report the modes in 5 µs bins. This
+  is a diagnostic of state dependence, not another independent period
+  estimate. Discard no trial on the basis of the outcome.
