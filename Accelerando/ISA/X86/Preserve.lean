@@ -1,6 +1,6 @@
 import Accelerando.ISA.Log
 import Accelerando.ISA.Symbol
-import Accelerando.ISA.X86.Shuttle
+import Accelerando.ISA.X86.Effect
 
 namespace Accelerando.X86.Vex
 open SysV ISA
@@ -17,25 +17,16 @@ def leave (e : Slice.Entry) (m : State) : Slice.Entry :=
 
 def owns (i : Nat) : Bool := i == 3 || i == 4 || i == 5 || (12 ≤ i && i < 16)
 
-def preserves : Op → Bool
-  | .zero d | .imm d _ | .mov d _ | .lea d _ | .add d _ | .sub d _ | .cmov _ d _ => !owns d
-  | _ => true
+def preserves (op : Op) : Bool := op.gOut.all fun d => !owns d
 
 variable {e : Slice.Entry} {bank : Bank} {p : List Op} {s t : State}
 
 private theorem keeps (m : State) (op : Op) (save : preserves op) (i : Nat) (owned : owns i) :
     (step bank m op).cpu.g i = m.cpu.g i := by
-  have ne (d : Nat) (no : owns d = false) : i ≠ d := by rintro rfl; simp_all
-  cases op <;> try rfl
-  all_goals first
-    | exact if_neg (ne _ (Bool.not_eq_true _ |>.mp save))
-    | skip
-  all_goals
-    have z := ne 0 (by decide)
-    have a := ne 1 (by decide)
-    have b := ne 6 (by decide)
-    have c := ne 7 (by decide)
-    simp_all [step,registers,Block.arithmetic,Block.put,copy,preserves]
+  apply unwritten
+  intro mem
+  have bad := List.all_eq_true.mp save i mem
+  simp [owned] at bad
 
 private theorem memory (op : Op) (ok : permits e s op) (i : Nat) (kept : ¬Private e i 1) :
     (step bank s op).mem i = s.mem i := by

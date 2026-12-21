@@ -40,10 +40,13 @@ def pack (u v : List Op) : List Op :=
   [.binary .shuffle 3 10 3,.binary .shuffle 6 11 6,.binary .bor 4 4 5,.binary .band 6 6 7] ++ v ++
   [.binary .band 4 15 4,.binary .band 6 6 3,.binary .bxor 6 6 4,.binary .bor 0 0 6]
 
-def first : List Op :=
-  bridge ++ [.binary .band 7 14 3,.binary .band 6 14 2,.binary .avg 4 13 4,
-    .binary .avg 5 12 5,.binary .band 3 12 3] ++ pack [] [] ++
-  window 32 ++ [lastNibble 32] ++ pack [] [] ++ [.add 7 64,.sub 6 64]
+def front : List Op := bridge ++
+  [.binary .band 7 14 3,.binary .band 6 14 2,.binary .avg 4 13 4,
+   .binary .avg 5 12 5,.binary .band 3 12 3] ++ pack [] []
+
+def rest : List Op := window 32 ++ [lastNibble 32] ++ pack [] [] ++ [.add 7 64,.sub 6 64]
+
+def first := front ++ rest
 
 def left : List Op :=
   window 0 ++ [size,lastNibble 0] ++ pack [.cmov .below 2 0] [.hint ⟨7,0,some 2⟩] ++
