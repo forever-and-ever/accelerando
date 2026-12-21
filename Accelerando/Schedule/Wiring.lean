@@ -42,22 +42,27 @@ variable {p : Pool} {s : Sluice} {r w : Nat → Nat} {n d : Nat}
 
 def via (w : Nat → Nat) (slot : Nat → Nat → Nat) (k : Pool.Key) := (k.1,slot (w k.1) k.2)
 
+theorem Fits.pull {K J : Type} {need : K → Prop} {useKey : J → Prop} {start : K → Nat}
+    (ok : s.Fits need start d) (f : J → K)
+    (source : ∀ k, useKey k → need (f k))
+    (unique : ∀ i j, useKey i → useKey j → f i = f j → i = j) :
+    s.Fits useKey (start ∘ f) d := by
+  refine ⟨fun k hk => ok.done _ (source k hk),?_⟩
+  intro b hb
+  obtain ⟨pay,paid,same⟩ := ok.holds _ hb
+  refine ⟨pay ∘ f,⟨fun k hk => paid.done _ (source k hk),?_⟩,fun k hk => same _ (source k hk)⟩
+  exact fun i j hi hj lane le ne =>
+    paid.separate _ _ (source i hi) (source j hj) lane le (mt (unique i j hi hj) ne)
+
 theorem Ledger.wire (ok : s.Ledger r n d (Pool.active w n) a)
     (layout : ∀ i, i < n → Wiring (w i) (slot (w i))) :
     s.Ledger r n d (Pool.active w n) (a ∘ via w slot) := by
   have uses (k) (hk : Pool.active w n k) : Pool.active w n (via w slot k) :=
     ⟨hk.1,((layout _ hk.1).range _).mpr hk.2⟩
-  refine ⟨⟨fun k hk => ok.paid.done _ (uses k hk),?_⟩,ok.last,
-    fun k hk => ok.fresh _ (uses k hk)⟩
-  intro b hb
-  obtain ⟨f,paid,same⟩ := ok.paid.holds _ hb
-  refine ⟨f ∘ via w slot,⟨fun k hk => paid.done _ (uses k hk),?_⟩,
-    fun k hk => same _ (uses k hk)⟩
-  rintro ⟨i,j⟩ ⟨x,y⟩ hj hy lane le ne
-  refine paid.separate _ _ (uses _ hj) (uses _ hy) lane le ?_
-  intro eq
+  refine ⟨ok.paid.pull (via w slot) uses ?_,ok.last,fun k hk => ok.fresh _ (uses k hk)⟩
+  rintro ⟨i,j⟩ ⟨x,y⟩ hj hy eq
   obtain ⟨rfl,hit⟩ : i = x ∧ slot (w i) j = slot (w x) y := Prod.mk.inj eq
-  exact ne (Prod.ext rfl ((layout i hj.1).unique _ _ hj.2 hy.2 hit))
+  exact Prod.ext rfl ((layout i hj.1).unique _ _ hj.2 hy.2 hit)
 
 variable {G R : Type} [DecidableEq G] [DecidableEq R] {cap : Supply R}
     {tape : Nat → Station.Tape Nat G R} {plan : Nat → Plan R}

@@ -89,6 +89,13 @@ PURE = (
     "Utf8.Dual.peak",
     "Utf8.Dual.isolatedMix",
     "Utf8.Dual.response",
+    "Quantile.capped",
+    "Joint.Ambush.profile",
+    "Joint.Ambush.volume",
+    "Joint.Ambush.lottery",
+    "Utf8.Dual.enters",
+    "Utf8.Dual.faults",
+    "Utf8.Dual.hiddenRisk",
 )
 CHECKED = (
     "Utf8.mismatch.unsat",
@@ -107,7 +114,7 @@ def audit(tmp: Path) -> bytes:
             [
                 "import Accelerando.Core.Underwrite",
                 "import Accelerando.Schedule.Meter",
-                "import Accelerando.Results.Utf8.Dual.Saturation",
+                "import Accelerando.Results.Utf8.Hidden",
                 "import Accelerando.Results.Utf8.Planes",
                 "import Accelerando.Bounds.Exposure",
                 *(f"#print axioms Accelerando.{name}" for name in PURE + CHECKED),
@@ -230,6 +237,7 @@ def receipt(tmp: Path, export: Path | None, code: bytes) -> dict[str, object]:
         "sustained": "qP/Q ticks per independent fresh call, valid inputs or worst case",
         "serial": "≤ 1.10 × at ≥73 KiB mean and ≤5% of bytes in malformed calls",
         "policy": "one live bit per tick plus current releases; no price input",
+        "corruption": "≤ 1.10 × in expectation at ≥73 KiB, ≤10% single faults with uniform line, causal rivals",
         "stress": "≤ 1.10 × at ≥128 KiB mean, ≤2% rejected volume and ≤5% price disadvantage",
     }
     return {

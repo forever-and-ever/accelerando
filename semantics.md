@@ -6372,3 +6372,49 @@ scaled ticks, regardless of the number of releases. At simultaneous
 release zero only delay matters. For the eager clock delay = 0 and
 a tight hold of C lanes gives advance ≤ (C−1)(P−gQ): every complete
 group pays full price, and each residual position costs at least g.
+
+## Hidden faults
+
+The per-execution relaxation may guess the position of a bad byte.
+To compare expected times on malformed data, distinguish a causal
+acquisition strategy. Fix the layout, service and all public inputs.
+An execution records the finite set of distinct acquired keys, the
+first launch tick per key, and a deadline. It must pay all holds and
+complete all acquisitions by that deadline. Replaying with the same
+observed values must give the same answer. If two inputs agree on
+all keys delivered in the first execution by tick t, then every first
+launch of that execution through t occurs at the same time in the
+second. This permits speculation, parallel probes, arbitrary order
+and adaptive computation. It rules out free speculative reads, free
+cancellation, side information and an offline choice of read order
+based on the hidden error. Randomness means a finite distribution of
+such correct strategies, drawn independently of the input.
+
+Start from one fixed input. At each of q distinct keys prescribe
+any replacement changing the answer and no other observed key.
+Order those keys by their first launches on the unchanged input,
+breaking ties arbitrarily. On the fault at position j (zero-based)
+the strategy must acquire at least j+1 distinct keys and cannot
+finish before the j-th eager service launch plus transit. This is a
+coupling of different executions, not a fixed-order scan hypothesis.
+
+Under uniform location the expected number of acquired keys is
+at least (q+1)/2. The lower bound on expected time averages the q
+service deadlines. For a nonuniform prior of total mass M with
+each key of mass at most U, charge the first h deadlines at U
+each and the next at M−hU whenever h ≤ q and hU ≤ M. The bound is
+strongest at h = floor(M/U) for positive U. Compare expectations,
+not the average of speed ratios. In UTF-8 the baseline is any valid
+slice of whole lines and the fault can be any malformed replacement
+within the chosen line.
+
+For an isolated q-line slice take probability at most 1/10 on
+rejection, uniform among the q designated replacements conditional
+on rejection. At q ≥ 1168 (73 KiB) and a physical reservation tight
+for the witness as well, the same full-validation deadline is at
+most 1.10 times any causal rival's expected deadline. This statement
+survives mixtures of trials (the valid input, size, placement,
+fault values and strategy may all vary), provided each conditional
+experiment satisfies the hypotheses. A strategy may know the prior,
+not the hidden position. Rare but predictably early errors are a
+different prior; the original zero-credit comparison still applies.
