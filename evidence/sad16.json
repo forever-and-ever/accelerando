@@ -18,7 +18,7 @@
   "transfer": "Accelerando.Sad.transfer",
   "proof": "Accelerando/Results/SadKernel.lean",
   "contract": "Motion function",
-  "contract_sha256": "c3a1ccd06d808c36792db5d24716587465f2594d67eda786dcc72048aeb01a56",
+  "contract_sha256": "86ca9a8d075c3ebf1a73432444a5d6a53b363689bb6f8e356b7060679ac2ea04",
   "rules": {
     "function": [
       {

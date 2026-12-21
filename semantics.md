@@ -5422,3 +5422,33 @@ Check every forecast arm's instruction count within 2% per round.
 
 The c9g low-width strips have earlier measurements.
 Only the c7g/c8g ports and all full-vector candidates are unseen.
+
+### Graviton3 crossing and capacity test
+
+Follow-up to the transfer panel. The aligned widening results
+suggest a particular explanation. Price 8 KiB of output at 256
+ticks for full vectors, 384 for pairs of low halves, 512 for
+separate low halves. Add one tick per extending load whose nominal
+full-vector footprint straddles a 64-byte line. Count a suppressed
+lane for timing only, never for architectural access. These are
+empirical forecasts for the tested bodies, not additional rules
+of falx-v1.
+
+Use three fresh c7g.medium launches. Keep the transfer protocol,
+with 4096 warm and 8192 timed calls. For every conversion vary the
+source over all naturally aligned offsets in the first 16 bytes.
+Include offset zero as a control. Also isolate one offset mod 64
+across eight repeated lines, unsigned byte to halfword, at full
+width and paired low halves. Here every nominal footprint is 16
+bytes; the step is predicted at offset 49, even at half width.
+Score the streaming and fixed-offset panels separately at 1.04×
+and 1.20×. Show the transitions; do not tune on these launches.
+
+Attack the capacity separately with 6144 bytes of output, changing
+vector/scalar proportions, grouping, order and destination skew.
+Use a repeating 64-bit fill and real unsigned 32-to-64 widening.
+Include integer-only and full-width-only arms. Flag any gross
+cycle median below 192 on any launch. All generated instruction
+counts include the five-instruction caller allowance. Check within
+2% per round. Keep successful counterexamples and unsuccessful
+attempts.
