@@ -1,4 +1,5 @@
 import Accelerando.Schedule.Backlog
+import Accelerando.Core.Demand
 
 namespace Accelerando.Joint.Pool
 
@@ -70,7 +71,8 @@ theorem gap {i j : Nat} (lt : i < j) (wide : ∀ k, k < j → δ ≤ w k) :
   have := wide (i+1) (by omega)
   omega
 
-theorem packed (q n : Nat) : tail p δ (fun _ => 0) (fun _ => q) n = n*q := by
+theorem full (n : Nat) :
+    tail p δ (fun _ => 0) w n = demand w (List.range n) := by
   have low := (p.round 0).2
   have nil : p.ceiling 0 = 0 := by
     rw [Nat.zero_mul,Nat.zero_add] at low
@@ -80,8 +82,15 @@ theorem packed (q n : Nat) : tail p δ (fun _ => 0) (fun _ => q) n = n*q := by
     rw [Nat.one_mul] at h
     omega
   induction n with
-  | zero => simp [tail]
-  | succ n ih => simp only [tail,resume,nil,Nat.zero_le,if_true,ih,Nat.succ_mul]
+  | zero => simp [tail,demand]
+  | succ n ih =>
+    rw [tail,List.range_succ,demand_append]
+    simp only [resume,nil,Nat.zero_le,if_true,ih]
+    rfl
+
+theorem packed (q n : Nat) : tail p δ (fun _ => 0) (fun _ => q) n = n*q := by
+  rw [full]
+  simp [demand,List.map_const',List.sum_replicate_nat]
 
 /-- Only the most recent restart can cost time above the frontier. -/
 theorem regret (n : Nat) :

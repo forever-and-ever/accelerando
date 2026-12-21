@@ -18,6 +18,10 @@ QUERY = "302d8a0d04ed6fe1827ebf5620988ecc63069cf6a5993f4427afc1aca29e8d14"
 NATIVE = "Accelerando.Utf8.checked._native.bv_decide.ax_1_6"
 
 PURE = (
+    "everyPrior",
+    "Margin.weighted",
+    "Margin.compete",
+    "Joint.Pool.basin",
     "Store.Port.rival",
     "Joint.Overhang.exact_iff",
     "Joint.Overhang.Safe.least",
@@ -30,6 +34,12 @@ PURE = (
     "Utf8.Factor.fits",
     "Utf8.Guard.linked",
     "Utf8.Guard.machine",
+    "Utf8.Fresh.mandatory",
+    "Utf8.Fresh.partition",
+    "Utf8.Fresh.serialMix",
+    "Utf8.Fresh.pipelineMix",
+    "Utf8.Fresh.region",
+    "Utf8.Fresh.expected",
     "Utf8.Fresh.forced",
     "Utf8.Fresh.staircase",
     "Utf8.Fresh.regret",
@@ -41,6 +51,7 @@ PURE = (
     "Utf8.Hot.deadline",
     "Utf8.Hot.optimum",
     "Utf8.Hot.one",
+    "Utf8.Hot.serialBound",
 )
 CHECKED = (
     "Utf8.mismatch.unsat",
@@ -56,8 +67,7 @@ def audit(tmp: Path) -> bytes:
     source.write_text(
         "\n".join(
             [
-                "import Accelerando.Results.Utf8.Hot",
-                "import Accelerando.Results.Utf8.Serial",
+                "import Accelerando.Results.Utf8.Basin",
                 "import Accelerando.Results.Utf8.Planes",
                 "import Accelerando.Bounds.Exposure",
                 *(f"#print axioms Accelerando.{name}" for name in PURE + CHECKED),
@@ -181,10 +191,11 @@ def receipt(tmp: Path, export: Path | None) -> dict[str, object]:
         "symbols": {
             RAW: {
                 "implementation": "Accelerando.Utf8.validator",
-                "competitor": "Accelerando.Utf8.Fresh.Rivals",
+                "competitor": "Accelerando.Utf8.Fresh.Challenge (per batch) and Rivals (worst case)",
                 "eligible": "64q bytes, aligned to 64, q ≥ 80; H ≤ 16 channels, L ≥ 9H ticks",
                 "sustained": "qL/H ticks per independent fresh call",
-                "single": "≤ 1.10 × optimum for q ≥ 223",
+                "single": "≤ 1.10 × optimum for q ≥ 223 on valid input or in worst case",
+                "serial": "≤ 1.10 × at ≥32 KiB mean and ≤5% of bytes in malformed calls",
             },
             AUTO: {
                 "implementation": "Accelerando.Utf8.Guard.validator",
@@ -192,6 +203,7 @@ def receipt(tmp: Path, export: Path | None) -> dict[str, object]:
                 "eligible": "512m bytes, aligned to 32, ASCII, m ≥ 1; L1 hits",
                 "sustained": "8m + 1/2 ticks per independent hot call",
                 "single": "≤ 1.10 × optimum for m ≥ 17",
+                "serial": "≤ 1.10 × at ≥24 blocks per call on average",
             },
         },
     }

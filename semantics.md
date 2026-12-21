@@ -6027,3 +6027,41 @@ whole slice; no guarantee that every line is actually cold. For each
 comparison score the larger of observed/predicted and its reciprocal.
 Test 1.20× per cell without subtracting harness overhead. Keep failed
 populations distinct from model proofs and caller performance.
+
+## Distribution and risk
+
+Prefer a pointwise deadline inequality. It persists under every
+choice of nonnegative weights. Conversely, if it holds in expectation
+for every finite prior, it holds pointwise (concentrate on one case).
+Being Pareto-undominated means only that no rival weakly beats every
+coordinate and strictly improves some coordinate.
+
+For fresh UTF-8 keep the entire eligibility and correctness contracts.
+The time comparison is against the rival's actual bill on the same
+batch. Charge every line of a valid call to the rival. Give the rival
+every malformed call for free, including its return. Let G and B count
+the valid and malformed *input lines*, respectively, across n calls.
+The witness gets no oracle telling which are which.
+
+For a serial caller let T be the wall deadline after paying every
+startup, stall and drain, and D any rival deadline. For the simultaneous
+batch also consider the pipelined policy. In either case, with u = n
+for serial and u = 1 for the simultaneous pipeline,
+
+    9 H (T − D) ≤ L (9 B + 200 u)
+    H D ≥ L G.
+
+Use signed differences or move negative terms to the other side.
+Thus k T ≤ (k+1) D if k (9 B + 200 u) ≤ 9 G. The same statement
+applies to weighted sums of deadlines if only the weighted volumes
+meet this test. No independence, stationarity, fixed invalid position
+or equal length assumption. At 32 KiB mean length and at most 5% of
+bytes in rejected calls the comparison factor is at most 1.10.
+Outside this region the absolute time bound still applies; a single
+early error need not have a small relative slowdown.
+
+For hot calls on the previously defined ASCII domain, distinguish
+overlap from a caller that waits for full retirement before the next
+invocation. All inputs are ready at tick zero. For the latter caller
+the sum of the isolated bounds is (Q + 37 n)/2; compare it even with
+the fused rival. In particular Q ≥ 370 n suffices for 1.10×.
