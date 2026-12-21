@@ -50,10 +50,10 @@ theorem read {a : Addr} {addr n : Nat} (positive : (-a.disp).toNat ≤ a.top s.c
   · left; unfold Input at *; omega
   right; unfold Private at *; omega
 
-structure Ready (s : Vex.State) : Prop where
+structure Ready (s : Vex.State) (len : Nat := d.n) : Prop where
   same : s.mem = d.mem
   origin : gpr s.cpu 7 = d.ptr
-  count : gpr s.cpu 6 = d.n
+  count : gpr s.cpu 6 = len
   zero : gpr s.cpu 0 = 0
   clean : s.cpu.v 0 = Packed.fill 0
 

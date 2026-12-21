@@ -37,7 +37,7 @@ theorem Buffer.Loaded.eval {reg : Nat} (loaded : d.Loaded s i δ reg) (law : Lan
     loaded.value 3 (by decide),Nat.sub_zero,t.eval]
   exact batch law (loadBatch lo)
 
-theorem Buffer.Ready.eval (ready : d.Ready s) (law : LaneLaw) (t : Tables s) :
+theorem Buffer.Ready.eval {len : Nat} (ready : d.Ready s len) (law : LaneLaw) (t : Tables s) :
     Clear (initialSignal s) ↔ Band (good d.bytes) 0 32 := by
   unfold initialSignal
   simp only [ready.same,ready.origin,t.eval]
