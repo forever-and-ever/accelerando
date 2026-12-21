@@ -5137,3 +5137,131 @@ h = 1 reveals whether the label appeared. Any exact streaming
 summary before the probe therefore requires at least a^q states,
 even if only this final answer is wanted. All of these memory
 claims are about information, not the running time of an encoder.
+
+## Transfer panel
+
+Use the same AArch64 + SVE executable for a given panel on a
+Graviton3, Graviton4 and Graviton5. Retain each launch. No fitting
+to the held widening calls. The portable projection uses the
+low 128 bits of a vector even when more are available. Measure
+the scalable alternative at the actual vector length.
+
+For calibration use 8192 bytes of hot output space, alternate two
+sources, and guard both sides. Per row of eight possible 16-byte
+sectors, vary the number of pairs loaded from zero to four and
+the number of paired and unpaired writes independently subject
+to space. Reuse row-zero data for missing loads. Exercise these
+directions:
+
+- z: predicated LD1D of two doublewords with the strip addressing.
+- q: LDR Q instead, except for duplicate pure-store arms.
+- t: eight TRN1/TRN2 permutations mixing bytes with a constant,
+  with or without four LDR Qs.
+- a: pure loads, pure stores and copy using the whole SVE vector
+  from LD1D to ST1D. Here a row is eight vectors.
+
+Use unrolls of 2, 4 and 8 rows, 27 shuffled rounds of 8192 calls
+after 384 warmups per case. The cells include initial loads,
+pointer updates, loop, call, return and wrapper. Record all means,
+use the within-launch median of the means. No subtraction.
+Instructions are an independent check of the direction tested.
+
+For the mode calibration, keep the same setup and unroll
+all 256 store pairs. Test fills and copies separately. Seed
+the eight registers from the first row. Vary the number of
+consecutive pairs broken into independent stores, the number
+of interruptions, and the length of the uninterrupted tail.
+Choose the depth below on these runs, not on the pattern test.
+Model recovery in units of store work, not elapsed ticks.
+
+## Braid
+
+### Pattern function
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Entry | One 32-byte pattern, one writable destination aligned to 16 bytes. Fixed public N ≥ 1. End at most 2^64. | Repeated independent hot calls. |
+| Result | Write N copies of the pattern, starting at the destination. Preserve the rest of memory. | No assumptions about the old contents. |
+| Charge | Sustained independent-call interval, including function entry and return. Pattern already in registers. | Price of filling packed tiles. |
+
+### Pattern function on AAPCS64
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Arguments | Linux little endian, base PCS. X0 = destination. Homogeneous aggregate of two 128-bit vectors in V0 and V1, no result. | Give the same inputs to every implementation. |
+| Projection | Every changed 16-byte output sector pays at least one write. | Charge all output effects, whatever the operation. |
+| Stores | Each STR Q pays one unpaired transfer, each STP Q two paired transfers. Retain order. | Distinguish the same amount of data written by different forms. |
+
+### AArch64 / braid-v1
+
+Start with the optimistic cast-v1 structural clock. Its widths
+and latencies are hypotheses on each target. Each normalized
+write takes one of two write slots. In addition carry an integer
+state from 0 through 2H. A paired transfer resets it to 2H.
+An unpaired transfer at positive state costs one **extra** write
+slot and decrements the state by one. Other transfers and
+nonstores leave it unchanged. Use program order to compute
+charges, even if two issues are reordered. Keep all these
+reservations at issue. Use the state after one traversal from
+zero for a repeated trace. It is stationary. The register and
+memory dependencies, dispatch, vector, address and write ledgers
+must all fit the same calendar.
+
+This is a model of contention, not an identified circuit. Allow
+rivals arbitrary traces with the stated write accounting. They
+may claim other write mechanisms at base price, arbitrary
+computation and private names. They need not use this instruction
+vocabulary or the same store forms. Their total write work alone
+is enough for the universal bound. A rival must be a correct
+function for all admissible inputs, including a case where every
+sector differs. No claim for overlapping calls sharing results.
+
+### Strip of stores
+
+Straight-line code, one choice per 32 bytes: P is STP Q0,Q1
+at X0 and S is STR Q0 then STR Q1 at offsets 0 and 16. Both
+advance X0 by 32 using ADD. End with RET. One logical turn for
+P or an unaffected S, two for an affected S. Charge every
+choice and the return. For calls with a P, the steady interval is
+
+    N + sum over cyclic S runs of min(run length, H).
+
+All-S and all-P both take N. Within this family P throughout
+uniquely minimizes executed instructions and is optimal in time
+even against arbitrary accounted rivals.
+
+### Braid experiment
+
+Hold the entire pattern function out of training. Use N = 256
+on c7g.medium, c8g.medium and c9g.medium, H = 16, 22 and 24
+respectively. No speed or eligibility extrapolation from the
+part names. Use three fresh launches per generation and a portable
+AArch64 binary. Test all outputs and guards on each launch.
+Measure 27 shuffled rounds of 8192 calls with 384 warm calls
+per cell. Alternate complementary patterns on the same hot
+destination. Score the median cycles per call including all
+loop, payload reload, branch and return costs. No subtraction.
+Report absolute errors against 1.20× and store-only stress errors
+against 1.10×, including all misses. Require every instruction
+invoice within 2%. The forecasts test duration, not the physical
+necessity of the added charge.
+
+The primary discriminator per generation is two functions
+with identical histograms of every instruction window through
+the specified length. Both start with r copies of S. Compare
+a block of k repetitions of P S^r followed by all remaining S
+with the same k occurrences of P spaced as evenly as possible
+on the ring. Predict that the latter takes more than 1.44 times
+as many cycles. This is the threshold for a contradiction to a
+1.20× predictor on the window histograms, not a test against
+programs that know the order of the windows.
+
+| Instance | k | r | Window | Cycles: block / even |
+|---|---:|---:|---:|---:|
+| c7g.medium | 16 | 4 | 13 | 332 / 496 |
+| c8g.medium | 11 | 5 | 16 | 328 / 498 |
+| c9g.medium | 10 | 6 | 19 | 334 / 496 |
+
+Report all 54 block/even contrasts, the pure anchors, and 51
+dispersed masks permuted by a fixed sort key. Do not substitute
+a different winning pair in the primary test.
