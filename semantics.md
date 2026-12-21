@@ -5743,3 +5743,23 @@ strip's maximum age is 15. Map strip tick t to this base offset:
 
 Subtraction saturates at zero. This leaves [9q,9q+80) for the
 following prologue. No prologue or drain vanishes from the work.
+
+### First hardware test: weir-v1
+
+Before using any validator result as evidence for service parameters,
+measure native pinned user cycles for random pointer chains in 128 MiB.
+Use HUGEPAGE advice, record actual backing, and repeat with NOHUGEPAGE
+as a sensitivity control. Each independent chain follows a disjoint
+arc of a single random cycle. Take medians over 11 shuffled rounds.
+Estimate L by rounding the one-chain cycles per line. Estimate H by
+rounding L divided by the smallest median cycles per line among
+1, 2, 4, 8, 12, 16, 20, 24, 28, 32, 40, 48 and 64 chains. These are
+effective parameters, not measured buffer counts.
+
+Freeze before scoring fresh sequential readers. In particular, compare
+L/H to the best median cycles per line of readers which touch every
+line. A materially faster reader refutes the pool as a physical floor;
+also score the 1.20× multiplicative target separately. Test the
+equal-latency assumption against short batches. Compare the published
+strip to the same validators with digital and vector baselines, both
+hot and on fresh passes; do not silently replace a failed estimate.
