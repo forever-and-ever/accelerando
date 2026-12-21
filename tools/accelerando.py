@@ -55,6 +55,7 @@ import utf8bench
 import utf8proof
 import utf8study
 import validate
+import wharf
 import widen
 import widenbench
 import widenstudy
@@ -198,7 +199,7 @@ def arguments() -> argparse.Namespace:
                     "hammer",
                     "battery",
                     *sievestudy.COHORTS,
-                    *utf8study.LOGS,
+                    *utf8study.COHORTS,
                     *widenstudy.COHORTS,
                 ],
             )
@@ -229,7 +230,7 @@ def arguments() -> argparse.Namespace:
                     "hammer",
                     "battery",
                     *sievestudy.COHORTS,
-                    *utf8study.LOGS,
+                    *utf8study.COHORTS,
                     *widenstudy.COHORTS,
                 ],
             )
@@ -254,7 +255,7 @@ def arguments() -> argparse.Namespace:
     if getattr(args, "result", None) == "utf8":
         if (
             args.target not in (None, "zen2")
-            or (cohort and cohort not in utf8study.LOGS)
+            or (cohort and cohort not in utf8study.COHORTS)
             or getattr(args, "bytes", None) is not None
             or getattr(args, "clock", None)
             or getattr(args, "model", None)
@@ -262,7 +263,9 @@ def arguments() -> argparse.Namespace:
             or getattr(args, "panel", None) is not None
             or getattr(args, "op", None)
         ):
-            parser.error("utf8 uses Zen 2 functions and optional OTLP controls")
+            parser.error(
+                "utf8 uses Zen 2 functions and optional OTLP or memory controls"
+            )
         return args
     if getattr(args, "export_query", None):
         parser.error("--export-query requires certify utf8")
@@ -673,7 +676,9 @@ def main(tmp: Path) -> bool:
         if args.command == "probe":
             utf8study.locked()
             binary = tmp / "worker"
-            if args.cohort:
+            if args.cohort == "wharf":
+                wharf.build(tmp, binary, code)
+            elif args.cohort:
                 telemetry.worker(
                     tmp,
                     utf8study.LOGS[args.cohort],
@@ -685,6 +690,8 @@ def main(tmp: Path) -> bool:
                 utf8bench.build(tmp, binary, code)
             copy_probe(binary, args.output)
         elif args.command == "validate":
+            if args.cohort == "wharf":
+                return utf8study.pier(args.samples, table=args.table)
             if args.cohort:
                 utf8study.locked()
                 target = utf8study.LOGS[args.cohort]

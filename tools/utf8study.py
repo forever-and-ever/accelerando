@@ -9,6 +9,7 @@ from statistics import median
 
 import telemetry
 import utf8bench as bench
+import wharf
 from gate import EVIDENCE, check_axioms, lean
 from utf8bench import MIB, PLAIN, Case
 from validate import LIMIT
@@ -20,6 +21,7 @@ LOGS = {
     "matched-generic": "x86-64",
     "matched-native": "znver2",
 }
+COHORTS = (*LOGS, "wharf")
 PAGES = ("ordinary", "huge")
 CHAINS = (1, 2, 4, 8, 12, 16, 20, 24, 28, 32, 40, 48, 64)
 BURSTS = (0, 1, 2, 4, 8, 12, 15, 16, 17, 20, 24, 28, 31, 32, 33, 40, 48, 49, 56, 64)
@@ -218,6 +220,8 @@ def locked() -> None:
     dispatch = json.loads((DATA / "dispatch.json").read_text())
     source = "crates/utf8/src/lib.rs"
     old = sha256((DATA / "dispatch.v1.rs").read_bytes()).hexdigest()
+    if json.loads((DATA / "wharf.json").read_text())["inputs"] != wharf.inputs():
+        raise ValueError("matched memory panel changed after freeze")
     if manifest["inputs"][source] != old:
         raise ValueError("original UTF-8 adapter changed")
     if (
@@ -259,6 +263,7 @@ def compare(tmp: Path, path: Path | None = None, *, table: bool = False) -> bool
     if path is None:
         show_fields(parse(name="adapt-panel"), table, "short ASCII")
         logs(tmp, table)
+        pier(table=table)
     return not misses
 
 
@@ -405,3 +410,92 @@ def underwrite(tmp: Path, cells: list[Trial]) -> None:
         "end Accelerando.Underwrite\n"
     )
     check_axioms(lean(source).splitlines(), ("Underwrite.robust",))
+
+
+def pier(path: Path | None = None, *, table: bool = False) -> bool:
+    locked()
+    text = path.read_text() if path else frozen("wharf")
+    header, *rows = text.splitlines()
+    if header.split() != [
+        "cpu",
+        "large",
+        "huge_kib",
+        "round",
+        "arm",
+        "lines",
+        "cycles",
+        "instructions",
+        "ns",
+    ]:
+        raise ValueError("wrong matched reader columns")
+    cpus = set()
+    data: dict[tuple[str, int, str], dict[int, Reading]] = {}
+    for row in rows:
+        cpu, flag, pages, rd, arm, lines, c, i, t = row.split("\t")
+        policy = {"0": "ordinary", "1": "huge"}[flag]
+        backing(cpu, policy, pages)
+        cpus.add(cpu)
+        series = data.setdefault((policy, int(lines), arm), {})
+        if int(rd) in series or min(int(c), int(i), int(t)) <= 0:
+            raise ValueError("empty or duplicate reader sample")
+        series[int(rd)] = Reading(int(c), int(i), int(t))
+    mib = 1 << 14
+    sizes = (96, 128, 192)
+    entries = ("certified", *wharf.ARMS)
+    readers = (
+        "one",
+        "four",
+        "sixteen",
+        "lead24",
+        *(f"page{x}" for x in (0, 1, 2, 4, 8, 24)),
+    )
+    cells = {
+        (p, n * mib, a) for p in PAGES for n in sizes for a in (*entries, *readers)
+    }
+    if (
+        len(cpus) != 1
+        or data.keys() != cells
+        or any(r.keys() != set(range(15)) for r in data.values())
+    ):
+        raise ValueError("incomplete matched reader experiment")
+    stream = calibration("readers")
+    fit_by_page = fit()
+    cuts = {}
+    flags = 0
+    if table:
+        print("page MiB arm cycles/line ns/line")
+    for p in PAGES:
+        for n in sizes:
+            costs = {}
+            for arm in (*entries, *readers):
+                group = data[p, n * mib, arm].values()
+                costs[arm] = median(v.cycles for v in group) / (n * mib)
+                if table:
+                    ns = median(v.ns for v in group) / (n * mib)
+                    print(p, n, arm, f"{costs[arm]:.3f} {ns:.3f}")
+            who = min(readers, key=costs.__getitem__)
+            flags += costs[who] < 9.5
+            for arm in entries:
+                name = "one" if arm == "blind" else "lead24"
+                for method, price in (
+                    ("two cuts", 10.0),
+                    ("fastest", fit_by_page[p].pitch),
+                    ("hint transfer", stream[p, name]),
+                ):
+                    if method == "hint transfer" and arm not in ("certified", "blind"):
+                        continue
+                    cuts.setdefault((arm, method), []).append(factor(costs[arm], price))
+    print(f"matched readers · {flags}/6 best readers below 9.5 cycles/line")
+    failures = {}
+    for (arm, method), values in cuts.items():
+        lost = sum(x > LIMIT for x in values)
+        failures[arm, method] = lost
+        print(f"  {arm} · {method}: {lost}/6 beyond {LIMIT}×; worst {max(values):.3f}×")
+    if path is None and (
+        flags != 3
+        or failures["certified", "two cuts"] != 0
+        or failures["certified", "hint transfer"] != 6
+        or failures["blind", "two cuts"] != 6
+    ):
+        raise ValueError("archived service findings changed")
+    return not flags and not any(failures.values())
