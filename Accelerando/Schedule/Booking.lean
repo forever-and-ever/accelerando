@@ -59,7 +59,7 @@ theorem ordered {i j : Nat} (le : i ≤ j) : tail p δ r w i ≤ tail p δ r w j
 theorem before {i j : Nat} (lt : i < j) : start p δ r w i + w i ≤ start p δ r w j :=
   Nat.le_trans (ordered p δ r w lt) (entrance p δ r w j).2
 
-theorem gap (wide : ∀ j, δ ≤ w j) {i j : Nat} (lt : i < j) :
+theorem gap {i j : Nat} (lt : i < j) (wide : ∀ k, k < j → δ ≤ w k) :
     start p δ r w i + w i = start p δ r w j ∨
     start p δ r w i + w i + δ ≤ start p δ r w j := by
   by_cases next : j = i+1
@@ -67,7 +67,7 @@ theorem gap (wide : ∀ j, δ ≤ w j) {i j : Nat} (lt : i < j) :
     exact (restart p δ r w (i+1) (by omega)).imp Eq.symm id
   have := before p δ r w (show i < i+1 by omega)
   have := before p δ r w (show i+1 < j by omega)
-  have := wide (i+1)
+  have := wide (i+1) (by omega)
   omega
 
 theorem packed (q n : Nat) : tail p δ (fun _ => 0) (fun _ => q) n = n*q := by

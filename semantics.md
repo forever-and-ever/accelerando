@@ -5697,3 +5697,49 @@ decode through the witness adapter.
 These are idealized constraints for a scheduling problem. In particular,
 a simultaneous split, clustered vector issue and the acquisition
 channels are modeling choices, not CPU specifications.
+
+## Admission by retiming
+
+Verify a finite tile with a register availability bound at its seam.
+The tile may use port slots several periods after dispatch. Charge
+these modulo the period, and require the exit availability to fit
+the next copy's entry bound. Repeating the tile any number of times
+pays for just one final drain. Concatenate drained strips freely.
+The age of a job on this local clock is the completion time less the
+rename time. A wall-clock stall need not preserve that age in ticks.
+
+A local calendar maps each strip tick to a strictly increasing base
+tick. A call reserves q launch positions; the next consecutive call
+starts g·q base ticks later. The first call can still be active for
+a lag. During that overlap, keep a hole for the next opening, and
+allow starts of the successor only inside that hole. Otherwise wait
+for a full drain. Require q·g at least the lag so that at most two
+contexts overlap. All other starts of distinct calls are disjoint.
+
+On the base calendar, reserve key j at offset a+g·j for H·g ticks.
+Require every actual demand to wait for delivery, a prior actual
+request for every launch, and a corresponding demand for each key.
+Derive this record by pairing the input actions of the lowered trace
+with the start times of the corresponding jobs. Stretch **all** core
+and channel starts together. Finish the last call within the same lag
+of the final reservation boundary.
+
+### AVX2 UTF-8 saturation
+
+Use whole-line calls of q ≥ 128 lines (8 KiB), H ≤ 32 channels and
+L ≥ 9H. Book 9 base ticks per line, with 400 ticks of final lag and
+a restart drain of 45 indices. The first fill starts at offset 16.
+
+The strip begins with the opening checks, then issues the first
+65 requests one per tick from tick 4. Begin the first data block at
+80. The recurring block for line i ≥ 1 begins at 96+8i, with the
+last execution completing by 12 ticks after the final period. The
+return sequence starts at 108+8q. End by strip tick 128+8q. The
+strip's maximum age is 15. Map strip tick t to this base offset:
+
+    t                                             if t < 80
+    t+320 + min((t−96) div 8, q−128)
+          + 80·[t ≥ 96+8(q−36)]                   otherwise
+
+Subtraction saturates at zero. This leaves [9q,9q+80) for the
+following prologue. No prologue or drain vanishes from the work.
