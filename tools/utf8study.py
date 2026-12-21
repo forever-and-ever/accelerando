@@ -5,12 +5,13 @@ import json
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
-from statistics import median
+from statistics import geometric_mean, median
 
 import column
 import escort
 import gears
 import leads
+import relay
 import telemetry
 import tide
 import utf8bench as bench
@@ -37,6 +38,7 @@ COHORTS = (
     "faults",
     "gears",
     "leads",
+    "relay",
 )
 PAGES = ("ordinary", "huge")
 CHAINS = (1, 2, 4, 8, 12, 16, 20, 24, 28, 32, 40, 48, 64)
@@ -682,7 +684,12 @@ def transfer(
     return pooled
 
 
-def column_trials(text: str) -> dict[tuple[column.Cell, str], Trial]:
+def column_trials(
+    text: str,
+    cases: list[column.Cell] | None = None,
+    arms: tuple[str, ...] = tuple(column.CALLS),
+) -> dict[tuple[column.Cell, str], Trial]:
+    cases = column.cases() if cases is None else cases
     header, *rows = text.splitlines()
     if (
         header
@@ -691,17 +698,9 @@ def column_trials(text: str) -> dict[tuple[column.Cell, str], Trial]:
         raise ValueError("unexpected Arrow worker header")
     result = {}
     layout = {}
-    groups = {
-        (cell, task): set(column.CALLS)
-        for cell in column.cases()
-        for task in ("array", "span")
-    }
+    groups = {(cell, task): set(arms) for cell in cases for task in ("array", "span")}
     groups.update(
-        {
-            (cell, "sensor"): set(column.READERS)
-            for cell in column.cases()
-            if cell.streaming
-        }
+        {(cell, "sensor"): set(column.READERS) for cell in cases if cell.streaming}
     )
     cpus = set()
     for row in rows:
@@ -752,6 +751,83 @@ def column_trials(text: str) -> dict[tuple[column.Cell, str], Trial]:
     ):
         raise ValueError("incomplete Arrow matrix")
     return result
+
+
+def launch(text: str, readers: int) -> dict[tuple[column.Cell, str], Trial]:
+    panel, trailer = text.rstrip().rsplit("\n", 1)
+    tag, ns, *peers = trailer.split("\t")
+    if tag != "relay" or int(ns) <= 0 or len(peers) != readers + 1:
+        raise ValueError("bad pressure record")
+    cpus, caches = set(), set()
+    for i, row in enumerate(peers):
+        cpu, cache, total = map(int, row.split(":"))
+        if min(cpu, cache, total) < 0 or (total > 0) != bool(i) or total % (128 << 10):
+            raise ValueError("bad reader count")
+        if cpu in cpus or cache in caches:
+            raise ValueError("shared CPU or L3")
+        if not i and cpu != int(panel.split("\n", 2)[1].split("\t", 1)[0]):
+            raise ValueError("unmatched measurement rank")
+        cpus.add(cpu)
+        caches.add(cache)
+    return column_trials(panel, relay.CASES, relay.ARMS)
+
+
+def relay_score(path: Path | None = None, *, table: bool = False) -> bool:
+    relay.locked()
+    order = [(s, i) for s, seq in (("a", (0, 1, 2)), ("b", (2, 1, 0))) for i in seq]
+    if path:
+        header = "cpu\tfamily\t"
+        sections = path.read_text().split(header)
+        if sections.pop(0):
+            raise ValueError("unexpected relay prefix")
+        samples = {
+            (s, i): launch(header + text, i)
+            for (s, i), text in zip(order, sections, strict=True)
+        }
+    else:
+        samples = {(s, i): launch(frozen(f"relay{s}{i}"), i) for s, i in order}
+
+    rivals = ("stock", "basic", "compat", "cpp", "single")
+    print("Arrow wall time: paired ratios to H=28 · worst loss vs either lead")
+    options = []
+    for name, h in relay.LEADS.items():
+        sweeps = []
+        worst = 0.0
+        wins = 0
+        for s in ("a", "b"):
+            ratios = []
+            for i in range(3):
+                panel = samples[s, i]
+                cells = []
+                for c in relay.CASES:
+                    trial = panel[c, "array"]
+                    if table:
+                        print(
+                            s,
+                            i,
+                            h,
+                            c.row(),
+                            *(f"{trial.ratio(name, r):.4f}" for r in ("auto", *rivals)),
+                        )
+                    if c.streaming:
+                        cells.append(trial.ratio(name))
+                        worst = max(
+                            worst,
+                            *(trial.ratio(name, r) for r in relay.LEADS if r != name),
+                        )
+                        wins += all(trial.ratio(name, r) < 1 for r in rivals)
+                ratios.append(geometric_mean(cells))
+            sweeps.append(geometric_mean([ratios[0], *ratios]))
+        if name != "auto" and max(sweeps) < 1 and worst <= 1.10:
+            options.append((max(sweeps), h))
+        print(
+            f"  H={h}: {sweeps[0]:.4f} / {sweeps[1]:.4f} · {worst:.4f}× · beats all controls {wins}/72"
+        )
+    choice = min(options)[1] if options else 28
+    print(
+        f"Selected H={choice}. Reuse, offset and malformed controls excluded from selection."
+    )
+    return choice == utf8proof.DEFAULT
 
 
 def columns(

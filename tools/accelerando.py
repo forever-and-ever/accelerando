@@ -679,7 +679,10 @@ def main(tmp: Path) -> bool:
         if args.command == "probe":
             utf8study.locked()
             binary = tmp / "worker"
-            if args.cohort == "leads":
+            if args.cohort == "relay":
+                utf8study.relay.locked()
+                utf8study.relay.build(tmp, binary, code)
+            elif args.cohort == "leads":
                 utf8study.leads.locked()
                 utf8study.leads.build(tmp, binary, code)
             elif args.cohort == "gears":
@@ -707,6 +710,8 @@ def main(tmp: Path) -> bool:
                 utf8bench.build(tmp, binary, code)
             copy_probe(binary, args.output)
         elif args.command == "validate":
+            if args.cohort == "relay":
+                return utf8study.relay_score(args.samples, table=args.table)
             if args.cohort == "leads":
                 return utf8study.leads.validate(
                     utf8study.frozen, args.samples, table=args.table

@@ -6811,3 +6811,28 @@ dynamic length changes by 2(H−28) instructions. The shift for
 uniform single-line mutations is D+60 line prices. The 1.10 mean
 ratio holds at q ≥ 20(D+60): 1,660, 1,820 or 2,240 lines respectively,
 for any fraction of such calls and a clean base otherwise.
+
+### Selecting a hint lead in Arrow
+
+Compare the automatic adapter at H ∈ {12, 16, 28}. Hold the two
+size thresholds fixed. Keep the Arrow controls, boundary checks and
+15 permuted rounds from the checkpointed transfer. Rank by wall time of
+`ArrayData::try_new`, including all work outside the span check.
+The isolated checks and matched readers are diagnostics.
+
+Use 72 MiB and 72 MiB + 3,584 bytes with 96-byte nominal rows,
+all three text families and both page requests. Score all twelve
+aligned streaming cells equally within each launch. Include
+reused 256 KiB and 4 MiB columns, an offset mixed span and early and
+late errors as controls outside the score. Run with zero, one and
+two continuous readers on distinct last-level caches, then in reverse.
+Each reads its own 96 MiB buffer as in the service experiment.
+
+Take the median paired time ratio to H = 28 per cell. For each
+sweep take a geometric mean with half the weight on the idle launch
+and a quarter on each loaded launch. A replacement must improve both
+sweeps and cost at most 1.10× either other lead on every streaming
+cell in both sweeps. Among qualifying replacements take the smallest
+worse-sweep score. Otherwise retain H = 28. Report the controls
+separately. The weights price a deployment choice; they are not a
+claim about workload prevalence.
