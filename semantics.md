@@ -5712,6 +5712,21 @@ These are idealized constraints for a scheduling problem. In particular,
 a simultaneous split, clustered vector issue and the acquisition
 channels are modeling choices, not CPU specifications.
 
+### Finite retirement
+
+Count one reorder entry per renamed instruction. If an instruction
+splits into several execution jobs, admit all its pieces on the same
+rename tick. Give them one common retirement time and slot. Retire in
+program order within each context; all pieces must have finished.
+A slot can be reused on the tick of retirement.
+
+An optional strengthening of weir-v1 allows at most 150 live entries
+and five retirements per wall tick across the two contexts combined.
+Complete retirement within the original deadline. Use the fifteenth
+local opening after rename, including when successive openings are
+many wall ticks apart. Elapsed wall time by itself does not count
+entries.
+
 ## Admission by retiming
 
 Verify a finite tile with a register availability bound at its seam.
@@ -5850,6 +5865,15 @@ improve its *modeled* throughput by more than a factor of 1.10.
 Use at least 80 lines per call for the sustained equality. These
 claims range over arbitrary byte contents in worst case. On a valid
 batch alone the same lower bound holds without taking the worst case.
+
+In serial use, begin each call at the later of release and the previous
+deadline. Run its single-call plan on an empty machine with local time
+zero, drain all queues and retire before the next. These profiles charge
+the complete callee, with no caller work between calls. Against even a
+rival allowed to fuse every call, the excess over its deadline in
+channel-ticks is bounded by n·floor(200·L/9). For any positive integer k,
+if the average length is at least 200·k/9 lines (and every call is
+eligible), the serial deadline is at most (1+1/k) times the rival's.
 
 ## Width of a stencil factorization
 
