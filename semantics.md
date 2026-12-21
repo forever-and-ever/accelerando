@@ -5005,3 +5005,72 @@ and the 24 certified loops. Score indexed/base cycle ratios against
 1 + j/8 and the separate-port alternative of 1. The primary
 discriminator is j=4: require every ratio within 1.10× of 1.5.
 Show all contrasts, including negative controls at j=0.
+
+## Trace valuations
+
+A move takes one cut of an execution to the next. It claims w
+units of work and spends c units of funding, both nonnegative
+integers. Cuts may contain execution history. Count rational units
+by clearing denominators. The graph need not be finite, executable
+or deterministic.
+
+A valuation sees only an agreed summary of a cut. For every possible
+move x → y it must satisfy
+
+    w + Φ(summary y) ≤ c + Φ(summary x).
+
+Thus cumulative funding plus initial reserve minus cumulative work
+and current reserve never decreases. The reserve itself can rise
+and fall. Require lower and upper bounds L(s), U(s) on the reserve
+at each summary s. A uniform burst B uses [0,B].
+
+Join moves whenever the summaries agree. Allow the empty path at
+every summary. A valuation exists exactly when every such path
+from s to t has
+
+    total work + L(t) ≤ total funding + U(s).
+
+A failure can require fictitious joins. It refutes the summary,
+not necessarily the concrete bound. For a cost exclusion use
+zero work on real edges, L = K at accepting cuts, U = 0 at starting
+cuts and [0,K] elsewhere. With no information lost this asks
+exactly that all successful executions cost at least K. The goal,
+initial state and input may have to be carried through the trace.
+No claim that the least feasible valuation is cheap to compute.
+
+A charging argument can proceed through intermediate currencies.
+Price algorithmic progress in units of machine events and price
+the same events in time. Add reserves, cancelling the intermediate
+accounts at each cut. For two valuations of the same currency one
+may take either their pointwise minimum or maximum; no commitment
+to one counter for the entire run is necessary.
+
+## Memory needed by a proof
+
+Consider a binary stream of openings. Let N(t) count the openings
+strictly before tick t. Call the stream balanced at r/T, T > 0, if
+
+    r t ≤ T N(t)
+    T (N(b) − N(a)) < r (b − a) + T   for all a ≤ b.
+
+Examples include quantized constant refill, N(t) = ceil(rt/T).
+To certify a rate at most A/D, D > 0, give each cut an arbitrary
+one of m colours, and each colour any nonnegative integer reserve:
+
+    D × opening(t) + reserve(t+1) ≤ A + reserve(t).
+
+The colouring need not be periodic or even causal. No separate
+bound on the size of the reserve is imposed.
+
+Such a proof exists exactly when [r/T,A/D] contains a fraction
+h/k with 1 ≤ k ≤ m. Sufficiency admits an online proof: start
+debt at zero; add k per opening, subtract h per tick and saturate
+below at zero. The debt stays below k. Necessity concerns proofs
+by local drift, not the complexity of hardware controllers.
+
+For the actual opening streams in the paired and split calendars
+of crucible-v1, r/T is 8/9 and 4/5 respectively. With at least one
+colour but fewer than nine (five for split), no such proof can
+improve on one opening every tick. Nine (five) suffice for the
+exact rate. This concerns local accounting of the quantizer, not
+all proofs of the kernel rate.
