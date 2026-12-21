@@ -15,10 +15,13 @@ import cascade
 import cascadestudy
 import census
 import clockwork
+import crucible
 import cycles
 import dense
 import factory
 import fold
+import forge
+import forgestudy
 import graviton
 import hedge
 import hedgestudy
@@ -120,6 +123,7 @@ def arguments() -> argparse.Namespace:
                     "turn",
                     "sieve",
                     "widen",
+                    "crucible",
                 )
             )
         if proof:
@@ -159,6 +163,7 @@ def arguments() -> argparse.Namespace:
                     "loops",
                     "grid",
                     "sonar",
+                    "hammer",
                     *sievestudy.COHORTS,
                     *widenstudy.COHORTS,
                 ],
@@ -178,7 +183,8 @@ def arguments() -> argparse.Namespace:
         elif name == "validate":
             cmd.add_argument("--samples", type=Path)
             cmd.add_argument(
-                "--cohort", choices=["sonar", *sievestudy.COHORTS, *widenstudy.COHORTS]
+                "--cohort",
+                choices=["sonar", "hammer", *sievestudy.COHORTS, *widenstudy.COHORTS],
             )
             cmd.add_argument("--table", action="store_true")
         elif name == "calibrate":
@@ -203,7 +209,11 @@ def arguments() -> argparse.Namespace:
     ) and (args.result != "mask" or not (args.panel and args.op and args.elf)):
         parser.error("use certify mask --panel SYMBOL --op OP --elf FILE")
     cohort = getattr(args, "cohort", None)
-    production = {"sieve": sievestudy.COHORTS, "widen": widenstudy.COHORTS}
+    production = {
+        "sieve": tuple(sievestudy.COHORTS),
+        "widen": tuple(widenstudy.COHORTS),
+        "crucible": ("hammer",),
+    }
     if getattr(args, "result", None) in production:
         if (
             args.target not in (None, "neoverse-v3")
@@ -511,6 +521,7 @@ def main(tmp: Path) -> bool:
     args = arguments()
     if args.command == "list":
         print("Time · AAPCS64 functions · level 6 or higher")
+        print(f"crucible  {crucible.MODEL}  crates/widen/src/strip.S  32…65528 sectors")
         print(f"widen  {widen.MODEL}  crates/widen/src/widen.S  ≥26 sectors")
         print(f"sieve  {sieve.MODEL}  crates/sieve/src/sieve.S  ≥176 sectors")
         print(
@@ -567,6 +578,26 @@ def main(tmp: Path) -> bool:
         return recency.run(tmp, args.samples, table=args.table)
     if getattr(args, "result", None) in {"mask", "hot-mask"}:
         return masks(tmp, args)
+    if getattr(args, "result", None) == "crucible":
+        proof = crucible.certify(tmp, getattr(args, "elf", None))
+        if args.command == "probe":
+            binary = tmp / "worker"
+            forge.probe(tmp, binary)
+            if clockwork.matches(
+                binary, proof.result["symbols"], crucible.SYMBOLS
+            ) != list(crucible.SYMBOLS):
+                raise ValueError("incomplete Crucible worker")
+            copy_probe(binary, args.output)
+        elif args.command == "validate":
+            tests = forgestudy.compare(proof, args.samples)
+            for host in tests:
+                host.report(table=args.table)
+            return all(x.passed() for x in tests)
+        elif getattr(args, "json", False):
+            print(json.dumps(proof.result, indent=2))
+        else:
+            proof.report()
+        return True
     if getattr(args, "result", None) == "widen":
         cast = widen.certify(tmp, getattr(args, "elf", None))
         if args.command == "probe":
@@ -714,6 +745,8 @@ def main(tmp: Path) -> bool:
         selected = hotbench.certify(tmp)
         hotbench.worker(tmp, selected)
         hotstudy.replay(selected).report(table=False)
+        for host in forgestudy.replay(crucible.certify(tmp)):
+            host.report()
         widenstudy.replay(widen.certify(tmp)).report(table=False)
         sievestudy.replay(sieve.certify(tmp)).report(table=False)
         turnstudy.replay(tmp, turn.certify(tmp)).report(table=False)

@@ -103,6 +103,9 @@ class Host:
     def misses(self) -> int:
         return sum(x.factor() > TIMING for x in self.rows)
 
+    def slowest_selected(self) -> Fraction:
+        return max(self.times[f"strip_p8_{p.tag}"].cycles for p in PAIRS)
+
     def passed(self) -> bool:
         return (
             not self.misses()
@@ -209,3 +212,26 @@ def compare(seal: crucible.Seal, path: Path | None = None) -> list[Host]:
         return [read("external", path, recorded=False)]
     cycles.replicas(forge.DATA, HOSTS, worker)
     return [read(k, forge.DATA / (k + ".tsv.gz"), recorded=True) for k in HOSTS]
+
+
+def replay(seal: crucible.Seal) -> list[Host]:
+    hosts = compare(seal)
+    for h, counts in zip(
+        hosts,
+        [(22, 91, 96, 501, 6), (19, 94, 96, 398, 13), (24, 89, 96, 408, 0)],
+        strict=True,
+    ):
+        if (
+            h.misses()
+            or any(not x.reconciles() for x in h.rows)
+            or (*h.errors(), h.clock.releases, h.clock.aligned) != counts
+            or not h.clock.locked()
+            or h.clock.peak_ns != 340002
+            or not h.clock.store.fits(10 / 9, 1.04)
+            or not h.clock.scalar.fits(1, 1.005)
+            or h.wins() != len(PAIRS)
+            or h.paced()
+            or h.slowest_selected() > 268
+        ):
+            raise ValueError(f"{h.name}: changed widening time or phase evidence")
+    return hosts
