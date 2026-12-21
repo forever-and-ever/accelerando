@@ -1,0 +1,73 @@
+# Each claim selects one model in a full-symbol receipt.
+# The measured controls and validation errors have a separate, frozen scope.
+
+[[challenge]]
+slug = "json-prefix"
+header = "kernels/json/scan.h"
+prototype = "accelerando_json_prefix"
+specification = "Accelerando/Specs/Scan.lean"
+semantics = "semantics.md#json-escape-prefix"
+example = "examples/json/"
+
+[[challenge.claim]]
+slug = "avx512bw"
+receipt = "evidence/json-prefix.json"
+model = "accelerando/x86_64/read-window32-v1"
+floor = "Accelerando/Results/Json/Bound.lean"
+transfer = "Accelerando/ISA/X86/Slice.lean"
+evidence = "evidence/json/"
+
+[[challenge]]
+slug = "sad16"
+header = "kernels/sad/sad16.h"
+prototype = "accelerando_sad16"
+specification = "Accelerando/Specs/Sad.lean"
+semantics = "semantics.md#motion-estimation"
+example = "examples/sad/"
+
+[[challenge.claim]]
+slug = "neon"
+receipt = "evidence/sad16.json"
+model = "accelerando/aarch64/read16-v1"
+floor = "Accelerando/Results/Sad.lean"
+transfer = "Accelerando/Results/Sad.lean"
+
+[[challenge]]
+slug = "raid5"
+header = "kernels/raid5/rebuild.h"
+specification = "Accelerando/Specs/Raid5.lean"
+semantics = "semantics.md#page-reconstruction"
+prototype = "rebuild"
+example = "examples/raid5/"
+
+[[challenge.claim]]
+slug = "graviton5"
+instance = "c9g.medium"
+receipt = "evidence/aarch64/function.json"
+region = "evidence/aarch64/rendezvous.json"
+model = "accelerando/aarch64/neoverse-v3/hot-v4"
+floor = "Accelerando/Results/Raid5/ArmCall.lean"
+transfer = "Accelerando/Results/Raid5/Transfer.lean"
+evidence = "evidence/aarch64/README.md"
+controls = ["native3", "generic", "gcc_native", "unrolled_native"]
+
+[[challenge.claim]]
+slug = "graviton4"
+instance = "c8g.medium"
+receipt = "evidence/aarch64/function.json"
+region = "evidence/aarch64/rendezvous.json"
+model = "accelerando/aarch64/neoverse-v2/hot-v3"
+floor = "Accelerando/Results/Raid5/ArmCall.lean"
+transfer = "Accelerando/Results/Raid5/Transfer.lean"
+evidence = "evidence/aarch64/README.md"
+controls = ["native2", "generic", "gcc_native", "unrolled_native"]
+
+[[challenge.claim]]
+slug = "zen2"
+receipt = "evidence/function.json"
+region = "evidence/raid5.json"
+model = "accelerando/x86_64/zen2/hot-v4"
+floor = "Accelerando/Results/Raid5/ZenCall.lean"
+transfer = "Accelerando/Results/Raid5/Transfer.lean"
+evidence = "evidence/README.md"
+controls = ["indexed"]

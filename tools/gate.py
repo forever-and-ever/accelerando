@@ -40,9 +40,12 @@ THEOREMS = (
     "Certified.addConstraint",
 )
 STANDARD = {"propext", "Quot.sound", "Classical.choice"}
+EXHIBITS = ("Accelerando.Schedule.Examples", "Accelerando.Schedule.Prophecy")
 
 
 def build(*targets: str) -> None:
+    if "Historical" in targets:
+        targets += EXHIBITS
     run(
         ["lake", "build", "Accelerando", *targets],
         cwd=ROOT,
@@ -189,6 +192,12 @@ def check_laws(tmp: Path) -> None:
     facts = (
         "ABI.lift",
         "ABI.returning",
+        "Joint.Examples.fanout",
+        "Joint.Examples.integral",
+        "Joint.Examples.recurrence",
+        "Joint.Prophecy.offline",
+        "Joint.Prophecy.blind",
+        "Joint.Prophecy.online",
         "ISA.traced",
         "ISA.Path.unique",
         "ProfileOptimal.excludes",
@@ -246,6 +255,7 @@ def check_laws(tmp: Path) -> None:
     source = tmp / "Laws.lean"
     source.write_text(
         "import Accelerando\n"
+        + "".join(f"import {module}\n" for module in EXHIBITS)
         + "".join(f"#print axioms Accelerando.{fact}\n" for fact in facts)
     )
     check_axioms(lean(source).splitlines(), facts)

@@ -5,7 +5,7 @@ a cost model. A certificate pairs a lower bound for every admitted
 competitor with the checked cost of one implementation. If the bounds
 meet, the implementation is optimal in that model.
 
-[Results](https://accelerando.eternalist.moe/challenges/) · [Library guide](docs/library.md) · [Worked examples](examples/) · [Semantics](semantics.md)
+[Research](https://accelerando.eternalist.moe/) · [Library guide](docs/library.md) · [Worked examples](examples/) · [Semantics](semantics.md)
 
 ## Replay
 

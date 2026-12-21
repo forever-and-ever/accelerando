@@ -234,7 +234,8 @@ def main(tmp: Path) -> bool:
     if args.command == "check":
         graviton.check(tmp)
         calls.replay(tmp, image)
-        run([sys.executable, ROOT / "tools/cards.py", tmp / "site"], check=True)
+        run([sys.executable, ROOT / "tools/legacy.py"], check=True)
+        run([sys.executable, ROOT / "tools/press.py", tmp / "site"], check=True)
         lean(ROOT / "tools/Historical.lean")
         check_laws(tmp)
         if diagnose(tmp, image, cases, axes) != (EVIDENCE / "ranking.tsv").read_text():
