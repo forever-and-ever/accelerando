@@ -55,12 +55,20 @@ theorem firstLog {len : Nat} (r : d.Ready s len) :
   rw [frontLog,restLog,loc,r.origin]
   exact List.map_append.symm
 
-private theorem firstFacts (s : Vex.State) :
+theorem firstFacts (s : Vex.State) :
     let t := act s Text.first
     gpr t.cpu 7 = (s.cpu.g 7 + 64).toNat ∧
     gpr t.cpu 6 = (s.cpu.g 6 - 64).toNat ∧ gpr t.cpu 2 = gpr s.cpu 2 := by
   simp [act,Text.first,Text.front,Text.rest,Text.window,Text.lastNibble,Text.bridge,
     Text.pack,step,registers,Block.put,Block.vector,Block.arithmetic,gpr]
+
+theorem firstClear {len : Nat} (law : LaneLaw) (r : d.Ready s len) (f : d.Fixed s) :
+    Clear ((act s Text.first).cpu.v 0) ↔ Seen d.bytes 64 := by
+  have big := d.long
+  have read := d.loadAt s r.same r.origin 32 32 (by omega) (by decide) (by omega)
+  have clear0 : Clear (s.cpu.v 0) := by rw [r.clean]; exact fun _ _ => rfl
+  rw [firstEq,clear,clear,and_iff_right clear0,r.eval law f.tables,read.eval law f.tables (by decide)]
+  exact Stencil.adjacent (n:=32) (w:=32)
 
 private theorem firstState (law : LaneLaw) (r : d.Ready s) (f : d.Fixed s)
     (lead : gpr s.cpu 2 = 1536) : d.Scanning (act s Text.first) 64 := by
@@ -72,10 +80,7 @@ private theorem firstState (law : LaneLaw) (r : d.Ready s) (f : d.Fixed s)
     exact plus (b:=64) r.origin (by omega)
   · rw [len]
     exact minus (b:=64) r.count (by omega)
-  have read := d.loadAt s r.same r.origin 32 32 (by omega) (by decide) (by omega)
-  have clear0 : Clear (s.cpu.v 0) := by rw [r.clean]; exact fun _ _ => rfl
-  rw [firstEq,clear,clear,and_iff_right clear0,r.eval law f.tables,read.eval law f.tables (by decide)]
-  exact Stencil.adjacent (n:=32) (w:=32)
+  exact firstClear law r f
 
 theorem begin (law : LaneLaw) (ready : d.Ready s) :
     ∃ t, Path e 22 s (header d.ptr) 68 t ∧ d.Scanning t 64 := by

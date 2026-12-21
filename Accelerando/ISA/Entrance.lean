@@ -51,4 +51,14 @@ theorem Path.extend {check : S → I → Prop}
   | nil => exact .nil ..
   | cons hit live ok _ ih => exact .cons (firstFetch hit) live (law _ _ ok) ih
 
+theorem Safe.left (run : c.Safe s (xs ++ ys)) : c.Safe s xs := by
+  induction xs generalizing s with
+  | nil => trivial
+  | cons _ _ ih => exact ⟨run.1,ih run.2⟩
+
+theorem From.extend (run : c.From observe image pc s a t) (later : List I) :
+    c.From observe (image ++ later) pc s a t := by
+  obtain ⟨_,j,h,stop,rfl⟩ := run
+  exact ⟨_,j,h.extend (check:=c.permits) (fun _ _ ok => ok),firstFetch stop,rfl⟩
+
 end Accelerando.ISA.Cursor
