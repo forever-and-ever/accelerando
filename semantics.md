@@ -5608,6 +5608,16 @@ reservations or justify the resulting relative reservations separately.
 It never reduces true dependency distances. A fixed additive fill or
 drain cost is paid once per batch, not once per item.
 
+A sufficient local check for the rival relaxation uses the machine
+interface above. On each execution trace, a cell is exposed if an event
+can read it before the first write to it. For an imprecise event label,
+take the union over its permitted footprints. For each exposed cell,
+require either an input-independent initial value or a paid key whose
+observation determines that value. Neither the order of first touches,
+the number of rereads nor the order of answering calls is fixed.
+On a correct implementation the same choices and writes then replay
+on any input agreeing on the paid keys.
+
 ## Irregular fresh batches
 
 Number the calls in release order, starting at 0. Call i arrives at
