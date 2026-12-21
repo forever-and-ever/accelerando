@@ -15,6 +15,7 @@ import Accelerando.Results.Crucible.Receipt
 import Accelerando.Results.Dense.Batch
 import Accelerando.Results.Dense.Factory
 import Accelerando.Results.Dense.Receipt
+import Accelerando.Results.Falx.Optimal
 import Accelerando.Results.Fold.Atlas
 import Accelerando.Results.Fold.Ordeal
 import Accelerando.Results.Json.Inline

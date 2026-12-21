@@ -1,3 +1,4 @@
+import Accelerando.Schedule.Refrain
 import Accelerando.Results.Crucible.Shadow
 
 namespace Accelerando.Crucible.Rhythm
@@ -6,18 +7,7 @@ open AArch64.Extend (Insn ret)
 open AArch64.Stencil (Reg)
 open V3.Conveyor
 
-/-- One bit per eight-sector run: pay the loop controls here? -/
-def switches (g t : Nat) :=
-  (List.replicate t (List.replicate (g-1) false ++ [true])).flatten
-
-theorem length (g t : Nat) (pos : 0 < g) : (switches g t).length = t*g := by
-  induction t with
-  | zero => simp [switches]
-  | succ t ih =>
-    simp only [switches,List.replicate_succ,List.flatten_cons,List.length_append,
-      List.length_cons,List.length_nil,List.length_replicate] at ih ⊢
-    rw [ih,Nat.succ_mul]
-    omega
+export Joint.Scoreboard (switches switches_length)
 
 abbrev Path := List (Stamped Reg)
 def introCode := enrich (setup canonical 1)

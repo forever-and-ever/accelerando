@@ -83,4 +83,12 @@ theorem demand_swap (xs : List I) (levy : I → J → Nat) (ys : List J) :
       simp only [demand,List.map_cons,List.sum_cons] at aux ⊢
       omega
 
+theorem demand_mul (k : Nat) (f : I → Nat) (xs : List I) :
+    demand (fun x => k * f x) xs = k * demand f xs := by
+  induction xs with
+  | nil => simp [demand]
+  | cons x xs ih =>
+    simp only [demand,List.map_cons,List.sum_cons,Nat.mul_add] at ih ⊢
+    rw [ih]
+
 end Accelerando
