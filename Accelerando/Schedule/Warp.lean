@@ -109,16 +109,16 @@ def Instant (jobs : List (Job R)) :=
 
 variable {jobs : X → List (Job R)} {plan : X → Plan R} {xs : List X}
 
-theorem batch (ok : Batch cap jobs plan xs d)
-    (simple : ∀ x ∈ xs, Instant (jobs x))
+theorem paidBatch (ok : Batch cap jobs plan xs d)
+    (simple : ∀ x ∈ xs, Immediate (plan x))
     (fund : ∀ u i, cap u i ≤ limit u (c.atTick i)) :
     Batch limit jobs (fun x => (plan x).map c.warp) xs (c.endAt d) := by
   have localFacts (x) (mem : x ∈ xs) (q : Slot R) (atQ : q ∈ plan x) :
       0 < q.route.duration ∧ ∀ u ∈ q.route.uses, u.tick = 0 := by
     obtain ⟨i,h⟩ := List.mem_iff_getElem?.mp atQ
-    obtain ⟨j,k,valid,_⟩ := (ok.localFit x mem).slot h
-    obtain ⟨allowed,_,pos⟩ := of_decide_eq_true (Bool.and_eq_true_iff.mp valid).1
-    exact ⟨pos,simple x mem j (List.mem_iff_getElem?.mpr ⟨_,k⟩) _ allowed⟩
+    obtain ⟨_,_,valid,_⟩ := (ok.localFit x mem).slot h
+    obtain ⟨_,_,pos⟩ := of_decide_eq_true (Bool.and_eq_true_iff.mp valid).1
+    exact ⟨pos,simple x mem q atQ⟩
   have time (s) (m : s ∈ xs.flatMap plan) :
       0 < s.route.duration ∧ ∀ u ∈ s.route.uses, u.tick = 0 := by
     obtain ⟨x,hx,atS⟩ := List.mem_flatMap.mp m
@@ -134,5 +134,16 @@ theorem batch (ok : Batch cap jobs plan xs d)
     exact c.resource (fun s m => (time s m).2) ok.pooled fund
   rw [same]
   exact c.finishes ok.done (fun s m => (time s m).1)
+
+theorem batch (ok : Batch cap jobs plan xs d)
+    (simple : ∀ x ∈ xs, Instant (jobs x))
+    (fund : ∀ u i, cap u i ≤ limit u (c.atTick i)) :
+    Batch limit jobs (fun x => (plan x).map c.warp) xs (c.endAt d) := by
+  refine c.paidBatch ok ?_ fund
+  intro x mem q atQ
+  obtain ⟨i,h⟩ := List.mem_iff_getElem?.mp atQ
+  obtain ⟨j,k,valid,_⟩ := (ok.localFit x mem).slot h
+  have allowed := (of_decide_eq_true (Bool.and_eq_true_iff.mp valid).1).1
+  exact simple x mem j (List.mem_iff_getElem?.mpr ⟨_,k⟩) _ allowed
 
 end Accelerando.Joint.Cadence

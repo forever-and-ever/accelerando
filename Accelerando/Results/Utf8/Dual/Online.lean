@@ -47,14 +47,19 @@ def Tuning.controller (c : Tuning s p) := route c.scale c.reach
 
 /-- One policy for every release history. Its decisions refer to physical
     addresses, not to the permutation used to construct the schedule. -/
-structure Online (c : Tuning s p) (r b w : Nat → Nat) (n d : Nat) : Prop where
+structure Scheduled (s : Sluice) (driver : Marshal p Port) (clock : Nat → Cadence)
+    (r b w : Nat → Nat) (n d : Nat) : Prop where
   correct : Implements validator (Slice.function answer)
   inhabited : ∀ x, ∃ tr, Realized b w x n tr
-  acts : ∃ plan fills, Directs (c.controller.marshal sheet slot) r w n plan fills ∧
+  acts : ∃ plan fills, Directs driver r w n plan fills ∧
     Quarters .front (fun i => sheet (w i))
-      (fun i => c.controller.time r w i (sheet (w i))) plan n d 150 5 ∧
+      clock plan n d 150 5 ∧
     ∀ tr, Actual b w n tr → s.Coupled supply r w (Fresh.lower b tr) n d plan
       (fun k => (fills k).start)
+
+abbrev Online (c : Tuning s p) (r b w : Nat → Nat) :=
+  Scheduled s (c.controller.marshal sheet slot)
+    (fun i => c.controller.time r w i (sheet (w i))) r b w
 
 def Challenge (s : Sluice) (r b w : Nat → Nat) (x : Fresh.Stream) :=
   s.Rival r (Fresh.line b) (Fresh.result b w) x
@@ -62,7 +67,8 @@ def Challenge (s : Sluice) (r b w : Nat → Nat) (x : Fresh.Stream) :=
 def Rivals (s : Sluice) (r b w : Nat → Nat) (n d : Nat) :=
   ∀ x, Challenge s r b w x n d
 
-theorem Online.included {c : Tuning s p} (run : Online c r b w n d) :
+theorem Scheduled.included {driver : Marshal p Port} {clock : Nat → Cadence}
+    (run : Scheduled s driver clock r b w n d) :
     Rivals s r b w n d := by
   intro x
   obtain ⟨tr,taken⟩ := run.inhabited x

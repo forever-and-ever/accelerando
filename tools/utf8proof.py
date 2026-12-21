@@ -29,6 +29,13 @@ PURE = (
     "Joint.Pool.Leeway.compete",
     "Joint.Pool.Leeway.weighted",
     "Joint.Sluice.couple",
+    "Joint.Gear.price",
+    "Joint.Clutch.cause",
+    "Joint.Clutch.follows",
+    "Joint.Pacer.couple",
+    "Joint.Pacer.earliest",
+    "Joint.Pacer.phase",
+    "Joint.Pacer.Phase.regret",
     "Joint.Sluice.Fits.window",
     "Joint.Sluice.meets",
     "Joint.Sluice.causal",
@@ -76,6 +83,12 @@ PURE = (
     "Utf8.Dual.onlineMix",
     "Utf8.Dual.expected",
     "Utf8.Dual.stressed",
+    "Utf8.Dual.interlock",
+    "Utf8.Dual.adaptiveBound",
+    "Utf8.Dual.saturation",
+    "Utf8.Dual.peak",
+    "Utf8.Dual.isolatedMix",
+    "Utf8.Dual.response",
 )
 CHECKED = (
     "Utf8.mismatch.unsat",
@@ -94,7 +107,7 @@ def audit(tmp: Path) -> bytes:
             [
                 "import Accelerando.Core.Underwrite",
                 "import Accelerando.Schedule.Meter",
-                "import Accelerando.Results.Utf8.Dual.Basin",
+                "import Accelerando.Results.Utf8.Dual.Saturation",
                 "import Accelerando.Results.Utf8.Planes",
                 "import Accelerando.Bounds.Exposure",
                 *(f"#print axioms Accelerando.{name}" for name in PURE + CHECKED),
@@ -213,9 +226,10 @@ def receipt(tmp: Path, export: Path | None, code: bytes) -> dict[str, object]:
         "model": "zen2/weir-v1 core + sluice",
         "implementation": "Accelerando.Utf8.Dual.validator",
         "competitor": "Accelerando.Utf8.Dual.Challenge (per batch) and Rivals (worst case)",
-        "eligible": "64q bytes, aligned to 64, q ≥ 512; rate P/Q ≥ 8 ticks, Q ≤ 40, transit ≤ P",
+        "eligible": "64q bytes, aligned to 64, q ≥ 512; rate P/Q ≥ 8 ticks, transit ≤ 40P/Q",
         "sustained": "qP/Q ticks per independent fresh call, valid inputs or worst case",
         "serial": "≤ 1.10 × at ≥73 KiB mean and ≤5% of bytes in malformed calls",
+        "policy": "one live bit per tick plus current releases; no price input",
         "stress": "≤ 1.10 × at ≥128 KiB mean, ≤2% rejected volume and ≤5% price disadvantage",
     }
     return {
@@ -260,7 +274,7 @@ def report(code: bytes) -> None:
     print(f"  {AUTO}: hot 512m ASCII bytes, aligned 32, m ≥ 1: 8m + ½ per call")
     if len(code) > 1362:
         print(
-            f"  {DUAL}: fresh 64q bytes, aligned 64, q ≥ 512: qP/Q per call (Q ≤ 40, P ≥ 8Q, transit ≤ P)"
+            f"  {DUAL}: fresh 64q bytes, aligned 64, q ≥ 512: qP/Q per call (P ≥ 8Q, transit ≤ 40P/Q)"
         )
     print("  Sustained rates. The physical random-chain calibration failed.")
     print(f"  Native Lean LRAT replay · DIMACS sha256 {QUERY}")

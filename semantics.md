@@ -6323,3 +6323,52 @@ image, code and prediction before measuring. Use per-cell medians of
 for comparisons. Include every launch. Treat forecasts of the
 validator's cost and hypotheses about a floor on readers as distinct
 claims. The mathematical prices remain parameters.
+
+## A service clock without a price input
+
+Let a reference controller use one opportunity per g core ticks
+and require delivery by the h-th opportunity after launch. For the
+two-front strip g = 8 and h = 40. Keep the controller and its virtual
+reservations fixed. Do not give it the physical rate, queue sizes,
+latency, future requests or completion times.
+
+The service interface offers opportunities at nonnegative times f(j).
+In addition to every physical hold, impose a hold of g ticks on one
+lane and transit τ on h lanes. These last two constraints belong to
+the witness only. Unused opportunities are lost. A conforming stream
+satisfies f(j+C) ≥ f(j)+D for each hold (C,D), including the two
+extra holds. At f(j) reserve the opportunity for launch at virtual
+tick gj, if any. Its result is available by f(j+h). Use
+
+    Φ(gj+u) = f(j)+u,      0 ≤ u < g.
+
+The core sees a bit at each wall tick indicating whether it is in
+the image of Φ. On a set bit advance the reference schedule one
+tick. Otherwise issue nothing. Timestamp an arrival by the number of
+set bits strictly before it. The complete schedule includes the
+stalls, changed release times, true-data readiness, shared resources,
+retirement and all physical line launches. The controller starts
+empty. For the reference controller, applying this rule to an
+identity clock gives the original schedule.
+
+For the eager interface take the earliest stream allowed by the
+augmented list of holds, starting at zero. It can be generated
+from returns of reservation credits and delivery acknowledgments,
+including credits for idle opportunities. It is not a predictor for
+the order in which an unmodified CPU serves prefetches. Its price
+P/Q is the maximum of the physical prices, g and τ/h. Any price
+ratio can be used: it need not admit a representation with P ≥ τ
+and Q ≤ h. Compare with the **unaugmented** physical service for the
+rival. When a common hold is tight, no sustained gap remains.
+
+For a more general supply, including stalls and bursts, bound both
+sides of the service phase:
+
+    f(j) Q ≤ j P + delay,     j P ≤ f(j) Q + advance.
+
+These are analysis hypotheses, not instructions to the controller.
+Only the final critical suffix can cost delay + advance extra in
+scaled ticks, regardless of the number of releases. At simultaneous
+release zero only delay matters. For the eager clock delay = 0 and
+a tight hold of C lanes gives advance ≤ (C−1)(P−gQ): every complete
+group pays full price, and each residual position costs at least g.

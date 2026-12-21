@@ -43,7 +43,7 @@ theorem sustained (proof : mismatch.Closed) (c : Tuning s p)
     Slope (Online c ready b (uniform q))
       (Rivals s ready b (uniform q)) (q*p.latency) p.channels (52*p.latency) 0 := by
   have every := pointwise proof c big host (fun _ _ => 0) (Fresh.blank b (uniform q))
-  exact ⟨every.positive,every.attain,Online.included,fun run => every.lower (run _)⟩
+  exact ⟨every.positive,every.attain,Scheduled.included,fun run => every.lower (run _)⟩
 
 def Serial (c : Tuning s p) (r b w : Nat → Nat) (n deadline : Nat) :=
   ∃ duration, deadline = serial r duration n ∧ ∀ i, i < n →

@@ -92,36 +92,48 @@ theorem packed (q n : Nat) : tail p δ (fun _ => 0) (fun _ => q) n = n*q := by
   rw [full]
   simp [demand,List.map_const',List.sum_replicate_nat]
 
-/-- Only the most recent restart can cost time above the frontier. -/
-theorem regret (n : Nat) :
-    tail p δ r w n * p.latency ≤ p.frontier r w n + max 1 δ * p.latency := by
+/-- A price certificate for a release clock. Only a *missed*
+    launch opportunity is charged against its wall release. -/
+theorem restartBound (price : Pool) (wall : Nat → Nat) (credit : Nat)
+    (missed : ∀ i k, k < p.ceiling (r i) → k*price.latency ≤ wall i*price.channels + credit)
+    (n : Nat) :
+    tail p δ r w n * price.latency ≤
+      price.frontier wall w n + credit + max 1 δ * price.latency := by
   induction n with
   | zero => simp [tail]
   | succ i ih =>
-    have goal : start p δ r w i * p.latency ≤
-        max (p.frontier r w i) (r i*p.channels) + max 1 δ * p.latency := by
+    have goal : start p δ r w i * price.latency ≤
+        max (price.frontier wall w i) (wall i*price.channels) +
+          credit + max 1 δ * price.latency := by
       unfold start resume
       split
       · omega
       next late =>
-        have h := Nat.mul_le_mul_right p.latency (Nat.lt_of_not_ge late)
-        rw [Nat.succ_mul] at h
-        have hr := (p.round (r i)).2
-        have un := Nat.mul_le_mul_right p.latency (Nat.le_max_left 1 δ)
+        have old := missed i _ (Nat.lt_of_not_ge late)
+        have last := missed i (p.ceiling (r i)-1) (by omega)
+        have new := congrArg (· * price.latency)
+          (show p.ceiling (r i)-1 + 1 = p.ceiling (r i) by omega)
+        rw [Nat.succ_mul] at new
+        have un := Nat.mul_le_mul_right price.latency (Nat.le_max_left 1 δ)
         rw [Nat.one_mul] at un
-        have de := Nat.mul_le_mul_right p.latency (Nat.le_max_right 1 δ)
-        have ceil : p.ceiling (r i)*p.latency ≤ r i*p.channels + max 1 δ*p.latency := by omega
-        by_cases zero : i = 0
-        · simp only [if_pos zero,Nat.max_eq_left (Nat.zero_le _)]
+        have de := Nat.mul_le_mul_right price.latency (Nat.le_max_right 1 δ)
+        split
+        · rw [Nat.max_eq_left (Nat.zero_le _)]
           omega
-        rw [if_neg zero]
-        rcases Nat.le_total (p.ceiling (r i)) (tail p δ r w i+δ) with le | le
-        · rw [Nat.max_eq_right le,Nat.add_mul]
-          omega
-        rw [Nat.max_eq_left le]
+        rw [← Nat.mul_max_mul_right,Nat.add_mul]
         omega
     rw [endAt,Nat.add_mul,frontier]
     omega
+
+theorem regret (n : Nat) :
+    tail p δ r w n * p.latency ≤ p.frontier r w n + max 1 δ * p.latency := by
+  rw [← Nat.add_zero (p.frontier r w n)]
+  refine restartBound p δ r w p r 0 ?_ n
+  intro i k lt
+  have h := Nat.mul_le_mul_right p.latency lt
+  rw [Nat.succ_mul] at h
+  have hr := (p.round (r i)).2
+  omega
 
 theorem causal (r' w' : Nat → Nat) {n : Nat} (same : ∀ i, i < n → r i = r' i ∧ w i = w' i) :
     tail p δ r w n = tail p δ r' w' n := by
