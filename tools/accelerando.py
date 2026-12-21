@@ -47,6 +47,7 @@ import sonar
 import surface
 import tandem
 import telemetry
+import tide
 import transfer
 import turn
 import turnbench
@@ -676,7 +677,9 @@ def main(tmp: Path) -> bool:
         if args.command == "probe":
             utf8study.locked()
             binary = tmp / "worker"
-            if args.cohort == "wharf":
+            if args.cohort == "tide":
+                tide.build(tmp, binary, code)
+            elif args.cohort == "wharf":
                 wharf.build(tmp, binary, code)
             elif args.cohort:
                 telemetry.worker(
@@ -690,6 +693,8 @@ def main(tmp: Path) -> bool:
                 utf8bench.build(tmp, binary, code)
             copy_probe(binary, args.output)
         elif args.command == "validate":
+            if args.cohort == "tide":
+                return utf8study.offsets(args.samples, table=args.table)
             if args.cohort == "wharf":
                 return utf8study.pier(args.samples, table=args.table)
             if args.cohort:
@@ -702,11 +707,11 @@ def main(tmp: Path) -> bool:
                 return True
             return utf8study.compare(tmp, args.samples, table=args.table)
         else:
-            stamp = utf8proof.receipt(tmp, getattr(args, "export_query", None))
+            stamp = utf8proof.receipt(tmp, getattr(args, "export_query", None), code)
             if getattr(args, "json", False):
                 print(json.dumps(stamp, indent=2))
             else:
-                utf8proof.report()
+                utf8proof.report(code)
         return True
     if getattr(args, "result", None) == "braid":
         if args.command == "emit":

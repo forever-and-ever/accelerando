@@ -1,0 +1,4 @@
+{
+  "crates/utf8/src/x86.rs": "4bceca53304a2e8cb1261da02209818d3b31f4dd62c2be90a4c4663c7d331dc0",
+  "crates/utf8/src/dual.S": "9ffe382af1612d84076b70bd983e2d2f20464fd1e9181cf7c7bd674175988208"
+}

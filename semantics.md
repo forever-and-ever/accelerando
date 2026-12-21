@@ -5605,8 +5605,9 @@ the general entry. Transfer there directly below 32 bytes.
 
 On Linux x86-64 with usable AVX2, test slices of at least 32 bytes
 with the automatic entry. The dense variant uses the general entry
-from 128 bytes. Both handle every slice and return exactly the same
-boolean. Else delegate to the standard library. For slices below 32
+from 128 bytes and the two-front variant from 32768 bytes. Keep
+the original single-front dispatcher as a baseline. All three
+entries handle every slice and return exactly the same boolean. Else delegate to the standard library. For slices below 32
 bytes, accept ASCII directly and use standard UTF-8 validation on a
 high bit. The first forward test used only standard UTF-8 validation
 for these small fields. Without the std

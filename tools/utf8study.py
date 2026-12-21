@@ -8,6 +8,7 @@ from pathlib import Path
 from statistics import median
 
 import telemetry
+import tide
 import utf8bench as bench
 import wharf
 from gate import EVIDENCE, check_axioms, lean
@@ -21,7 +22,7 @@ LOGS = {
     "matched-generic": "x86-64",
     "matched-native": "znver2",
 }
-COHORTS = (*LOGS, "wharf")
+COHORTS = (*LOGS, "wharf", "tide")
 PAGES = ("ordinary", "huge")
 CHAINS = (1, 2, 4, 8, 12, 16, 20, 24, 28, 32, 40, 48, 64)
 BURSTS = (0, 1, 2, 4, 8, 12, 15, 16, 17, 20, 24, 28, 31, 32, 33, 40, 48, 49, 56, 64)
@@ -218,6 +219,15 @@ def scores(
 def locked() -> None:
     manifest = json.loads((DATA / "freeze.json").read_text())
     dispatch = json.loads((DATA / "dispatch.json").read_text())
+    driver = "crates/utf8/src/x86.rs"
+    dual = json.loads((DATA / "dual.json").read_text())
+    if (
+        manifest["inputs"][driver]
+        != sha256((DATA / "x86.v1.rs").read_bytes()).hexdigest()
+    ):
+        raise ValueError("original AVX2 dispatcher changed")
+    if json.loads((DATA / "tide.json").read_text())["inputs"] != tide.inputs():
+        raise ValueError("offset panel changed after freeze")
     source = "crates/utf8/src/lib.rs"
     old = sha256((DATA / "dispatch.v1.rs").read_bytes()).hexdigest()
     if json.loads((DATA / "wharf.json").read_text())["inputs"] != wharf.inputs():
@@ -225,7 +235,11 @@ def locked() -> None:
     if manifest["inputs"][source] != old:
         raise ValueError("original UTF-8 adapter changed")
     if (
-        {**manifest["inputs"], source: dispatch["adapter"]} != bench.inputs()
+        {**manifest["inputs"], source: dispatch["adapter"], **dual}
+        != {
+            **bench.inputs(),
+            "crates/utf8/src/dual.S": sha256(tide.EXT.read_bytes()).hexdigest(),
+        }
         or manifest["libraries"] != bench.rustbench.ARCHIVES
         or manifest["cases"] != sha256(bench.panel().encode()).hexdigest()
     ):
@@ -264,6 +278,7 @@ def compare(tmp: Path, path: Path | None = None, *, table: bool = False) -> bool
         show_fields(parse(name="adapt-panel"), table, "short ASCII")
         logs(tmp, table)
         pier(table=table)
+        offsets(table=table)
     return not misses
 
 
@@ -412,9 +427,9 @@ def underwrite(tmp: Path, cells: list[Trial]) -> None:
     check_axioms(lean(source).splitlines(), ("Underwrite.robust",))
 
 
-def pier(path: Path | None = None, *, table: bool = False) -> bool:
-    locked()
-    text = path.read_text() if path else frozen("wharf")
+def readings(
+    text: str, cells: set[tuple[str, int, str]], rounds: int = 15
+) -> dict[tuple[str, int, str], dict[int, Reading]]:
     header, *rows = text.splitlines()
     if header.split() != [
         "cpu",
@@ -439,6 +454,18 @@ def pier(path: Path | None = None, *, table: bool = False) -> bool:
         if int(rd) in series or min(int(c), int(i), int(t)) <= 0:
             raise ValueError("empty or duplicate reader sample")
         series[int(rd)] = Reading(int(c), int(i), int(t))
+    if (
+        len(cpus) != 1
+        or data.keys() != cells
+        or any(r.keys() != set(range(rounds)) for r in data.values())
+    ):
+        raise ValueError("incomplete matched reader experiment")
+    return data
+
+
+def pier(path: Path | None = None, *, table: bool = False) -> bool:
+    locked()
+    text = path.read_text() if path else frozen("wharf")
     mib = 1 << 14
     sizes = (96, 128, 192)
     entries = ("certified", *wharf.ARMS)
@@ -452,12 +479,7 @@ def pier(path: Path | None = None, *, table: bool = False) -> bool:
     cells = {
         (p, n * mib, a) for p in PAGES for n in sizes for a in (*entries, *readers)
     }
-    if (
-        len(cpus) != 1
-        or data.keys() != cells
-        or any(r.keys() != set(range(15)) for r in data.values())
-    ):
-        raise ValueError("incomplete matched reader experiment")
+    data = readings(text, cells)
     stream = calibration("readers")
     fit_by_page = fit()
     cuts = {}
@@ -499,3 +521,60 @@ def pier(path: Path | None = None, *, table: bool = False) -> bool:
     ):
         raise ValueError("archived service findings changed")
     return not flags and not any(failures.values())
+
+
+def offsets(path: Path | None = None, *, table: bool = False) -> bool:
+    locked()
+    mib = 1 << 14
+    sizes = [64 * mib + 8 * i for i in range(16)] + [128 * mib + 56]
+    names = ("old", "standard", "shifted")
+    laws = ("linear", "line", "page", "both")
+    arms = [x + y for x in laws for y in ("", "+t", "+p", "+tp")]
+    panels = ("supplied",) if path else ("offset", "tide1", "tide2")
+    success = True
+    for panel in panels:
+        first = panel == "offset"
+        cells = {(p, n, a) for p in PAGES for n in sizes for a in names}
+        if not first:
+            cells.update((p, n, "four") for p in PAGES for n in sizes)
+            cells.update(
+                (p, n * mib, a)
+                for p in PAGES
+                for n in (4, 128)
+                for a in (*arms, "four")
+            )
+        data = readings(
+            path.read_text() if path else frozen(panel), cells, 11 if first else 15
+        )
+        rate = {
+            k: median(v.cycles for v in row.values()) / k[1] for k, row in data.items()
+        }
+        print(f"{panel} · old / two-front paired wall time · median cycles per line")
+        for p in PAGES:
+            speed = [
+                median(
+                    row.ns / data[p, n, "standard"][i].ns
+                    for i, row in data[p, n, "old"].items()
+                )
+                for n in sizes
+            ]
+            wins = sum(t > 1 for t in speed)
+            print(
+                f"  {p}: {wins}/17 faster; median {median(speed):.3f}×, same offset at 128 MiB + 3584: {speed[-1]:.3f}×"
+            )
+            if table:
+                for k, t in rate.items():
+                    if k[0] == p:
+                        print(panel, p, k[1] * 64, k[2], f"{t:.3f}")
+            if first:
+                continue
+            for mode in ("", "+t"):
+                linear = rate[p, 128 * mib, "linear" + mode]
+                perm = rate[p, 128 * mib, "line" + mode]
+                print(
+                    f"  linear{mode} {linear:.3f}, permute within page {perm:.3f} ({factor(linear, perm):.3f}×)"
+                )
+                success &= factor(linear, perm) <= LIMIT
+    if path is None and success:
+        raise ValueError("archived order effect disappeared")
+    return success
