@@ -43,6 +43,21 @@ theorem Replays.collect (replay : Replays read answer x n need)
     simp only [alt,if_neg h]
   exact change (by simpa only [alt,if_true] using replay alt same i hi)
 
+/-- Crop to any batch of not-yet-released essential keys; a partial
+    slot at the end of the interval cannot pay for an observation. -/
+theorem Rival.blocks {B : Type} {m a : Nat} (ok : p.Rival r read answer x n d)
+    (set : Census.Code B m) (id : B → Nat × K)
+    (distinct : ∀ u v, id u = id v → u = v) (late : ∀ u, a ≤ r (id u).1)
+    (inBatch : ∀ u, (id u).1 < n)
+    (essential : ∀ u, EssentialAt (read (id u).1) (answer (id u).1)
+        (x (id u).1) (id u).2) :
+    m ≤ (d-a)/p.latency*p.channels := by
+  obtain ⟨need,fills,ledger,seen⟩ := ok
+  refine ledger.paid.blocks set id ?_ distinct
+  intro u
+  have mem := seen.collect (inBatch u) (essential u)
+  exact ⟨mem,Nat.le_trans (late u) (ledger.fresh _ mem).2⟩
+
 theorem Rival.floor (ok : p.Rival r read answer x n d)
     (sorted : ∀ i j, i ≤ j → r i ≤ r j) (addr : Nat → Nat → K)
     (unique : ∀ i j k, addr i j = addr i k → j = k)

@@ -5588,8 +5588,9 @@ in any order. Extra unneeded requests need not initiate transfers.
 The core pays for every executed instruction, including unused hints.
 
 The pool contributes a lower bound by occupation, not a postulated
-number of cycles per call. Map every tick of each essential fill to
-a distinct (channel,tick) pair. For Q essential keys the deadline D
+number of cycles per call. For any suffix starting at a, number each fill by its channel
+and floor((start−a)/L). These pairs are distinct, so there are at
+most H·floor((D−a)/L) such fills. For Q essential keys the deadline D
 must satisfy Q·L ≤ D·H. A repeated workload with q fresh essential
 keys per call has sustained interval at least q·L/H, including
 nonperiodic schedules. This inequality alone does not establish
@@ -5778,3 +5779,14 @@ as an independent *estimate* of sequential service interval, with
 no scale correction. Use it unchanged for a later validator test on
 other allocations. Do not call this an independent validation of
 a physical speed limit. Preserve both the random and sequential cuts.
+
+### Integral service law
+
+Order an arbitrary finite list of unit requests by release time.
+They may have equal releases. When considering the fill subsystem
+alone, D is attainable iff every suffix from index i contains at most
+H·floor((D−r[i])/L) requests, with subtraction saturated at zero.
+A common release requires exactly ceil(n/H) whole latencies for n
+fills. The same causal list scheduler is optimal for every prefix:
+use channel i mod H at max(r[i], completion[i−H]), taking missing
+completions as zero. This law does not remove core constraints.

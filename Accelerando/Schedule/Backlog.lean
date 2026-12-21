@@ -60,21 +60,9 @@ variable {K : Type} {need : K → Prop} {f : K → p.Fill}
 theorem Fits.window (ok : p.Fits need f d) (xs : List K) (unique : xs.Nodup)
     (use : ∀ x ∈ xs, need x ∧ a ≤ (f x).start) :
     xs.length*p.latency ≤ (d-a)*p.channels := by
-  let g := fun k => {f k with start := (f k).start-a}
-  have paid : p.Fits (· ∈ xs) g (d-a) := by
-    constructor
-    · intro k h
-      have low := (use k h).2
-      have hi := ok.done k (use k h).1
-      simp only [g,Fill.ready] at hi ⊢; omega
-    intro i j hi hj lane order ne
-    have u := (use i hi).2
-    have v := (use j hj).2
-    simp only [g] at order
-    have h := ok.separate i j (use i hi).1 (use j hj).1 lane (by omega) ne
-    simp only [g,Fill.ready] at h ⊢; omega
-  exact paid.floor (Census.Code.index _) xs.get (List.get_mem xs)
-    (fun i j eq => Fin.ext ((List.getElem_inj (h₀ := i.isLt) (h₁ := j.isLt) unique).mp eq))
+  exact area (ok.blocks (Census.Code.index _) xs.get (a:=a)
+    (fun i => use _ (List.get_mem xs i))
+    (fun i j eq => Fin.ext ((List.getElem_inj (h₀ := i.isLt) (h₁ := j.isLt) unique).mp eq)))
 
 /-- Even a clairvoyant scheduler cannot erase the last busy suffix. -/
 theorem Fits.bound (ok : p.Fits need f d) (sorted : ∀ i j, i ≤ j → r i ≤ r j)

@@ -26,36 +26,61 @@ structure Fits (p : Pool) (need : K → Prop) (f : K → p.Fill) (d : Nat) : Pro
   separate : ∀ a b, need a → need b → (f a).lane = (f b).lane →
     (f a).start ≤ (f b).start → a ≠ b → (f a).ready ≤ (f b).start
 
-/-- No stream order, launch cadence or read granularity is assumed. -/
-theorem Fits.floor (ok : p.Fits need f d) (domain : Census.Code X n)
-    (key : X → K) (used : ∀ x, need (key x))
+/-- Count whole fills per channel in any rectangular time cut.
+    Two starts in the same latency bin cannot use one channel. -/
+theorem Fits.blocks {a : Nat} (ok : p.Fits need f d) (domain : Census.Code X n)
+    (key : X → K) (used : ∀ x, need (key x) ∧ a ≤ (f (key x)).start)
     (distinct : ∀ x y, key x = key y → x = y) :
-    n*p.latency ≤ d*p.channels := by
-  let position (x : X × Fin p.latency) : Fin d × Fin p.channels :=
-    let a := f (key x.1)
-    ⟨⟨a.start+x.2.val,Nat.lt_of_lt_of_le (Nat.add_lt_add_left x.2.isLt _)
-      (ok.done _ (used x.1))⟩,a.lane⟩
-  have apart {x y : X} (i j : Fin p.latency)
-      (lane : (f (key x)).lane = (f (key y)).lane)
+    n ≤ (d-a)/p.latency*p.channels := by
+  let bin := fun k => ((f k).start-a)/p.latency
+  have step {k t} (low : a ≤ (f k).start) (high : (f k).ready ≤ t) :
+      bin k < (t-a)/p.latency := by
+    unfold Fill.ready at high
+    have h := Nat.div_le_div_right (c:=p.latency)
+      (show (f k).start-a + p.latency ≤ t-a by omega)
+    rw [Nat.add_div_right _ p.delayed] at h
+    exact h
+  let position (x : X) : Fin ((d-a)/p.latency) × Fin p.channels :=
+    ⟨⟨bin (key x),step (used x).2 (ok.done _ (used x).1)⟩,(f (key x)).lane⟩
+  have apart {x y : X} (lane : (f (key x)).lane = (f (key y)).lane)
       (order : (f (key x)).start ≤ (f (key y)).start)
-      (eq : (f (key x)).start + i.val = (f (key y)).start + j.val) : x = y := by
+      (eq : bin (key x) = bin (key y)) : x = y := by
     apply distinct
     apply Classical.byContradiction
     intro ne
-    have h := ok.separate _ _ (used x) (used y) lane order ne
-    unfold Fill.ready at h
-    omega
+    have h := ok.separate _ _ (used x).1 (used y).1 lane order ne
+    exact Nat.ne_of_lt (step (used x).2 h) eq
   open Census.Code in
-    refine count (domain.pair (index _)) ((index _).pair (index _)) position ?_
-  rintro ⟨x,i⟩ ⟨y,j⟩ eq
+    refine count domain ((index _).pair (index _)) position ?_
+  intro x y eq
   obtain ⟨a,b⟩ := Prod.mk.inj eq
-  have same : (f (key x)).start+i.val = (f (key y)).start+j.val := congrArg Fin.val a
-  have xy : x = y := by
-    rcases Nat.le_total (f (key x)).start (f (key y)).start with h|h
-    · exact apart i j b h same
-    exact (apart j i b.symm h same.symm).symm
-  subst y
-  exact Prod.ext rfl (Fin.ext (Nat.add_left_cancel same))
+  rcases Nat.le_total (f (key x)).start (f (key y)).start with h|h
+  · exact apart b h (congrArg Fin.val a)
+  exact (apart b.symm h (congrArg Fin.val a.symm)).symm
+
+theorem area {d : Nat} (fit : n ≤ d/p.latency*p.channels) :
+    n*p.latency ≤ d*p.channels := by
+  have h := Nat.mul_le_mul_right p.latency fit
+  rw [Nat.mul_assoc,Nat.mul_comm p.channels,← Nat.mul_assoc] at h
+  exact Nat.le_trans h (Nat.mul_le_mul_right _ (Nat.div_mul_le_self d p.latency))
+
+theorem Fits.floor (ok : p.Fits need f d) (domain : Census.Code X n)
+    (key : X → K) (used : ∀ x, need (key x))
+    (distinct : ∀ x y, key x = key y → x = y) :
+    n*p.latency ≤ d*p.channels :=
+  area (ok.blocks domain key (a:=0) (fun x => ⟨used x,Nat.zero_le _⟩) distinct)
+
+theorem pitch {i j h : Nat} (rem : i%h = j%h) (lt : i < j) : i+h ≤ j := by
+  have xi := Nat.mod_add_div i h
+  have xj := Nat.mod_add_div j h
+  have q : i/h < j/h := by
+    apply Nat.lt_of_not_ge
+    intro inv
+    have := Nat.mul_le_mul_left h inv
+    omega
+  have more := Nat.mul_le_mul_left h q
+  rw [Nat.mul_succ] at more
+  omega
 
 /-- Keep a base calendar in integers and change the coordinates of
     all starts at once. No divisibility of the latency is needed. -/
@@ -99,18 +124,7 @@ theorem mono {i j : Nat} (le : i ≤ j) : s.time i ≤ s.time j :=
 
 theorem rotate {i j a : Nat} (same : (s.launch a i).lane = (s.launch a j).lane)
     (lt : i < j) : (s.launch a i).ready ≤ (s.launch a j).start := by
-  have gap : i+p.channels ≤ j := by
-    have rem : i%p.channels = j%p.channels := congrArg Fin.val same
-    have xi := Nat.mod_add_div i p.channels
-    have xj := Nat.mod_add_div j p.channels
-    have q : i/p.channels < j/p.channels := by
-      apply Nat.lt_of_not_ge
-      intro inv
-      have := Nat.mul_le_mul_left p.channels inv
-      omega
-    have more := Nat.mul_le_mul_left p.channels q
-    rw [Nat.mul_succ] at more
-    omega
+  have gap := pitch (h:=p.channels) (congrArg Fin.val same) lt
   rw [s.delivery]
   exact s.mono (Nat.add_le_add_left (Nat.mul_le_mul_right g gap) a)
 
