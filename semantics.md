@@ -4407,7 +4407,7 @@ envelope. In particular excess supply on fast ticks can benefit a
 rival that moves work between phases: do not simply clamp the refill
 to T in a lower bound.
 
-## Aligned widening function
+### Aligned widening function
 
 | Rule | Obligation | Reason |
 |---|---|---|
@@ -4415,7 +4415,7 @@ to T in a lower bound.
 | Result | Identical memory and ABI contract to Widen. | Specialize layout, never data. |
 | Charge | Worst-case sustained independent-call cost, including control, all masks, writes and return. | A backlogged batch with the next operands ready. |
 
-## Aligned widening function on AAPCS64
+### Aligned widening function on AAPCS64
 
 | Rule | Obligation | Reason |
 |---|---|---|
@@ -4518,3 +4518,29 @@ rate with bounded overhead permits only boundedly many extra
 touches, excess touch-plus-mint payments and singles combined.
 Within the strip family, choosing the largest legal g minimizes
 the number of instructions executed among these time ties.
+
+## The price of separate stores
+
+Replace every STP by two STRs and retarget the branch. Same inputs,
+ABI, normalized operations, dependency graph and structural period.
+Call a competing stream solo when on each hard input its trace incurs
+at least Q single surcharges. It need not use STRs. The split program
+belongs to that class; any run in the class must pay Q(m+w+e).
+
+Use exactly the paired bucket, including its original burst T−1.
+With T′ = T+2e, let c > 0 divide both T′ and every cumulative refill.
+A policy quantizing by T′ incurs a burst of at most T′−c: on any
+window both the credited supply and the number of openings times T′
+are multiples of c, and the latter is strictly below supply plus T′.
+If T′−c ≤ T−1 the split program therefore fits the old bucket.
+At constant rate r in (0,T] this proves the exact solo optimum
+Q(m+w+e)/r whenever c divides r and meets the conditions above.
+In particular c = 4 works for 3/6/1 at rate 16. This is a 10:9
+time ratio at saturation under one clock. It is not a claim about
+the ratio of any particular pair of hardware timings.
+
+With these costs and r=16, for any n calls the paired completion d
+beats every solo completion k in the sense
+16d + nQ ≤ 16k + 179. Thus nQ > 179 suffices for strict separation.
+The solo trace retires 10 + (17g + 3)Q/(8g) instructions. Both counts
+exclude the caller's BL or BLR.

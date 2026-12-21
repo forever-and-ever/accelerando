@@ -28,6 +28,13 @@ theorem endAfter (a : Nat) (xs : List X) : a ≤ finish w release charge a xs :=
   | cons x xs ih =>
     exact Nat.le_trans (Nat.le_trans (Nat.le_max_left ..) (Nat.le_add_right ..)) (ih _)
 
+theorem origins {a : Nat} (width : Nat) (release charge : X → Nat) (xs : List X) :
+    (book width release charge a xs).map Prod.snd = xs := by
+  induction xs generalizing a with
+  | nil => rfl
+  | cons x xs ih =>
+    rw [book,List.map_cons,ih]
+
 theorem booked {a : Nat} {xs : List X} {x : Nat × X}
     (mem : x ∈ book w release charge a xs) :
     release x.2*w ≤ x.1 ∧ x.1 + charge x.2 ≤ finish w release charge a xs := by

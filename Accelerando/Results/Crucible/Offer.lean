@@ -60,17 +60,10 @@ structure Offer (p : Tariff) (v : Refill p.peak) (requests : List Request) (d : 
 
 variable {p : Tariff} {v : Refill p.peak} {rs : List Request} {d : Nat}
 
-private theorem booked {a : Nat} (xs : List Request) (release : Request → Nat) :
-    (Service.book line.width release line.cost a xs).map Prod.snd = xs := by
-  induction xs generalizing a with
-  | nil => rfl
-  | cons x xs ih =>
-    rw [Service.book,List.map_cons,ih]
-
 theorem compete (ready : line.Regulated supply (amounts p) v Request.tick rs d) :
     Nonempty (Offer p v rs d) := by
   refine ⟨⟨AArch64.Stencil.Reg,inferInstance,Nat × Request,v.pulses.cursor line Request.tick rs,
-    Prod.snd,Request.path ∘ Prod.snd,v.pulses.placeAt line,booked _ _,
+    Prod.snd,Request.path ∘ Prod.snd,v.pulses.placeAt line,Service.origins _ _ _ _,
     fun _ _ => included _,ready.done.available,ready.done.legal,ready.charged⟩⟩
 
 theorem Offer.work (q : Offer p v rs d) (y) (m : y ∈ q.xs) :

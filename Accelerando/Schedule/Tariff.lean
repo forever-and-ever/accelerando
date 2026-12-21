@@ -49,12 +49,12 @@ theorem Metered.credit (paid : Metered v fees plan xs)
   intro x m
   exact Nat.le_of_eq (Bucket.bill.totalCost (paid.lengths x m)).symm
 
-theorem Metered.budget (paid : Metered v fees plan xs)
+theorem Metered.budget {price : Nat} (paid : Metered v fees plan xs)
     (run : Batch cap jobs plan xs d) (start : ∀ x ∈ xs, From a (plan x))
-    {units : X → Nat} (each : ∀ x ∈ xs, units x * T ≤ (fees x).sum) :
-    demand units xs * T ≤ v.credit d - v.credit a + (T-1) := by
+    {units : X → Nat} (each : ∀ x ∈ xs, units x * price ≤ (fees x).sum) :
+    demand units xs * price ≤ v.credit d - v.credit a + (T-1) := by
   refine Nat.le_trans ?_ (paid.credit run start)
-  have expand (ys : List X) : demand units ys * T = demand (fun x => units x*T) ys := by
+  have expand (ys : List X) : demand units ys * price = demand (fun x => units x*price) ys := by
     induction ys with
     | nil => simp [demand]
     | cons x ys ih =>

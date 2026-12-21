@@ -90,12 +90,12 @@ theorem attained (p : Tariff) (fit : Fit x g t) :
     (fees p (through g t)).sum = x.units*p.unit := by
   rw [balance,mints,writes,paired,Nat.zero_mul,Nat.add_zero,← Nat.mul_add,fit.sectors];rfl
 
-theorem admitted (fit : Fit x g t) :
-    Accounts x (execute x g (program x.mode g)) := by
-  intro s u ops valid ran
-  have ok := correct fit
-  cases ok.only valid ran
-  rw [writes,mints,← fit.sectors]
+theorem accounted (ok : Uniform f (contract x) ops)
+    (w : demand Stamped.writes ops = x.units) (m : demand Stamped.mints ops = x.units) :
+    Accounts x f := by
+  intro s u zs valid ran
+  have eq := ok.only valid ran
+  rw [eq,w,m]
   have size : (cells x).length = x.units := x.charged
   refine ⟨⟨cells x,(cells x).map (sector 16 u.data)⟩,⟨?_,?_⟩,
     Nat.le_of_eq size,by simpa only [List.length_map] using Nat.le_of_eq size⟩
@@ -111,5 +111,9 @@ theorem admitted (fit : Fit x g t) :
     exact ⟨⟨z*16+j.val-x.d,by omega⟩,by dsimp;omega⟩
   intro z one _
   exact .inr (List.mem_map_of_mem (List.count_pos_iff.mp (by change 0 < (cells x).count z;rw [one];decide)))
+
+theorem admitted (fit : Fit x g t) :
+    Accounts x (execute x g (program x.mode g)) :=
+  accounted (correct fit) ((writes ..).trans fit.sectors.symm) ((mints ..).trans fit.sectors.symm)
 
 end Accelerando.Crucible

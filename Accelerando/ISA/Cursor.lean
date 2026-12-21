@@ -31,6 +31,17 @@ def Runs (image : List I) (s : S) (trace : List I) (t : S) :=
 
 variable {c} {pc j k : Nat} {s t u : S} {image path front back : List I}
 
+theorem Path.fetched (a : c.Path image pc s front j t) : front ⊆ image := by
+  induction a with
+  | nil => simp
+  | cons atPc _ _ _ ih =>
+    exact List.cons_subset.mpr ⟨List.mem_iff_getElem?.mpr ⟨_,atPc⟩,ih⟩
+
+theorem Runs.fetched (a : c.Runs image s front t) : front ⊆ image := by
+  obtain ⟨_,_,p,last,rfl⟩ := a
+  exact List.append_subset.mpr ⟨p.fetched,List.cons_subset.mpr
+    ⟨List.mem_iff_getElem?.mpr ⟨_,last⟩,by simp⟩⟩
+
 theorem Path.thenDo (a : c.Path image pc s front j t) (b : c.Path image j t back k u) :
     c.Path image pc s (front ++ back) k u := by
   induction a with
