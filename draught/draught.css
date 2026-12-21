@@ -1,0 +1,110 @@
+/* Draught: the house web stylesheet. Primitives read only the tokens below. */
+@font-face { font-family: "Routed Gothic"; src: url("fonts/routed-gothic.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "PT Mono"; src: url("fonts/pt-mono.woff2") format("woff2"); font-display: block; }
+
+:root {
+  color-scheme: only light;
+  --case: #fff; --deck: #fff; --face: #fff; --photo: #fff;
+  --ink: #0b0b0b; --muted: #5c5c5c; --rule: #c8c8c8; --edge: #0b0b0b;
+  --bezel: #0b0b0b; --bezel-ink: #fff; --bezel-muted: #9a9a9a; --bezel-rule: #333; --bezel-field: #1a1a1a;
+  --display: #0b0b0b; --display-ink: #fff; --display-warn: #f4c300; --display-bad: #ff6a55;
+  --good: #1e7a56; --good-tint: #e0efe8; --good-ink: #fff;
+  --bad: #d23a2a; --bad-ink: #fff;
+  --attention: #f4c300; --attention-ink: #0b0b0b;
+  --live: #2341a8; --live-tint: #e0e5f6; --live-ink: #fff;
+  --managed: #a8306a; --managed-ink: #fff;
+  --focus: #2341a8;
+  --done: var(--good-tint); --done-line: var(--good);
+  --run: var(--live-tint); --run-line: var(--live);
+  --ready: var(--face); --ready-line: var(--ink);
+  --wait-line: var(--muted);
+  --faded: .45;
+  --gutter: 12px;
+  --label: "Routed Gothic", sans-serif;
+  --mono: "PT Mono", monospace;
+}
+
+*, ::before, ::after { box-sizing: border-box; }
+html { background: var(--case); color: var(--ink); font: 13px/1.35 var(--label); font-synthesis: none; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+a { color: inherit; text-underline-offset: .17em; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+:where(button, input, select, textarea) { margin: 0; font: inherit; color: inherit; border-radius: 0; }
+:where(input:not([type=checkbox], [type=radio], [type=range]), select) { height: 24px; padding: 0 2px; border: 0; border-bottom: 1px solid var(--edge); background: transparent; }
+:where(textarea) { border: 1px solid var(--edge); background: var(--face); }
+:where(input[type=checkbox], input[type=radio], input[type=range]) { accent-color: var(--ink); }
+:where(code, kbd, samp, pre) { font-family: var(--mono); }
+::placeholder { color: var(--muted); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Signals and states: a class sets the variables a primitive reads. */
+.good { --sig: var(--good); --sig-ink: var(--good-ink); }
+.bad { --sig: var(--bad); --sig-ink: var(--bad-ink); }
+.attention { --sig: var(--attention); --sig-ink: var(--attention-ink); }
+.live { --sig: var(--live); --sig-ink: var(--live-ink); }
+.managed { --sig: var(--managed); --sig-ink: var(--managed-ink); }
+.done { --state-fill: var(--done); --state-line: var(--done-line); }
+.running { --state-fill: var(--run); --state-line: var(--run-line); --state-weight: 1.5; }
+.ready { --state-fill: var(--ready); --state-line: var(--ready-line); --state-weight: 1.5; }
+
+.lbl, .rule-head, .ledger th { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+.lbl, .ledger th { color: var(--muted); white-space: nowrap; }
+
+.bezel { display: flex; align-items: center; gap: 16px; min-height: 34px; padding: 0 var(--gutter); background: var(--bezel); color: var(--bezel-ink); }
+.bezel :where(input:not([type=checkbox], [type=radio], [type=range]), select) { height: 22px; border-color: var(--bezel-muted); color: var(--bezel-ink); }
+.bezel ::placeholder { color: var(--bezel-muted); }
+.bezel :where(input[type=checkbox], input[type=radio], input[type=range]) { accent-color: var(--bezel-ink); }
+.mark { display: flex; align-items: center; gap: 8px; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; text-decoration: none; white-space: nowrap; }
+.mark::before { content: ""; width: 7px; height: 7px; background: var(--good); }
+.where { font: 12px var(--mono); white-space: nowrap; }
+.where > span { color: var(--bezel-muted); }
+.bezel nav { display: flex; align-self: stretch; }
+.bezel nav > a { display: grid; place-items: center; padding: 0 11px; color: var(--bezel-muted); text-decoration: none; }
+.bezel nav > a:hover, .bezel nav > a[aria-current] { color: var(--bezel-ink); }
+.bezel nav > a[aria-current] { background: var(--bezel-rule); box-shadow: inset 0 -2px var(--bezel-ink); }
+.bezel :focus-visible { outline-color: var(--bezel-ink); outline-offset: -2px; }
+
+.annunciator { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; padding: 4px var(--gutter) 4px calc(2 * var(--gutter)); background: var(--face); border-bottom: 1px solid var(--ink); box-shadow: inset var(--gutter) 0 var(--sig, var(--ink)); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+.annunciator > span { letter-spacing: 0; text-transform: none; }
+
+.deck { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 6px var(--gutter); background: var(--deck); border-bottom: 1px solid var(--ink); }
+.stage { padding: 8px var(--gutter) 20px; }
+
+/* Keys: square keycaps that travel when pressed. Every button is a key. */
+:where(button), .key { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 24px; padding: 0 9px; border: 1px solid var(--edge); border-bottom-width: 2px; background: var(--face); color: var(--ink); font-size: 10.5px; line-height: 1; letter-spacing: .07em; text-transform: uppercase; text-decoration: none; white-space: nowrap; cursor: pointer; user-select: none; }
+:where(button):hover, .key:hover { background: color-mix(in oklab, var(--face), var(--ink) 8%); }
+:where(button):active, .key:active { border-bottom-width: 1px; padding-top: 1px; }
+:where(button):disabled, .key:disabled { opacity: var(--faded); cursor: wait; }
+.keys { display: flex; }
+.keys > :is(.key, button) + :is(.key, button) { border-left-width: 0; }
+.key:is(.latched, .action, [aria-pressed=true]:not(.switch), [aria-current]) { background: var(--ink); border-color: var(--ink); color: var(--face); }
+.key.lit { background: var(--sig); border-color: var(--sig); color: var(--sig-ink); }
+.key.switch::before { content: ""; width: 7px; height: 7px; border: 1px solid var(--edge); background: var(--face); }
+.key.switch.on::before { background: var(--good); border-color: var(--good); }
+.bezel :is(:where(button), .key) { height: 22px; background: var(--bezel-field); border-color: var(--bezel-rule); color: var(--bezel-ink); }
+.bezel :is(:where(button), .key):hover { background: var(--bezel-rule); }
+
+.rule-head { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: inherit; }
+.rule-head::after { content: ""; flex: 1; border-top: 1px solid var(--rule); }
+
+table.ledger { border-collapse: collapse; }
+.ledger :is(td, th) { padding: 5px 14px 5px 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: middle; }
+.ledger th { font-weight: inherit; }
+
+.count { letter-spacing: .08em; text-transform: uppercase; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.count::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 5px; vertical-align: -1px; border: 1px solid var(--state-line, var(--wait-line)); background: var(--state-fill, var(--face)); }
+.count.dropped::before { border-style: dashed; opacity: var(--faded); }
+.meter { display: inline-flex; width: 180px; height: 10px; border: 1px solid var(--edge); background: var(--face); vertical-align: middle; }
+.meter > .fill { height: 100%; background: var(--state-line, var(--done-line)); }
+.meter > .run { height: 100%; background: repeating-linear-gradient(135deg, var(--run-line) 0 2px, transparent 2px 4px); }
+
+.readout { display: inline-block; padding: 3px 6px; background: var(--display); color: var(--display-ink); font: 12px/1.2 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.readout.dim { color: var(--bezel-muted); }
+.readout.warn { color: var(--display-warn); }
+.readout.bad { color: var(--display-bad); }
+.tape { display: inline-block; max-width: 100%; padding: 2px 6px 1px; overflow: hidden; background: var(--sig, var(--ink)); color: var(--sig-ink, var(--face)); font-size: 10px; line-height: 1.3; letter-spacing: .12em; text-transform: uppercase; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (pointer: coarse) {
+  :where(button), .key, :where(input:not([type=checkbox], [type=radio], [type=range]), select) { min-height: 40px; }
+}

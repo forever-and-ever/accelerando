@@ -2,22 +2,59 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Accelerando: Machine code with checked cost bounds</title>
-<meta name="description" content="What must every correct program pay? Each result pairs a lower bound with a callable implementation that meets it. The unit matters: a memory transfer and a model cycle answer different questions.">
+<title>Accelerando · Superoptimization with Lean</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A fast benchmark tells you who won. A proof of optimality has to exclude every correct rival, including programs nobody has written.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Accelerando: Machine code with checked cost bounds">
-<meta property="og:description" content="What must every correct program pay? Each result pairs a lower bound with a callable implementation that meets it. The unit matters: a memory transfer and a model cycle answer different questions.">
+<meta property="og:title" content="Accelerando · Superoptimization with Lean">
+<meta property="og:description" content="A fast benchmark tells you who won. A proof of optimality has to exclude every correct rival, including programs nobody has written.">
 <meta property="og:url" content="https://accelerando.eternalist.moe/">
 <link rel="canonical" href="https://accelerando.eternalist.moe/">
-<link rel="icon" href="./favicon.svg">
-<link rel="stylesheet" href="./galley.css">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/draught/draught.css">
+<link rel="stylesheet" href="/press.css">
 </head>
 <body>
-<header class="bezel"><a class="mark" href="./">Accelerando</a><nav><a href="./theory/">Theory</a><a href="./challenges/">Challenges</a><a href="https://github.com/forever-and-ever/accelerando">Source</a></nav></header>
-<main>
-<section class="masthead"><h1>Accelerando</h1><p>Machine code with checked cost bounds</p><p class="lede">What must every correct program pay? Each result pairs a lower bound with a callable implementation that meets it. The unit matters: a memory transfer and a model cycle answer different questions.</p><dl class="facts ledger"><div><dt>Theory</dt><dd><a href="theory/">What optimal means</a></dd></div><div><dt>Probe bounds</dt><dd><a href="https://github.com/forever-and-ever/accelerando/blob/c91f2491c3bed19f546bff4324015c3920f2507a/examples/scans.md">JSON escaping and ASCII detection</a></dd></div><div><dt>Challenges</dt><dd><a href="challenges/#json-prefix">JSON escape scan</a><br><a href="challenges/#sad16">16×16 video SAD</a><br><a href="challenges/#raid5">RAID-5 page reconstruction</a></dd></div></dl></section>
-<footer class="colophon">Revision <a href="https://github.com/forever-and-ever/accelerando/commit/c91f2491c3bed19f546bff4324015c3920f2507a">c91f249</a> · MIT-0</footer>
+<header class="bezel">
+<a class="mark" href="/">Accelerando</a>
+<nav><a href="/utf8/">UTF-8</a><a href="/theory/">Theory</a><a href="https://github.com/forever-and-ever/accelerando">Source</a></nav>
+</header>
+<main class="stage">
+<h1>Superoptimization with Lean</h1>
+<p class="lead">How fast can a correct program run? Accelerando pairs a machine-code implementation with a proof that no correct rival can beat its time in a specified processor model.</p>
+
+<div class="spread">
+<section>
+<h2>What would a proof have to show?</h2>
+<p>For a deadline of four cycles, it takes two arguments. The proposed code must return the right answer by cycle four on every input. For each correct rival, there must be an input where three cycles cannot suffice.</p>
+<p>Counting reads alone would let a program waste a million register additions and still tie for first. Accelerando requires a <a href="/theory/">level 6 clock or stronger</a>: the instructions must fit together in one legal schedule.</p>
+<h2>Can UTF-8 validation keep up with memory?</h2>
+<p><span class="tape live">In progress</span> AVX2 on AMD Zen 2</p>
+<p>Take a valid UTF-8 string. Change any byte to <code>FF</code> and it becomes invalid. A validator that skipped that byte would give the same answer twice.</p>
+<p>Every byte has to reach the validator. Can it check a stream of fresh buffers as fast as it can fetch them?</p>
+<p><a href="/utf8/">Inside the UTF-8 experiment</a></p>
+</section>
+
+<section>
+<h2>Why three cycles become four</h2>
+<p>Instruction A takes two cycles. Three one-cycle instructions need its result, but only two can start per cycle.</p>
+<figure>
+<table class="timing" aria-label="Earliest legal schedule">
+<thead><tr><th scope="col">Cycle</th><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th><th scope="col">4</th></tr></thead>
+<tbody>
+<tr><th scope="row">Producer</th><td colspan="2" class="running">A</td><td></td><td></td></tr>
+<tr><th scope="row">Unit 1</th><td></td><td></td><td class="done">B</td><td class="done">D</td></tr>
+<tr><th scope="row">Unit 2</th><td></td><td></td><td class="done">C</td><td></td></tr>
+</tbody>
+</table>
+<figcaption>Only two slots remain after A finishes if the deadline is cycle three. B, C and D need three slots.</figcaption>
+</figure>
+<p>Every dependency chain fits in three cycles. Each unit has enough capacity over those three cycles. The problem is <em>when</em> that capacity is available.</p>
+<p>Lean checks that the schedule above works and no shorter schedule exists for these four operations. Excluding faster programs that use different operations takes a separate proof.</p>
+<p><a href="https://github.com/forever-and-ever/accelerando/blob/ddb4bf70cae9589b02b89a7648d83ab7f18a880d/Accelerando/Schedule/Examples.lean">Read the proof</a> · <a href="/theory/#replay">Replay it</a></p>
+</section>
+</div>
 </main>
+<footer><a href="https://github.com/forever-and-ever/accelerando/commit/ddb4bf70cae9589b02b89a7648d83ab7f18a880d">ddb4bf7</a> · MIT-0</footer>
 </body>
 </html>

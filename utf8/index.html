@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UTF-8 at memory speed? · Accelerando</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="An AVX2 validator has to catch malformed sequences across vector boundaries. Can it do that as fast as fresh cache lines arrive?">
+<meta property="og:type" content="website">
+<meta property="og:title" content="UTF-8 at memory speed? · Accelerando">
+<meta property="og:description" content="An AVX2 validator has to catch malformed sequences across vector boundaries. Can it do that as fast as fresh cache lines arrive?">
+<meta property="og:url" content="https://accelerando.eternalist.moe/utf8/">
+<link rel="canonical" href="https://accelerando.eternalist.moe/utf8/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/draught/draught.css">
+<link rel="stylesheet" href="/press.css">
+</head>
+<body>
+<header class="bezel">
+<a class="mark" href="/">Accelerando</a>
+<nav><a href="/utf8/" aria-current="page">UTF-8</a><a href="/theory/">Theory</a><a href="https://github.com/forever-and-ever/accelerando">Source</a></nav>
+</header>
+<main class="stage">
+<h1>UTF-8 at memory speed?</h1>
+<p class="lead">Given any byte string, return one bit: is the entire string well-formed <a href="https://www.rfc-editor.org/rfc/rfc3629#section-4">UTF-8</a>?</p>
+<p><span class="tape live">In progress</span> x86-64 · AVX2 · System V AMD64</p>
+
+<div class="spread">
+<section>
+<h2>A character split across two loads</h2>
+<figure>
+<table class="bytes" aria-label="Hex bytes across a 32-byte vector boundary">
+<thead><tr><th scope="col">Offset</th><th scope="col">31</th><th scope="col">32</th><th scope="col">33</th><th scope="col">34</th></tr></thead>
+<tbody>
+<tr><th scope="row">U+10000</th><td>F0</td><td class="done">90</td><td>80</td><td>80</td></tr>
+<tr><th scope="row">Overlong</th><td>F0</td><td class="bad">8F</td><td>80</td><td>80</td></tr>
+</tbody>
+</table>
+<figcaption>The vector ends at offset 31. After <code>F0</code>, the next byte must lie in <code>90–BF</code> (hex). The second row encodes a value in four bytes when three suffice.</figcaption>
+</figure>
+<p>The validator checks each byte against the previous three, even across a vector boundary. A final check rejects an unfinished character. Short inputs use private scratch space; the caller supplies no padding.</p>
+<h3>Two tests, one threshold</h3>
+<p>If the byte two places back is at least <code>E0</code>, or the byte three places back is at least <code>F0</code>, both the previous and current bytes must be continuations.</p>
+<p>The AVX2 instruction <code>VPAVGB</code> averages unsigned bytes, rounding up. Average the first of those two earlier bytes with <code>FF</code>:</p>
+<pre>avg(DF, FF) = EF
+avg(E0, FF) = F0</pre>
+<p>Now both tests use <code>F0</code>. Take the larger of the average and the byte three places back, then compare once. The vector handles 32 positions in parallel.</p>
+</section>
+
+<section>
+<h2>The speed limit</h2>
+<p>Consider a batch of independent 8 KiB buffers, all ready at the start and aligned to 64 bytes. Each contains 128 cache lines. The input is fresh; code and constants are hot. No cached copy or prior summary can reveal the bytes.</p>
+<p>On any valid string, replacing even one byte with <code>FF</code> changes the answer. A correct rival therefore needs every line, however it branches or orders its reads.</p>
+<p>Suppose each 64-byte line occupies one of <code>H</code> channels for <code>L</code> cycles. Fetching <code>Q</code> lines by cycle <code>D</code> requires</p>
+<p class="equation"><code>Q × L ≤ D × H</code></p>
+<p>The left side counts channel time the validator needs. The right side counts all the channel time available. This bound even gives a rival free computation between reads.</p>
+<h3>Proof status</h3>
+<p>The development version has a Lean correctness proof for every slice length, including zero. Lean reduces the vector check to a finite SAT query: is there any four-byte window where the circuit disagrees with the local rule? A checked unsatisfiability certificate rules that out. The proof trusts native execution of the checker.</p>
+<p>The timing model allows up to 16 channels and assumes <code>L ≥ 9H</code>. The prototype schedules requests, line arrivals, vector work and returns together. Its decisions depend on lengths, not byte values. The target is <code>L/H</code> cycles per line over a long stream, with a fixed allowance for startup and drain.</p>
+<p>Does that clock describe AMD Zen 2? A reader that outruns the predicted limit would refute it as a physical floor. The inequality says nothing about buffers already in cache.</p>
+<p><a href="/theory/">How to certify a time minimum</a></p>
+</section>
+</div>
+</main>
+<footer><a href="https://github.com/forever-and-ever/accelerando/commit/ddb4bf70cae9589b02b89a7648d83ab7f18a880d">ddb4bf7</a> · MIT-0</footer>
+</body>
+</html>

@@ -3,21 +3,80 @@
 <head>
 <meta charset="utf-8">
 <title>What optimal means · Accelerando</title>
-<meta name="description" content="What must every correct program pay? Each result pairs a lower bound with a callable implementation that meets it. The unit matters: a memory transfer and a model cycle answer different questions.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="At level 6, one schedule must satisfy all timing constraints. At level 7, a controller must make those decisions without knowing the future.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="What optimal means · Accelerando">
-<meta property="og:description" content="What must every correct program pay? Each result pairs a lower bound with a callable implementation that meets it. The unit matters: a memory transfer and a model cycle answer different questions.">
+<meta property="og:description" content="At level 6, one schedule must satisfy all timing constraints. At level 7, a controller must make those decisions without knowing the future.">
 <meta property="og:url" content="https://accelerando.eternalist.moe/theory/">
 <link rel="canonical" href="https://accelerando.eternalist.moe/theory/">
-<link rel="icon" href="../favicon.svg">
-<link rel="stylesheet" href="../galley.css">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/draught/draught.css">
+<link rel="stylesheet" href="/press.css">
 </head>
 <body>
-<header class="bezel"><a class="mark" href="../">Accelerando</a><nav><a href="../theory/" aria-current="true">Theory</a><a href="../challenges/">Challenges</a><a href="https://github.com/forever-and-ever/accelerando">Source</a></nav></header>
-<main>
-<article class="paper"><h1>What optimal means</h1><p>Give a rival the same interface. It can branch on the input, use different instructions, spill registers, consult constants or call helpers. It owes the caller a normal return, the right answer and the state the ABI preserves. Access permissions apply throughout. An inline region can have a different contract: a register the ABI allows a function to overwrite might still be live at a particular call site.</p><p>The witness must work on every legal input and every path must cost at most C. For each correct rival, one legal execution costing at least C is enough. When both proofs hold, C is the minimum worst-case cost. There may be ties. A minimum need not win on every input.</p><p>A cost profile applies the same test separately to each class of inputs. For the JSON scan, fix both the length and the first escape position. A competitor must still work for every string. To beat a bound, it must lower the worst cost in that class.</p><p>For example, suppose a video routine returns zero for two identical blocks. If it skipped one sector, changing a pixel in that sector would leave the execution unchanged but require a different answer. Lean checks how this reasoning survives branches and writes to scratch memory. Relating a processor to the execution and accounting rules remains an explicit assumption.</p><p>Model cycles are predictions. We freeze a clock, score held-out implementations and report its largest error factor in either direction. The target is 1.2×. The tests use the original region predictions and recorded harnesses. They do not establish an error bound for other implementations or a hardware speed record.</p></article>
-<footer class="colophon">Revision <a href="https://github.com/forever-and-ever/accelerando/commit/c91f2491c3bed19f546bff4324015c3920f2507a">c91f249</a> · MIT-0</footer>
+<header class="bezel">
+<a class="mark" href="/">Accelerando</a>
+<nav><a href="/utf8/">UTF-8</a><a href="/theory/" aria-current="page">Theory</a><a href="https://github.com/forever-and-ever/accelerando">Source</a></nav>
+</header>
+<main class="stage">
+<h1>What optimal means</h1>
+<p class="lead">A program, a workload and a clock define the price. A proof must also say who is allowed to compete.</p>
+<div class="spread">
+<section>
+<h2>Level 6 · Joint scheduling</h2>
+<p>A clock answers one question: can this execution finish by cycle <code>D</code>? Each operation needs a start time and a choice of execution units. Producer results must be ready before use. All reservations must fit, including those for setup and return.</p>
+<p>For a <a href="https://github.com/forever-and-ever/accelerando/blob/ddb4bf70cae9589b02b89a7648d83ab7f18a880d/Accelerando/Core/Deadline.lean">worst-case minimum</a>, the two sides of the proof differ:</p>
+<h3>One implementation, every input</h3>
+<p>Check the linked code against the <a href="https://github.com/forever-and-ever/accelerando/blob/ddb4bf70cae9589b02b89a7648d83ab7f18a880d/Accelerando/Core/Contract.lean">caller’s contract</a>. It must return the right answer safely and preserve the required state. Show that every legal run admits a <a href="https://github.com/forever-and-ever/accelerando/blob/ddb4bf70cae9589b02b89a7648d83ab7f18a880d/Accelerando/Schedule/Plan.lean">schedule</a> finishing by <code>D</code>.</p>
+<h3>Every competitor, one hard input</h3>
+<p>For each correct rival, find a legal run that needs at least <code>D</code> cycles under every schedule. The input can differ by rival. Several implementations can tie.</p>
+<p>Rivals can branch, use different instructions or spill and restore registers. The instruction decoder used to check one implementation cannot define the competition by accident.</p>
+<h3>Changing the workload</h3>
+<p>A pipelined operation can take 240 cycles and still start once per cycle. Feed each result into the next call and the interval becomes 240 cycles. The <a href="/utf8/">UTF-8 experiment</a> asks about independent buffers.</p>
+</section>
+<section>
+<h2>Level 7 · Decisions without foresight</h2>
+<p>In cycle one, a job needs either unit A or unit B for two cycles. In cycle two, another job arrives that needs a particular unit for one cycle. Which unit it needs is a surprise.</p>
+<p>A scheduler that knows the whole trace can leave the right unit free. Two cycles suffice. A controller choosing in real time can guess wrong and need a third cycle.</p>
+<p>Lean proves that <a href="https://github.com/forever-and-ever/accelerando/blob/ddb4bf70cae9589b02b89a7648d83ab7f18a880d/Accelerando/Schedule/Prophecy.lean">no causal controller can guarantee two</a>. One that always takes A first and schedules the second job in cycle three works for both inputs.</p>
+<h2>What the solver proves</h2>
+<p>A solver can propose a schedule. Lean checks the assignments and capacities. To reject a deadline for a fixed graph, the <a href="https://github.com/forever-and-ever/accelerando/blob/ddb4bf70cae9589b02b89a7648d83ab7f18a880d/Accelerando/Schedule/Exclude.lean">checker</a> can rule out placements, split the alternatives and count the remaining slots. A timeout proves nothing.</p>
+<p>To exclude other programs, the lower bound has to follow from the contract. Giving rivals more power is safe if even that stronger machine cannot beat the deadline.</p>
+<h2 id="replay">Replay the examples</h2>
+<p>With the <a href="https://github.com/forever-and-ever/accelerando/blob/ddb4bf70cae9589b02b89a7648d83ab7f18a880d/lean-toolchain">pinned Lean version</a>, run these commands in the <a href="https://github.com/forever-and-ever/accelerando">repository</a>:</p>
+<pre>lake build Accelerando.Schedule.Examples
+lake build Accelerando.Schedule.Prophecy</pre>
+</section>
+</div>
+<div class="spread">
+<section>
+<h2>Which clock?</h2>
+<table class="ledger">
+<thead><tr><th scope="col">Level</th><th scope="col">Question</th></tr></thead>
+<tbody>
+<tr><th scope="row">0</th><td>Which input differences matter?</td></tr>
+<tr><th scope="row">1</th><td>How many memory transfers are necessary?</td></tr>
+<tr><th scope="row">2</th><td>How many instructions execute?</td></tr>
+<tr><th scope="row">3</th><td>What do their individual prices add up to?</td></tr>
+<tr><th scope="row">4</th><td>How long must each resource stay busy?</td></tr>
+<tr><th scope="row">5</th><td>What do resource limits and dependency chains predict separately?</td></tr>
+<tr><th scope="row">6</th><td>Can a single schedule meet all constraints?</td></tr>
+<tr><th scope="row">7</th><td>When will a fixed policy finish from a specified initial state?</td></tr>
+<tr><th scope="row">8</th><td>When does a specific clocked hardware design finish?</td></tr>
+</tbody>
+</table>
+</section>
+<section>
+<h2>What survives a change of clock?</h2>
+<p>Suppose a <a href="https://github.com/forever-and-ever/accelerando/blob/ddb4bf70cae9589b02b89a7648d83ab7f18a880d/Accelerando/Schedule/Policy.lean">controller</a> must obey the level 6 scheduling rules. It can lose options by having to decide early, but it cannot gain any. The lower bound survives. The implementation still has to meet it under the controller.</p>
+<p>Accelerando requires level 6 or higher for a time result. The levels describe what a clock models, not how accurately it predicts a processor.</p>
+<h3>Testing the model</h3>
+<p>Freeze the clock, predict unseen implementations and report the misses. A faster run on silicon can expose a missing constraint even if the theorem still holds.</p>
+<p>Check the workload too. A hot buffer, a new buffer on each call and a sequence of calls that depend on one another are three different experiments.</p>
+</section>
+</div>
 </main>
+<footer><a href="https://github.com/forever-and-ever/accelerando/commit/ddb4bf70cae9589b02b89a7648d83ab7f18a880d">ddb4bf7</a> · MIT-0</footer>
 </body>
 </html>
