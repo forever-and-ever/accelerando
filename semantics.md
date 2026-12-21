@@ -6662,3 +6662,73 @@ split, third quarter, first tail and last line. Use 256 KiB, 256 KiB
 plus 64, 80 MiB and 80 MiB plus 64, ordinary pages, 21 shuffled
 rounds. Report the full path fraction reached by each exit; physical
 cache state after early exits is not assumed fresh.
+
+## Service identification experiment
+
+Distinguish a moving memory price from a fixed core bottleneck on
+one Zen 2 machine. These are falsifiable hardware forecasts. They
+are not hypotheses of the schedule proofs. Use cycles per 64-byte
+line and symmetric multiplicative errors on cell medians. Keep
+one 256 KiB resident control and two displacements (64 MiB and
+64 MiB + 3584 bytes) under ordinary and requested huge pages.
+Observe backing; use the request, not the outcome, as the label.
+
+With H pairs of explicit lead, consider the empirical family
+
+    T = max(p, g, τ/(2H)).
+
+The experiment counts nominal hint distance, not the formal 40
+launches of safe lookahead. τ is an effective fitted parameter,
+not an identified memory latency. A price for one access pattern
+is never inferred to be a physical floor on all rivals.
+
+Vary g on the XOR reduction of the two-front checkpointed image.
+At H = 28 insert 0, 20, 48, 80, 128 or 176 one-byte NOPs per pair;
+alternatively add 6, 8, 11 or 14 serial three-cycle nominal integer
+multiplies in an independent loop-carried chain. Measure g directly
+on the warm control (16 calls per reading); do not infer it from
+the counts. At lowest g vary H to 12, 16, 20 and 24 by moving both
+hint addresses and adjusting the prologue and hint handoff. Also
+measure H = 12 with 128 NOPs and with 11 multiplies. Keep load
+offsets and coverage; verify the returned checksums including the
+doubled seam. Use fresh physical space for a short 8 MiB (+ the
+same displacement residual) NOP probe before the timed call, and
+another after. Preserve the split modulo 2 MiB. Include a separate
+four-stripe probe of the same length. Rotate among disjoint regions,
+shuffle the long arms, and place a real validity call between its
+two probes in validation. Time two independent truth controls,
+the checkpointed and single-front validators, on identical data.
+The single-front uses its own NOP reduction.
+
+Run one foreground rank. Vary memory demand with zero, one or two
+other ranks each reading a private 96 MiB arena at a specified
+target duty. Record delivered reader bandwidth and placement.
+Group training by (peers, target active percent): (0,0), (1,60),
+(2,90). Do not time either validator on the large arrays here.
+Use 11 independently shuffled rounds in every cell. Freeze the
+parameters before running (1,15), (1,100), (2,65), (2,100).
+Test the following rule on the latter states without refitting:
+
+* For each page policy and displacement, learn the median ratio
+  of long control (zero extra NOPs, H = 28) to
+  leading matched probe, over training-state medians. Do this
+  for each front pattern and also with the four-stripe probe.
+  Use this scalar times the leading probe as p. Use training
+  medians of cached costs for g on the sweep and model floors
+  8 (paired), 9 (single) on validators. Select integer τ in
+  0…600 minimizing summed absolute log error on the training
+  lead sweep including H = 28, smaller wins ties. Use the same τ
+  for the two-front validator; single-front uses max(p,9).
+* Report all holdout medians, including both delay mechanisms
+  and the lead variants. Also score fixed τ = 320 and zero.
+  For validators compare the primary rule with a four-stripe
+  substitution, the hindsight minimax constant per validator and
+  the previous call (rounds after the first, within the same cell).
+  Report geometric mean symmetric error as well as the maximum.
+  Compare previous-call and leading-probe round errors on identical
+  rounds. Use the trailing probe for drift only.
+* Require at least a 1.5× range over load states at fixed geometry,
+  maximum error ≤ 1.10× on validator cell medians and lower mean
+  log error than each null at its corresponding resolution to
+  call the transfer successful. Insufficient range is inconclusive.
+  Separately score the sweep at 1.10×. Preserve all failures.

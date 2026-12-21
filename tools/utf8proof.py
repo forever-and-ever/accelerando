@@ -237,6 +237,8 @@ def assemble(
             "-Wextra",
             "-Werror",
             "-O3",
+            "-iquote",
+            tmp,
             HERE / source,
             unit,
             *extra,
