@@ -6756,3 +6756,58 @@ slowdown too. Do not pool a deliberately contended machine with
 an otherwise idle one for a speed or economic claim. Freeze all
 inputs before measuring. Run malformed-seam controls separately
 from timings.
+
+## Parameterized hint distance
+
+For the checkpointed image certify H = 12, 16 and 28 pairs.
+The split z, the checked pair count a and every test and data
+address are independent of H. Shift branch destinations by the
+number of removed prologue instructions. Seed the two hint pointers
+at (H+1) lines after the start and H lines after the split; for
+i = 0…H issue the hints for lines i and z+i−1. Before each pair
+with i+H < a request lines i+H+1 and z+i+H; otherwise request
+q−56 + 2(i+H−a) and its successor. For arbitrary byte lengths
+interpret the latter offsets relative to the start of the last
+3584 bytes. All hints, including unused ones, must remain inside
+the input. Use identical all-length validity and safety contracts.
+
+For q integral lines the distinct launch count before the common
+tail, with k pairs executed, is
+
+    2H + 2 + 2k − min(58 + 2a − q, max(0,k+H+2−z)).
+
+On full completion charge q instead. The shared tail prefetch
+at distance 24 must witness every additional launch. Do not import
+the 28-pair transit guarantee for an entry with shorter reach.
+
+For the 15-tick pair calendar let R = min(40,2H−13) and
+D = R+12. Choose the gap g = 8 and the safe reach h = R.
+With B active launches the per-call drain is at most D line
+prices. Use ticks t < 24 unchanged. For t ≥ 24, set
+
+    s(t) = t + 8(R+9) + min(⌊(t−46)/15⌋, a−90).
+    wall(t) = s(t) + (24 if s(t) ≥ 8B else 0).
+
+All natural subtractions saturate at zero. The taper depends on
+the original input length, not the stopping index. Only the gap
+between calls uses B. The last 90 pair periods have no added tick:
+90 is the excess 538−8×56 of the final drain over the tail's
+line budget. Check every probe against the physical ranks. In
+particular, a hint at offset 2 in a tail row may request rank
+j+24. It must precede that launch, not just its use. The hardware
+fit of a transit parameter is not used in this construction.
+
+| H | R | D | front through first checkpoint (exclusive) |
+|---:|---:|---:|---:|
+| 12 | 11 | 23 | 81 instructions |
+| 16 | 19 | 31 | 89 instructions |
+| 28 | 40 | 52 | 113 instructions |
+
+The saturation envelope is a common tight rate for the original
+and guarded machines. At line price P/Q this requires P ≥ 8Q
+and transit ≤ RP/Q. A shorter hint lead reserves fewer early
+launches but supports less transit latency. The stopped-path
+dynamic length changes by 2(H−28) instructions. The shift for
+uniform single-line mutations is D+60 line prices. The 1.10 mean
+ratio holds at q ≥ 20(D+60): 1,660, 1,820 or 2,240 lines respectively,
+for any fraction of such calls and a clean base otherwise.

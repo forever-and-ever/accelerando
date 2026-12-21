@@ -55,13 +55,15 @@ private theorem endAt (b : Nat) (big : 512 ≤ q) :
   rw [same] at h
   exact once h _ _
 
-theorem prologuePaid (b : Nat) (big : 512 ≤ q) :
-    Receipt (tagged q b (code entry ++ start (b*64) (q*64))) prologue
-      (permits ++ shift 24 reads) := by
-  have prep : Receipt (tagged q b (code entry ++ code seed ++ exposed (b*64) (seam (q*64)) 0 29))
-      (reel preTile 24 0 1) permits := by
-    rw [enter b big]
-    exact once prePaid.1 0 24
+theorem prologuePaid (z : Pitch) (b : Nat) (big : 512 ≤ q) :
+    Receipt (tagged q b (code entry ++ start (b*64) (q*64) z)) (prologue z)
+      (announced z ++ shift 24 reads) := by
+  have prep : Receipt (tagged q b (code entry ++ code (point z) ++ exposed (b*64) (seam (q*64)) 0 (z.lead+1)))
+      (reel (Dual.prep z) 24 0 1) (announced z) := by
+    rw [enter z b big]
+    have zero : shift 0 (announced z) = announced z := by cases z <;> rfl
+    rw [← zero]
+    exact once (prePaid z).1 0 24
   have openAt := once firstPaid.1 24 22
   rw [← warmHead b q] at openAt
   have run := prep.append openAt
@@ -83,7 +85,7 @@ theorem exitPaid (b : Nat) (big : 512 ≤ q) :
 
 theorem actual (b : Nat) (big : 512 ≤ q) :
     Receipt (tagged q b (direct (b*64) (q*64))) (strip (pairs q)) (docket q) := by
-  have run := ((prologuePaid b big).append (main b 0 (pairs q) big (by omega))).append
+  have run := ((prologuePaid .h28 b big).append (main b 0 (pairs q) big (by omega))).append
     (exitPaid b big)
   simp only [direct,strip,stage,outflow,docket,count big,append,List.append_assoc] at run ⊢
   exact run

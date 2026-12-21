@@ -17,13 +17,13 @@ private theorem finish (s : Vex.State) :
 private theorem log (s : Vex.State) :
     trace s fourth = group (gpr s.cpu 1) 0 fourth := by rfl
 
-theorem close {image : List Op} {pc : Nat} (atEnd : Cursor.Linear linear image pc fourth)
-    (test : image[pc+17]? = some loop) (law : LaneLaw) (big : 32768 ≤ d.n)
-    (h : Return d s i) (more : i < depth d.n) :
-    ∃ t, (cursor e Text.constants).Track observe image pc s (group (d.ptr+high d.n i) 0 fourth ++ code [loop])
-      (if i+1 < depth d.n then 339 else pc+18) t ∧ Flow d t (i+1) ∧
+theorem close {z : Pitch} {image : List Op} {pc : Nat} (atEnd : Cursor.Linear linear image pc fourth)
+    (test : image[pc+17]? = some (.branch .above z.pc true)) (law : LaneLaw) (big : 32768 ≤ d.n)
+    (h : Return d s i z) (more : i < depth d.n) :
+    ∃ t, (cursor e Text.constants).Track observe image pc s (group (d.ptr+high d.n i) 0 fourth ++ code [.branch .above z.pc true])
+      (if i+1 < depth d.n then z.pc else pc+18) t ∧ Flow d t (i+1) z ∧
       t.cpu.carry = some false := by
-  have bounds := range big more
+  have bounds := range big more z
   have frame := d.fits
   have x := d.loadAt s h.same h.right (high d.n i+32) 32 (by omega) (by omega) (by omega)
   have safe : Safe e s fourth := by
@@ -38,8 +38,8 @@ theorem close {image : List Op} {pc : Nat} (atEnd : Cursor.Linear linear image p
     rw [flag,h.count,decide_eq_false (by omega)]
   have keep : Frozen [2,7,9] [] fourth := by decide +kernel
   have jump := branchAt (e:=e) (bank:=Text.constants) (s:=act s fourth) (pc:=pc+17)
-    (p:=image) (dst:=339) (cc:=.above) (wide:=true)
-    (j:=if i+1 < depth d.n then 339 else pc+18)
+    (p:=image) (dst:=z.pc) (cc:=.above) (wide:=true)
+    (j:=if i+1 < depth d.n then z.pc else pc+18)
     test (by rw [known]; rfl) (by simp only [branch,h.count]; split <;> split <;> omega)
   refine ⟨_,scan.link jump,⟨h.toFixed.through (by decide +kernel),big,
     (keep.g (by decide : 7 ∈ [2,7,9])).trans h.left,?_,?_,

@@ -3,7 +3,7 @@ import Accelerando.Results.Utf8.Brake.Optimum
 
 namespace Accelerando.Utf8.Brake
 open Joint Stencil
-open Dual (gear fork pairs surveyed)
+open Dual (fork pairs surveyed)
 
 def exposure (q j : Nat) :=
   if j < fork q then 2*j else if j < 2*fork q then 2*(j-fork q)+1 else j
@@ -37,21 +37,21 @@ private theorem repair (yes : Valid (block (q*64) (offset b x))) (short : j+1 < 
 
 /-- A localized change can move the first failed lane past the end
     of its line. It cannot survive the next three bytes. -/
-theorem exposureBound (big : 512 ≤ q) (lt : j < q)
+theorem exposureBound (z : Pitch) (big : 512 ≤ q) (lt : j < q)
     (yes : answer (b*64) (q*64) x = 1)
     (agree : ∀ k, k ≠ j → sector 64 x (b+k) = sector 64 y (b+k))
     (changed : answer (b*64) (q*64) x ≠ answer (b*64) (q*64) y) :
-    bill b q y ≤ exposure q j+61 := by
+    bill z b q y ≤ exposure q j+61 := by
   let k := cutAt b q y
   have fits : k ≤ pairs q := bound _ _ big
-  have lim := size big fits
+  have lim := size z big fits
   have := Dual.split big
   have valid : Valid (block (q*64) (offset b x)) := by
     unfold answer at yes
     split at yes
     · assumption
     contradiction
-  change charge q k ≤ _
+  change charge z q k ≤ _
   apply Nat.le_of_not_gt
   intro slow
   unfold exposure at slow
@@ -70,23 +70,23 @@ theorem exposureBound (big : 512 ≤ q) (lt : j < q)
   have width : r-fork q*64 < 64*(k-1) := by split at slow <;> omega
   simpa only [Nat.add_sub_of_le place] using finish.2 _ width
 
-variable {s : Sluice} {p : Pool} {fault : Nat → Fresh.Data}
+variable (z : Pitch) {s : Sluice} {p : Pool} {fault : Nat → Fresh.Data}
 
-def cost (s : Sluice) (b q : Nat) := time (Pacer.eager gear s) b q
+def cost (s : Sluice) (b q : Nat) := time z (Pacer.eager z.gear s) b q
 
-theorem profile (rate : s.Rate p) (cover : (gear.guard s).Rate p)
+theorem profile (rate : s.Rate p) (cover : (z.gear.guard s).Rate p)
     (big : 512 ≤ q) (yes : answer (b*64) (q*64) x = 1)
     (bad : Dual.hidden b q x fault) (other : Dual.Test s b q) :
-    Dominates (List.range q) (fun j => cost s b q (fault j)*p.channels)
-      (fun j => other.deadline (fault j)*p.channels) (112*p.latency) := by
+    Dominates (List.range q) (fun j => cost z s b q (fault j)*p.channels)
+      (fun j => other.deadline (fault j)*p.channels) ((z.drain+60)*p.latency) := by
   apply (bad.rankCost other rate).dominate List.nodup_range (exposure q)
   · intro j hj
     rw [List.length_range]
     exact below big (List.mem_range.mp hj)
   · exact fun _ _ _ _ eq => distinct eq
   intro j hj
-  have bound := exposureBound big (List.mem_range.mp hj) yes (bad.localize j hj) (bad.changes j hj)
-  refine Nat.le_trans (response cover b (fault j)) ?_
+  have bound := exposureBound z big (List.mem_range.mp hj) yes (bad.localize j hj) (bad.changes j hj)
+  refine Nat.le_trans (response z cover b (fault j)) ?_
   rw [← Nat.add_mul]
   exact Nat.mul_le_mul_right _ (by omega)
 

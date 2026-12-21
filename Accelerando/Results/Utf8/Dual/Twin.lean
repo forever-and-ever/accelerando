@@ -24,12 +24,12 @@ private theorem send (s : Vex.State) (k : Nat) (atHint : gpr s.cpu 9 = gpr s.cpu
     Nat.add_zero,gpr] at *
   rw [atHint]; rfl
 
-structure Across (d : Buffer e) (s : Vex.State) (i : Nat) : Prop extends d.Fixed s where
+structure Across (d : Buffer e) (s : Vex.State) (i : Nat) (z : Pitch := .h28) : Prop extends d.Fixed s where
   left : gpr s.cpu 7 = d.ptr + low (i+1)
   right : gpr s.cpu 1 = d.ptr + high d.n i
   count : gpr s.cpu 6 = 64*(depth d.n-i)
-  far : i+1+28 < depth d.n → gpr s.cpu 9 = d.ptr + low (i+1+28)
-  y : gpr s.cpu 2 = d.ptr + next d.n i
+  far : i+1+z.lead < depth d.n → gpr s.cpu 9 = d.ptr + low (i+1+z.lead)
+  y : gpr s.cpu 2 = d.ptr + next d.n i z
   passed : Clear (s.cpu.v 0) ↔ surveyed d.bytes d.n i ∧ Band (good d.bytes) (low i) 64
 
 theorem cross (law : LaneLaw) (big : 32768 ≤ d.n) (h : Steered d s i) (more : i < depth d.n) :
@@ -73,19 +73,19 @@ private theorem sendRight (s : Vex.State) (k : Nat) (atHint : gpr s.cpu 2 = gpr 
     Nat.add_zero,gpr] at *
   rw [atHint]; rfl
 
-structure Return (d : Buffer e) (s : Vex.State) (i : Nat) : Prop extends d.Fixed s where
+structure Return (d : Buffer e) (s : Vex.State) (i : Nat) (z : Pitch := .h28) : Prop extends d.Fixed s where
   left : gpr s.cpu 7 = d.ptr + low (i+1)
   right : gpr s.cpu 1 = d.ptr + high d.n i
   count : gpr s.cpu 6 = 64*(depth d.n-i)
-  far : i+1+28 < depth d.n → gpr s.cpu 9 = d.ptr + low (i+1+28)
-  hint : gpr s.cpu 2 = d.ptr + lead d.n (i+1)
+  far : i+1+z.lead < depth d.n → gpr s.cpu 9 = d.ptr + low (i+1+z.lead)
+  hint : gpr s.cpu 2 = d.ptr + lead d.n (i+1) z
   passed : Clear (s.cpu.v 0) ↔ (surveyed d.bytes d.n i ∧ Band (good d.bytes) (low i) 64) ∧
     Band (good d.bytes) (high d.n i) 32
 
-theorem back (law : LaneLaw) (big : 32768 ≤ d.n) (h : Across d s i) (more : i < depth d.n) :
-    ∃ t, Path e 376 s (group (d.ptr+high d.n i) (next d.n i-high d.n i) third) 393 t ∧
-      Return d t i := by
-  have bounds := range big more
+theorem back {z : Pitch} (law : LaneLaw) (big : 32768 ≤ d.n) (h : Across d s i z) (more : i < depth d.n) :
+    ∃ t, Path e 376 s (group (d.ptr+high d.n i) (next d.n i z-high d.n i) third) 393 t ∧
+      Return d t i z := by
+  have bounds := range big more z
   have frame := d.fits
   have x := d.loadAt s h.same h.right (high d.n i) 0 (by omega) (by omega) (by omega)
   have safe : Safe e s third := by
@@ -93,7 +93,7 @@ theorem back (law : LaneLaw) (big : 32768 ≤ d.n) (h : Across d s i) (more : i 
     exact ⟨fetch h.y (by omega),x.safe 1 (by decide),trivial,trivial,trivial,trivial,
       trivial,trivial,trivial,trivial,trivial,trivial,trivial,trivial⟩
   have scan := walk (pc:=376) (by decide +kernel) safe
-  rw [sendRight s (next d.n i-high d.n i) (by rw [h.right,h.y]; omega),h.right] at scan
+  rw [sendRight s (next d.n i z-high d.n i) (by rw [h.right,h.y]; omega),h.right] at scan
   have keep : Frozen [1,6,7,9] [] third := by decide +kernel
   obtain ⟨dist,status⟩ := middle s
   refine ⟨_,scan,h.toFixed.through (by decide +kernel),
@@ -102,7 +102,7 @@ theorem back (law : LaneLaw) (big : 32768 ≤ d.n) (h : Across d s i) (more : i 
     (keep.g (by decide : 6 ∈ [1,6,7,9])).trans h.count,
     fun hi => (keep.g (by decide : 9 ∈ [1,6,7,9])).trans (h.far hi),?_,?_⟩
   · rw [dist]
-    exact (plus (b:=64) h.y (by omega)).trans (by rw [Nat.add_assoc,aim big])
+    exact (plus (b:=64) h.y (by omega)).trans (by rw [Nat.add_assoc,aim big z])
   rw [status,clear,h.passed,x.eval law h.tables (by omega)]
 
 end Accelerando.Utf8.Dual

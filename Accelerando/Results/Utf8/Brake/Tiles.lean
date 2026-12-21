@@ -3,16 +3,16 @@ import Accelerando.Results.Utf8.Dual.Tiles
 
 namespace Accelerando.Utf8.Brake
 open Joint Joint.Scoreboard Zen2 Zen2.Weir X86.Vex
-open Dual (wing rightOps loop)
+open Dual (wing rightOps)
 open Station (Receipt Record)
 
 set_option maxRecDepth 16384
 set_option maxHeartbeats 5000000
 
-def leftOps := tape 0 (group 64 0 left)
+def leftOps := tape 0 (group 64 0 (left .h28))
 def issue (a b c d x y : Nat) :=
-  tape 0 (code check) ++ leftOps.map (wing a b x) ++
-    rightOps.map (wing c d y) ++ tape 0 (code [loop])
+  tape 0 (code (check .h28)) ++ leftOps.map (wing a b x) ++
+    rightOps.map (wing c d y) ++ tape 0 (code [loop .h28])
 
 def probes (a b c d x y : Nat) : Record Nat :=
   [(.demand [b],6),(.demand [a,b],1),(.demand [a,b],0),(.demand [a,b],2),
@@ -41,7 +41,7 @@ theorem paid : Receipt (issue 0 1 2 3 0 1) tile (probes 0 1 2 3 0 1) ∧
     Pattern supply 15 15 14 carry tile :=
   Motif.inspect (by decide +kernel)
 
-def reject := tape 0 (code check ++ code stop)
+def reject := tape 0 (code (check .h28) ++ code stop)
 def quit := Station.tile reject <| [0,0,0,0].zip [0,3,4,5]
 
 theorem quitPaid : Receipt reject quit [] ∧

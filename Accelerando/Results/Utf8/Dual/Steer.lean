@@ -11,13 +11,13 @@ private theorem signals (s : Vex.State) :
 
 private theorem actions (s : Vex.State) : trace s first = group (gpr s.cpu 7) 0 first := by rfl
 
-theorem hints (h : Flow d s i) (more : i < depth d.n) :
-    let edge := decide (gpr s.cpu 6 < 1856)
-    (if edge then s.cpu.g 2 else s.cpu.g 9).toNat = d.ptr + ahead d.n i ∧
-    (if edge then BitVec.ofNat 64 (gpr s.cpu 2+64) else s.cpu.g 2).toNat = d.ptr + next d.n i := by
+theorem hints {z : Pitch} (h : Flow d s i z) (more : i < depth d.n) :
+    let edge := decide (gpr s.cpu 6 < 64+64*z.lead)
+    (if edge then s.cpu.g 2 else s.cpu.g 9).toNat = d.ptr + ahead d.n i z ∧
+    (if edge then BitVec.ofNat 64 (gpr s.cpu 2+64) else s.cpu.g 2).toNat = d.ptr + next d.n i z := by
   dsimp only
-  let endPair := decide (gpr s.cpu 6 < 1856)
-  have eq : endPair = decide (¬i+28 < depth d.n) := by
+  let endPair := decide (gpr s.cpu 6 < 64+64*z.lead)
+  have eq : endPair = decide (¬i+z.lead < depth d.n) := by
     unfold endPair
     rw [h.count,decide_eq_decide]; omega
   have x : (if endPair then s.cpu.g 2 else s.cpu.g 9).toNat =
@@ -28,9 +28,9 @@ theorem hints (h : Flow d s i) (more : i < depth d.n) :
     split <;> rfl
   have := h.hint
   have := d.fits
-  have := range h.size more
+  have := range h.size more z
   rw [x,y,eq,h.hint,exactWord (by omega)]
-  by_cases live : i+28 < depth d.n
+  by_cases live : i+z.lead < depth d.n
   · simp [live,ahead,next,h.far live]
   simp [live,ahead,next,Nat.add_assoc]
 

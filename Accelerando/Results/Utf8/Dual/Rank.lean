@@ -50,11 +50,11 @@ theorem outside (big : 512 ≤ q) (late : q-57 ≤ k) : slot q k = k := by
   have := split big
   unfold slot; dsimp only; (repeat' split) <;> omega
 
-def x (q i : Nat) := if i+28 < pairs q then i+29 else q-56+2*(i+28-pairs q)
-def y (q i : Nat) := if i+28 < pairs q then fork q+i+28 else q-56+2*(i+28-pairs q)+1
+def x (q i : Nat) (z : Pitch := .h28) := if i+z.lead < pairs q then i+z.lead+1 else q-56+2*(i+z.lead-pairs q)
+def y (q i : Nat) (z : Pitch := .h28) := if i+z.lead < pairs q then fork q+i+z.lead else q-56+2*(i+z.lead-pairs q)+1
 
-theorem locations (big : 512 ≤ q) (i : Nat) :
-    ahead (q*64) i = x q i*64 ∧ next (q*64) i = y q i*64 := by
+theorem locations (big : 512 ≤ q) (i : Nat) (z : Pitch := .h28) :
+    ahead (q*64) i z = x q i z*64 ∧ next (q*64) i z = y q i z*64 := by
   simp only [ahead,next,lead,high,low,middle big,count big,x,y]
   split <;> omega
 

@@ -18,7 +18,9 @@ private theorem lookahead (big : 512 ≤ q) (long : 58 ≤ j) (valid : j < q) :
   · let i := pairs q-28+(j-(q-56))/2
     have tail : ¬ i+28 < pairs q := by unfold i; omega
     refine ⟨i,by unfold i; omega,by unfold i; omega,?_⟩
-    rw [x,y,if_neg tail,if_neg tail,outside big (by omega),outside big (by omega)]
+    change slot q (if i+28 < pairs q then i+29 else q-56+2*(i+28-pairs q)) = j ∨
+      slot q (if i+28 < pairs q then fork q+i+28 else q-56+2*(i+28-pairs q)+1) = j
+    rw [if_neg tail,if_neg tail,outside big (by omega),outside big (by omega)]
     unfold i; omega
   obtain ⟨size,same⟩ := unrank big valid
   let k := key q j
@@ -30,12 +32,14 @@ private theorem lookahead (big : 512 ≤ q) (long : 58 ≤ j) (valid : j < q) :
   rcases loc.2.2 with xside|yside
   · refine ⟨k-29,by omega,?_,Or.inl ?_⟩
     · unfold slot at hit; dsimp only at hit; (repeat' split at hit) <;> omega
-    rw [x,if_pos (by omega),Nat.sub_add_cancel loc.1,hit]
+    change slot q (if k-29+28 < pairs q then k-29+29 else q-56+2*(k-29+28-pairs q)) = j
+    rw [if_pos (by omega),Nat.sub_add_cancel loc.1,hit]
   let i := k-fork q-28
   refine ⟨i,by unfold i; omega,?_,Or.inr ?_⟩
   · unfold i
     unfold slot at hit; dsimp only at hit; (repeat' split at hit) <;> omega
-  rw [y,if_pos (by unfold i; omega),show fork q+i+28=k by unfold i; omega,hit]
+  change slot q (if i+28 < pairs q then fork q+i+28 else q-56+2*(i+28-pairs q)+1) = j
+  rw [if_pos (by unfold i; omega),show fork q+i+28=k by unfold i; omega,hit]
 
 set_option maxRecDepth 8192 in
 theorem warmup : ∀ j ∈ List.range 58,

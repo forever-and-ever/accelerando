@@ -1,93 +1,55 @@
-import Accelerando.Results.Utf8.Brake.Docket
-import Accelerando.Results.Utf8.Dual.Demand
+import Accelerando.Results.Utf8.Brake.Clock
 
 namespace Accelerando.Utf8.Brake
-open Joint Zen2.Weir
-open Dual (pairs fork slot x y wall stretch)
+open Joint
+open Dual (pairs slot x y)
 
-variable {q i j k t : Nat}
+variable (z : Pitch) {q j k : Nat}
 
-def charge (q k : Nat) := 58 + 2*k - min (58+2*pairs q-q) (k+30-fork q)
-def consumed (q k : Nat) := if k < pairs q then 0 else q
+set_option maxRecDepth 8192 in
+theorem warmup : ∀ j ∈ List.range (2*z.lead+2),
+    ∃ t ∈ List.range 24, (Probe.request j,t) ∈ Dual.announced z ∧ t < 8+j*8 := by
+  cases z <;> decide +kernel
 
-theorem size (big : 512 ≤ q) (fits : k ≤ pairs q) :
-    2*k+56 ≤ charge q k ∧ charge q k ≤ 2*k+58 ∧
-    58 ≤ charge q k ∧ charge q k ≤ q := by
+/-- The short prologue omits the last launches. Every one must
+    be authorized in time by the shared 24-ahead tail itself. -/
+private theorem fromTail (big : 512 ≤ q)
+    (long : hinted z q (pairs q) ≤ j) (live : j < q) :
+    ∃ t, (.request j,t) ∈ Dual.outflow q ∧ wall z q (pairs q) t < 8+j*8 := by
   have := Dual.split big
-  unfold charge; omega
+  have := z.bounds
+  have := z.fit
+  have := amount z (k:=pairs q) big (Nat.le_refl _)
+  unfold hinted at long
+  have inside : q-56 ≤ j-24 ∧ j-24 < q := by omega
+  let i := j-24
+  refine ⟨Dual.secondPhase q i+2,List.mem_append_left _ (Station.event.mpr
+    ⟨i,inside.1,by unfold i; omega,?_⟩),?_⟩
+  · apply List.mem_map.mpr
+    have target : Motif.target q i = j := by unfold Motif.target i; split <;> omega
+    exact ⟨(.request j,2),by simp [Motif.row,Motif.next,target],rfl⟩
+  apply inTime z (show j < charge z q (pairs q) by rw [full z big]; exact live)
+  unfold stretch Dual.secondPhase i
+  omega
 
-theorem full (big : 512 ≤ q) : charge q (pairs q) = q := by
-  have := Dual.split big
-  unfold charge; omega
-
-theorem grows (le : i ≤ k) : charge q i ≤ charge q k := by
-  unfold charge; omega
-
-/-- The left hint repeats one of the initial requests at the seam.
-    The right hint still advances the acquisition frontier exactly. -/
-theorem step (big : 512 ≤ q) (under : i < pairs q) :
-    slot q (y q i)+1 = charge q (i+1) ∧
-    ((slot q (x q i) < 58 ∧ slot q (y q i) = charge q i) ∨
-     (slot q (x q i) = charge q i ∧ slot q (y q i) = charge q i+1)) := by
-  have := Dual.split big
-  by_cases late : i+28 < pairs q
-  all_goals
-    simp only [x,y,late,if_true,if_false]
-    unfold charge slot; dsimp only; (repeat' split) <;> omega
-
-private theorem announced (big : 512 ≤ q) (fits : k ≤ pairs q) (long : 58 ≤ j)
-    (active : j < charge q k) :
-    ∃ i, i < k ∧ 2*i+56 ≤ j ∧ (slot q (x q i) = j ∨ slot q (y q i) = j) := by
-  induction k with
-  | zero => have := size big fits; omega
-  | succ k ih =>
-    by_cases old : j < charge q k
-    · obtain ⟨i,h,rest⟩ := ih (by omega) old
-      exact ⟨i,by omega,rest⟩
-    have := size (k:=k) big (by omega)
-    have := step (i:=k) big fits
-    exact ⟨k,by omega,by omega,by omega⟩
-
-def sheet (q k : Nat) : Score Reg Port where
-  tile := strip q k
-  io := docket q k
-  clock := (Dual.sheet (charge q k)).clock
-  span := span q k
-  age := 15
-
-theorem over (big : 512 ≤ q) (fits : k ≤ pairs q) :
-    wall (charge q k) (span q k) ≤ charge q k*8+416 := by
-  rw [span]
-  split
-  · have := size big fits
-    unfold wall stretch; (repeat' split) <;> omega
-  rw [show k = pairs q by omega,full big]
-  exact Dual.covered big
-
-theorem member {v : Probe Nat} (under : i < k) (event : (v,t) ∈ ports q i) :
-    (v,46+15*i+t) ∈ docket q k := by
-  refine List.mem_append_left _ (List.mem_append_right _ (Station.event.mpr
-    ⟨i,Nat.zero_le _,by omega,?_⟩))
-  exact List.mem_map.mpr ⟨_,event,rfl⟩
-
-private theorem early (big : 512 ≤ q) (fits : k ≤ pairs q) (lt : i < k)
-    (time : t ≤ 8) (lead : 2*i+56 ≤ j) :
-    wall (charge q k) (46+15*i+t) < 8+j*8 := by
-  have := size big fits
-  unfold wall stretch; (repeat' split) <;> omega
-
-theorem issued (big : 512 ≤ q) (fits : k ≤ pairs q) (active : j < charge q k) :
-    ∃ t, (.request j,t) ∈ docket q k ∧ wall (charge q k) t < 8+j*8 := by
-  by_cases short : j < 58
-  · obtain ⟨t,r,mem,lt⟩ := Dual.warmup j (List.mem_range.mpr short)
+theorem issued (big : 512 ≤ q) (fits : k ≤ pairs q) (active : j < charge z q k) :
+    ∃ t, (.request j,t) ∈ docket z q k ∧ wall z q k t < 8+j*8 := by
+  by_cases short : j < 2*z.lead+2
+  · obtain ⟨t,r,mem,lt⟩ := warmup z j (List.mem_range.mpr short)
     refine ⟨t,List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ mem)),?_⟩
     rw [wall,if_pos (List.mem_range.mp r)]
     exact lt
-  obtain ⟨i,under,long,here⟩ := announced big fits (by omega) active
-  rcases here with xside|yside
-  · have mem : (Probe.request j,5) ∈ ports q i := by simp [ports,probes,xside]
-    exact ⟨_,member under mem,early big fits under (by decide) long⟩
-  have mem : (Probe.request j,8) ∈ ports q i := by simp [ports,probes,yside]
-  exact ⟨_,member under mem,early big fits under (by decide) long⟩
+  by_cases bound : j < hinted z q k
+  · obtain ⟨i,under,long,here⟩ := announced z big fits (by omega) bound
+    rcases here with xside|yside
+    · have mem : (Probe.request j,5) ∈ ports z q i := by simp [ports,probes,xside]
+      exact ⟨_,member z under mem,early z big fits under (by decide) long active⟩
+    have mem : (Probe.request j,8) ∈ ports z q i := by simp [ports,probes,yside]
+    exact ⟨_,member z under mem,early z big fits under (by decide) long active⟩
+  have eq : k = pairs q := by unfold charge at active; split at active <;> omega
+  subst k
+  rw [full z big] at active
+  obtain ⟨t,mem,lt⟩ := fromTail z big (by omega) active
+  exact ⟨_,List.mem_append_right _ (by simpa [suffix] using mem),lt⟩
 
 end Accelerando.Utf8.Brake

@@ -40,9 +40,9 @@ theorem expose (b : Nat) (big : 512 ≤ q) (i m : Nat) (limit : i+m ≤ 29) :
       tagged q b (exposed (b*64) (seam (q*64)) (i+1) m)) = _
     rw [left,right,ih (i+1) (by omega),List.append_assoc]
 
-theorem enter (b : Nat) (big : 512 ≤ q) :
-    tagged q b (code entry ++ code seed ++ exposed (b*64) (seam (q*64)) 0 29) = pre := by
-  rw [append,append,quiet,quiet,expose b big _ _ (by decide),pre,splice]
+theorem enter (z : Pitch) (b : Nat) (big : 512 ≤ q) :
+    tagged q b (code entry ++ code (point z) ++ exposed (b*64) (seam (q*64)) 0 (z.lead+1)) = frontAt z := by
+  rw [append,append,quiet,quiet,expose b big _ _ (by have := z.bounds; omega),frontAt,splice]
 
 theorem warmHead (b q : Nat) :
     tagged q b (code Text.tables ++ group (b*64) 0 head) = initial := by

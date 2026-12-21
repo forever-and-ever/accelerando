@@ -8,10 +8,10 @@ open ISA X86 X86.SysV X86.Vex X86.Packed
 set_option maxRecDepth 16384
 variable {e : Slice.Entry} {s : Vex.State} {d : Buffer e}
 
-theorem merge {suffix : List Op} {pc : Nat}
+theorem merge {z : Pitch} {suffix : List Op} {pc : Nat}
     (hit : Cursor.Linear linear (Guard.program ++ suffix) pc reset)
     (test : (Guard.program ++ suffix)[pc+3]? = some tail)
-    (law : LaneLaw) (h : Flow d s (depth d.n))
+    (law : LaneLaw) (h : Flow d s (depth d.n) z)
     (last : s.cpu.carry = some false) (sound : d.Sound) :
     ∃ t, (cursor e Text.constants).From observe (Guard.program ++ suffix) pc s (resume d.ptr d.n) t ∧
       gpr t.cpu 0 = answer (Slice.base e) (Slice.size e) e.data := by

@@ -65,6 +65,21 @@ private theorem behind (big : 512 ≤ q) (under : i < pairs q)
 theorem onlyHints : ∀ e ∈ permits, ∃ j ∈ List.range 58, e.1 = .request j := by
   decide +kernel
 
+theorem trailing (big : 512 ≤ q) (mem : (.demand ks,t) ∈ outflow q) (hit : k ∈ ks) :
+    k < q ∧ 61+15*pairs q+(k-(q-56))*8 ≤ t := by
+  rcases List.mem_append.mp mem with home|last
+  · obtain ⟨j,lo,hi,atTime⟩ := Station.event.mp home
+    obtain ⟨u,touch,rfl⟩ := unshift atTime
+    simp only [Motif.row,Motif.next,List.mem_cons,List.not_mem_nil,Prod.mk.injEq,
+      Probe.demand.injEq,reduceCtorEq,false_and,false_or,or_false] at touch
+    have sides : ks = [j-1,j] ∨ ks = [j] := by grind
+    have bound : k ≤ j := by rcases sides with rfl|rfl <;> simp at hit <;> omega
+    exact ⟨by omega,by unfold secondPhase; omega⟩
+  obtain ⟨u,touch,rfl⟩ := unshift last
+  obtain ⟨rfl,rfl⟩ : ks = [q-1] ∧ u = 0 := by simpa [Motif.finish] using touch
+  simp at hit
+  exact ⟨by omega,by omega⟩
+
 theorem available (big : 512 ≤ q) (mem : (.demand ks,t) ∈ docket q) (hit : k ∈ ks) :
     k < q ∧ 8+(k+40)*8 ≤ wall q t := by
   simp only [docket,List.mem_append] at mem
@@ -80,16 +95,9 @@ theorem available (big : 512 ≤ q) (mem : (.demand ks,t) ∈ docket q) (hit : k
     obtain ⟨u,touch,rfl⟩ := unshift atTime
     have under : j < pairs q := by omega
     exact delayed big under (behind big under touch hit)
-  · obtain ⟨j,lo,hi,atTime⟩ := Station.event.mp home
-    obtain ⟨u,touch,rfl⟩ := unshift atTime
-    simp only [Motif.row,Motif.next,List.mem_cons,List.not_mem_nil,Prod.mk.injEq,
-      Probe.demand.injEq,reduceCtorEq,false_and,false_or,or_false] at touch
-    have sides : ks = [j-1,j] ∨ ks = [j] := by grind
-    have bound : k ≤ j := by rcases sides with rfl|rfl <;> simp at hit <;> omega
-    exact ⟨by omega,late big (by unfold secondPhase; omega)⟩
-  obtain ⟨u,touch,rfl⟩ := unshift last
-  obtain ⟨rfl,rfl⟩ : ks = [q-1] ∧ u = 0 := by simpa [Motif.finish] using touch
-  simp at hit
-  exact ⟨by omega,late big (by omega)⟩
+  · obtain ⟨below,bound⟩ := trailing big (List.mem_append_left _ home) hit
+    exact ⟨below,late big bound⟩
+  obtain ⟨below,bound⟩ := trailing big (List.mem_append_right _ last) hit
+  exact ⟨below,late big bound⟩
 
 end Accelerando.Utf8.Dual

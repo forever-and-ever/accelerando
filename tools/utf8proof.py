@@ -18,6 +18,12 @@ AUTO = RAW + "_auto"
 DUAL = RAW + "_dual"
 BRAKE = RAW + "_brake"
 IMAGE = "e228bc4402e9cb983961be3f5a1f9312dfde4356165f36845b99ff1129b73f16"
+PITCHES = {
+    12: "5eaed7d4526a377970588faea46f088688ced412661e4318a661a420212b4fc7",
+    16: "2d46bd7d9c6790958afe0ed9326cf392f6695cea2fd5b70c1c9bb967a1dbf4e2",
+    28: IMAGE,
+}
+DEFAULT = 28
 LEGACY = "ac31567106efaf53f79afe0ce9ea145a9d78c36815db4c4b79cd88b99693b95a"
 PREFIX = "92f557e888a5b940788a592d0b5ce9fe6efedf01065fb1f13ef3db4cc574501c"
 QUERY = "302d8a0d04ed6fe1827ebf5620988ecc63069cf6a5993f4427afc1aca29e8d14"
@@ -110,6 +116,14 @@ PURE = (
     "Utf8.Hot.original",
     "Utf8.Brake.linked",
     "Utf8.Brake.machine",
+    "Utf8.Brake.amount",
+    "Utf8.Brake.issued",
+    "Utf8.Brake.billed",
+    "Utf8.Brake.delivered",
+    "Utf8.Brake.admit",
+    "Utf8.Brake.burst",
+    "Utf8.Brake.response",
+    "Utf8.Brake.length",
     "Utf8.Brake.schedule",
     "Utf8.Brake.enters",
     "Utf8.Brake.serial",
@@ -160,7 +174,8 @@ def audit(tmp: Path) -> bytes:
                 f"#eval IO.FS.writeFile {json.dumps(str(proof))} mismatch.proof",
                 "#eval mismatch.check",
                 "#eval IO.println (Lean.toJson Dual.bytes).compress",
-                "#eval IO.println (Lean.toJson Switch.bytes).compress",
+                "#eval IO.println (Lean.toJson ([Pitch.h12, .h16, .h28].map",
+                "  fun z => ([z.lead, z.reach, z.drain], Switch.bytes z))).compress",
                 "",
             ]
         )
@@ -182,25 +197,38 @@ def audit(tmp: Path) -> bytes:
         or sha256(legacy[:1362]).hexdigest() != PREFIX
     ):
         raise ValueError("frozen UTF-8 bytes changed")
-    code = bytes(json.loads(live))
-    if sha256(code).hexdigest() != IMAGE:
+    codes = {}
+    for k, (rule, data) in zip(PITCHES, json.loads(live), strict=True):
+        if rule != [k, reach(k), reach(k) + 12]:
+            raise ValueError("UTF-8 transit or drain changed")
+        codes[k] = bytes(data)
+    if {k: sha256(v).hexdigest() for k, v in codes.items()} != PITCHES:
         raise ValueError("checkpointed UTF-8 bytes changed")
-    return code
+    return codes[DEFAULT]
 
 
-def wire(image: Image) -> bytes:
-    raw, auto = image.function(RAW), image.function(AUTO)
-    base = image.symbols[RAW] - 256
+def reach(k: int) -> int:
+    return min(40, 2 * k - 13)
+
+
+def pitch(code: bytes) -> int | None:
+    digest = sha256(code).hexdigest()
+    return next((k for k, v in PITCHES.items() if v == digest), None)
+
+
+def wire(image: Image, stem: str = RAW) -> bytes:
+    raw, auto = image.function(stem), image.function(stem + "_auto")
+    base = image.symbols[stem] - 256
     if (
         base < 0
         or (image.vma + base) % 64
         or len(raw) != 534
         or len(auto) != 572
-        or image.symbols[AUTO] != base + 790
+        or image.symbols[stem + "_auto"] != base + 790
     ):
         raise ValueError("linked UTF-8 layout differs")
     data = image.text[base : base + 256] + raw + auto
-    for name in (DUAL, BRAKE):
+    for name in (stem + "_dual", stem + "_brake"):
         if name in image.symbols:
             if image.symbols[name] != base + len(data):
                 raise ValueError(f"unexpected entry address: {name}")
@@ -212,7 +240,7 @@ def linked(binary: Path, code: bytes) -> Image:
     image = Image.read(binary)
     data = wire(image)
     if BRAKE in image.symbols:
-        if DUAL in image.symbols or data != code or sha256(data).hexdigest() != IMAGE:
+        if DUAL in image.symbols or pitch(data) is None or pitch(code) is None:
             raise ValueError("linked checkpointed UTF-8 function differs")
     elif sha256(data).hexdigest() != (LEGACY if DUAL in image.symbols else PREFIX):
         raise ValueError("linked UTF-8 tables or legacy function differs")
@@ -248,7 +276,8 @@ def assemble(
         check=True,
     )
     image = linked(out, code)
-    image.function(BRAKE)
+    if pitch(wire(image)) != 28:
+        raise ValueError("probe requires the 28-pair checkpoint")
     return image
 
 
@@ -298,7 +327,8 @@ def exercise(tmp: Path, code: bytes) -> None:
         ],
         check=True,
     )
-    linked(exe, code).function(BRAKE)
+    if wire(linked(exe, code)) != code:
+        raise ValueError("Rust crate does not link the selected validator")
     run([*BULK, exe], check=True, stdout=sys.stderr)
 
 
@@ -327,17 +357,21 @@ def receipt(tmp: Path, export: Path | None, code: bytes) -> dict[str, object]:
         "corruption": "≤ 1.10 × in expectation at ≥73 KiB, ≤10% single faults with uniform line, causal rivals",
         "stress": "≤ 1.10 × at ≥128 KiB mean, ≤2% rejected volume and ≤5% price disadvantage",
     }
-    live = sha256(code).hexdigest() == IMAGE
+    lead = pitch(code)
+    live = lead is not None
+    transit = reach(lead or 28)
+    drain = transit + 12
     brake = {
         "model": dual["model"],
         "implementation": "Accelerando.Utf8.Brake.validator",
         "entry": "Accelerando.Utf8.Switch.brakeSame",
         "competitor": dual["competitor"],
-        "eligible": dual["eligible"],
+        "pitch": lead,
+        "eligible": f"64q bytes, aligned to 64, q ≥ 512; rate P/Q ≥ 8 ticks, transit ≤ {transit}P/Q",
         "sustained": dual["sustained"],
         "policy": "offline schedule; causal acquisition on a single call",
-        "serial": "≤ (q+52)P/Q for one call, charging abandoned hints",
-        "corruption": "≤ 1.10 × mean at ≥140 KiB for a mixture of a valid base and a uniform single faulty line; causal rivals",
+        "serial": f"≤ (q+{drain})P/Q for one call, charging abandoned hints",
+        "corruption": f"≤ 1.10 × mean at ≥{20 * (drain + 60)} lines for a mixture of a valid base and a uniform single faulty line; causal rivals",
     }
     return {
         "abi": "Linux x86-64 / System V AMD64 + AVX2",
@@ -382,9 +416,11 @@ def report(code: bytes) -> None:
     )
     print(f"  {AUTO}: hot 512m ASCII bytes, aligned 32, m ≥ 1: 8m + ½ per call")
     if len(code) > 1362:
-        name = BRAKE if sha256(code).hexdigest() == IMAGE else DUAL
+        lead = pitch(code)
+        name = f"{BRAKE} (lead {lead})" if lead else DUAL
+        transit = reach(lead or 28)
         print(
-            f"  {name}: fresh 64q bytes, aligned 64, q ≥ 512: qP/Q per call (P ≥ 8Q, transit ≤ 40P/Q)"
+            f"  {name}: fresh 64q bytes, aligned 64, q ≥ 512: qP/Q per call (P ≥ 8Q, transit ≤ {transit}P/Q)"
         )
     print("  Sustained rates. The physical random-chain calibration failed.")
     print(f"  Native Lean LRAT replay · DIMACS sha256 {QUERY}")

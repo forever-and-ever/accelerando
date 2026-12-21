@@ -74,9 +74,11 @@ theorem Local.stops (fault : Local v q j) (big : 512 ≤ q) :
   rw [Dual.count big] at lt
   exact (Nat.lt_irrefl _) ((fault.scan big lt).mp passed)
 
-def instructions (q k : Nat) := 113+73*k+(if k < pairs q then 4 else 2139)
+variable (z : Pitch)
 
-private theorem steps (p n i k : Nat) : (turns p n i k).length = 73*k := by
+def instructions (q k : Nat) (z : Pitch := .h28) := 57+2*z.lead+73*k+(if k < pairs q then 4 else 2139)
+
+private theorem steps (p n i k : Nat) : (turns z p n i k).length = 73*k := by
   induction k generalizing i with
   | zero => rfl
   | succ k ih =>
@@ -90,22 +92,22 @@ private theorem tail (p n i k : Nat) : (rounds p n i k).length = 38*k := by
     rw [rounds,List.length_append,ih,Nat.mul_succ,Nat.add_comm]
     congr 1
 
-theorem length (big : 512 ≤ q) : (route p (q*64) k).length = instructions q k := by
-  have opening : (code Dual.entry ++ Dual.start p (q*64)).length = 113 := by
+theorem length (big : 512 ≤ q) : (route z p (q*64) k).length = instructions q k z := by
+  have opening : (code Dual.entry ++ Dual.start p (q*64) z).length = 57+2*z.lead := by
     simp only [Dual.start,code,group,List.length_append,List.length_map]
-    rfl
-  rw [route,List.length_append,List.length_append,opening,steps,instructions,finish,Dual.count big]
+    cases z <;> rfl
+  rw [route,List.length_append,List.length_append,opening,steps z,instructions,finish,Dual.count big]
   split
   · rfl
   simp only [Dual.resume,ending,code,group,List.length_append,List.length_map,tail]
   rfl
 
 theorem retiredCount (proof : mismatch.Closed) {e t tr} (ok : Legal e)
-    (run : validator.returns e t tr) (width : Slice.size e = q*64) (big : 512 ≤ q)
+    (run : (validator z).returns e t tr) (width : Slice.size e = q*64) (big : 512 ≤ q)
     (fault : Local (fun i => e.data (Slice.base e+i)) q j) :
-    tr.length = instructions q (count q j) := by
-  obtain ⟨k,hit,rfl⟩ := (machine proof).2 ok run (by omega)
+    tr.length = instructions q (count q j) z := by
+  obtain ⟨k,hit,rfl⟩ := (machine z proof).2 ok run (by omega)
   rw [width] at hit ⊢
-  rw [hit.unique (fault.stops big),length big]
+  rw [hit.unique (fault.stops big),length z big]
 
 end Accelerando.Utf8.Brake

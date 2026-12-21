@@ -17,7 +17,9 @@ def invite (i : Nat) : Nat → Tape
     decode (.hint {base := 1,disp := 64*(i : Int)-64}) false (.request (2*i+1)) ++
     invite (i+1) m
 
-def pre := tape 0 (code entry ++ code seed) ++ invite 0 29
+def frontAt (z : Pitch) := tape 0 (code entry ++ code (point z)) ++ invite 0 (z.lead+1)
+
+def pre := frontAt .h28
 
 def preTile := Station.tile pre <|
   [0,0,0,0,0,1,1,1,1,1,2,2,2,2,2,3,3,3,3,3,4,4,4,4,5,5,
@@ -33,9 +35,13 @@ def permits : Record Nat :=
      12,13,13,13,14,14,14,15,15,15,16,16,16,17,17,17,18,18,18,19,19,19,
      20,20,20,21,21,21,22]
 
-theorem prePaid : Receipt pre preTile permits ∧
-    Pattern supply 15 24 0 (empty 0) preTile :=
-  Motif.inspect (by decide +kernel)
+def announced (z : Pitch) := permits.take (2*z.lead+2)
+
+def prep (z : Pitch) := preTile.take (14+2*z.lead)
+
+theorem prePaid (z : Pitch) : Receipt (frontAt z) (prep z) (announced z) ∧
+    Pattern supply 15 24 0 (empty 0) (prep z) :=
+  Motif.inspect (by cases z <;> decide +kernel)
 
 def initial := tape 0 (code Text.tables ++ group 0 0 head)
 

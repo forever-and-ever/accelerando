@@ -7,10 +7,15 @@ open X86 X86.SysV X86.Vex X86.Packed ISA Stencil
 abbrev Path (e : Slice.Entry) := (cursor e Text.constants).Track observe program
 abbrev Trip (e : Slice.Entry) := (cursor e Text.constants).From observe program
 
+theorem segment {image : List Op} {s : Vex.State} {e : Slice.Entry} {pc : Nat} {ops : List Op}
+    (hit : Cursor.Linear linear image pc ops) (ok : Safe e s ops) :
+    (cursor e Text.constants).Track observe image pc s (trace s ops) (pc+ops.length) (act s ops) :=
+  (hit.run (straight e Text.constants) ok).track
+
 theorem walk {s : Vex.State} {e : Slice.Entry} {pc : Nat} {ops : List Op}
     (hit : Cursor.Linear linear program pc ops) (ok : Safe e s ops) :
     Path e pc s (trace s ops) (pc+ops.length) (act s ops) :=
-  (hit.run (straight e Text.constants) ok).track
+  segment hit ok
 
 def depth (n : Nat) := (n-3521)/128
 def seam (n : Nat) := n-3584-64*depth n
@@ -18,12 +23,12 @@ def low (i : Nat) := 64+64*i
 def high (n i : Nat) := seam n+64*i
 
 /-- RDX stays on the second stream, then advances by two lines. -/
-def lead (n i : Nat) :=
-  if i+28 < depth n then high n (i+28)
-  else n-3584+128*(i+28-depth n)
+def lead (n i : Nat) (z : Pitch := .h28) :=
+  if i+z.lead < depth n then high n (i+z.lead)
+  else n-3584+128*(i+z.lead-depth n)
 
-def ahead (n i : Nat) := if i+28 < depth n then low (i+28) else lead n i
-def next (n i : Nat) := if i+28 < depth n then lead n i else lead n i+64
+def ahead (n i : Nat) (z : Pitch := .h28) := if i+z.lead < depth n then low (i+z.lead) else lead n i z
+def next (n i : Nat) (z : Pitch := .h28) := if i+z.lead < depth n then lead n i z else lead n i z+64
 
 def exposed (p y i : Nat) : Nat → List Event
   | 0 => []
@@ -31,8 +36,8 @@ def exposed (p y i : Nat) : Nat → List Event
       ⟨.hint {base := 1,disp := 64*(i : Int)-64},.fetch (p+y+64*i-64)⟩ ::
       exposed p y (i+1) m
 
-def start (p n : Nat) :=
-  code seed ++ exposed p (seam n) 0 29 ++ code Text.tables ++ group p 0 head
+def start (p n : Nat) (z : Pitch := .h28) :=
+  code (point z) ++ exposed p (seam n) 0 (z.lead+1) ++ code Text.tables ++ group p 0 head
 
 def record (p n i : Nat) :=
   group (p+low i) 0 first ++ group (p+low i) (ahead n i-low i) second ++
@@ -71,25 +76,27 @@ theorem reunite (big : 32768 ≤ n) : surveyed v n (depth n) ↔ Seen v (n-3584)
   unfold surveyed Seen
   rw [cover meet stop,full]
 
-structure Flow {e : Slice.Entry} (d : Buffer e) (s : Vex.State) (i : Nat) : Prop
+structure Flow {e : Slice.Entry} (d : Buffer e) (s : Vex.State) (i : Nat) (z : Pitch := .h28) : Prop
     extends d.Fixed s where
   size : 32768 ≤ d.n
   left : gpr s.cpu 7 = d.ptr + low i
   right : gpr s.cpu 1 = d.ptr + high d.n i
   count : gpr s.cpu 6 = 64*(depth d.n-i)
-  far : i+28 < depth d.n → gpr s.cpu 9 = d.ptr + low (i+28)
-  hint : gpr s.cpu 2 = d.ptr + lead d.n i
+  far : i+z.lead < depth d.n → gpr s.cpu 9 = d.ptr + low (i+z.lead)
+  hint : gpr s.cpu 2 = d.ptr + lead d.n i z
   checked : Clear (s.cpu.v 0) ↔ surveyed d.bytes d.n i
 
-theorem aim (big : 32768 ≤ n) : next n i+64 = lead n (i+1) := by
+theorem aim (big : 32768 ≤ n) (z : Pitch := .h28) : next n i z+64 = lead n (i+1) z := by
+  have := z.bounds
   unfold next lead high seam depth
   (repeat' split) <;> omega
 
-theorem range (big : 32768 ≤ n) (more : i < depth n) :
+theorem range (big : 32768 ≤ n) (more : i < depth n) (z : Pitch := .h28) :
     3 ≤ low i ∧ low i+64 ≤ n ∧ 3 ≤ high n i ∧ high n i+64 ≤ n ∧
-    low i ≤ ahead n i ∧ ahead n i+1 ≤ n ∧ high n i ≤ next n i ∧ next n i+64 ≤ n ∧
-    lead n i+64 < n := by
-  by_cases live : i+28 < depth n <;>
+    low i ≤ ahead n i z ∧ ahead n i z+1 ≤ n ∧ high n i ≤ next n i z ∧ next n i z+64 ≤ n ∧
+    lead n i z+64 < n := by
+  have := z.bounds
+  by_cases live : i+z.lead < depth n <;>
     simp only [ahead,next,lead,live,if_true,if_false,high,low,seam] <;>
     unfold depth at * <;> omega
 

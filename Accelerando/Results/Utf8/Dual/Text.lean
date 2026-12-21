@@ -1,15 +1,37 @@
 import Accelerando.Results.Utf8.Guard
 
+namespace Accelerando.Utf8
+
+/-- Distance ahead on each side, in pairs. Only the three measured
+    front-end layouts named here are certified. -/
+inductive Pitch where
+  | h12 | h16 | h28
+  deriving DecidableEq, Repr
+
+def Pitch.lead : Pitch → Nat
+  | .h12 => 12
+  | .h16 => 16
+  | .h28 => 28
+
+theorem Pitch.bounds (z : Pitch) : 12 ≤ z.lead ∧ z.lead ≤ 28 := by
+  cases z <;> decide
+
+def Pitch.pc (z : Pitch) := 283 + 2*z.lead
+
+end Accelerando.Utf8
+
 namespace Accelerando.Utf8.Dual
 open X86.Vex
 
 def base := 226
 def entry : List Op := [.cmpImm 6 32768,.branch .below 0 true]
 
-def seed : List Op := [
+def point (z : Pitch) : List Op := [
   .zero 0,.binary .bxor 0 0 0,.lea 8 ⟨7,-64,some 6⟩,.lea 1 ⟨7,-3584,some 6⟩,
   .sub 6 3521,.shr 6 7,.shl 6 6,.diff 1 6,
-  .lea 9 {base := 7,disp := 1856},.lea 2 {base := 1,disp := 1792}]
+  .lea 9 {base := 7,disp := ↑(64+64*z.lead : Nat)},.lea 2 {base := 1,disp := ↑(64*z.lead : Nat)}]
+
+def seed := point .h28
 
 def warm (i : Nat) : Nat → List Op
   | 0 => []
