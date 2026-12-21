@@ -5528,3 +5528,19 @@ The first vector supplies zeros to its left. All subsequent vectors
 read their own predecessors. The last vector supplies the three
 bytes for the completion test. The algorithm checks every region,
 irrespective of errors. No prefix is promised valid.
+
+## Packed bytes
+
+Index YMM bytes 0 to 31, least significant first. A permutation of
+128-bit halves selects either half of either operand for each result
+half, or zeros it (VPERM2I128 bits 3 and 7). VPALIGNR shifts the
+concatenation of two halves, second operand low, by an immediate
+number of bytes, separately for the two lanes. VPSRLW shifts each
+little-endian 16-bit word right with zero fill, not each byte.
+VPSHUFB selects within a half by the low nibble of its control or
+returns zero for a set control bit 7. VPSUBUSB computes max(0,x−y)
+per unsigned byte. Vectors implement AND, OR and XOR bitwise.
+VPTEST v,v reports zero iff all 256 bits are clear. For completion,
+subtract FF in lanes 0–28 and EF, DF, BF in lanes 29–31 from the
+last vector with unsigned saturation. Include these differences in
+the error reduction.
