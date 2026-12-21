@@ -150,5 +150,22 @@ theorem recover {k : U → Nat} {xs : List U} (v : demand n vs ≤ b*b) (u : dem
   intro h
   rw [← layers,← layers,funext complete]
 
+def imprint (n : V → Nat) (vs : List V) (limit : demand n vs ≤ b*b) : Fin (2^(8*b)) :=
+  let a := packet b n vs
+  let ok := packet.fits limit
+  let code := Census.Code.index (2^(4*b))
+  let e : 2^(4*b)*2^(4*b) = 2^(8*b) := by rw [← Nat.pow_add,show 4*b+4*b = 8*b by omega]
+  ((code.pair code).rank (⟨a.1,ok.1⟩,⟨a.2,ok.2⟩)).cast e
+
+theorem unpack {k : U → Nat} {xs : List U}
+    {v : demand n vs ≤ b*b} {u : demand k xs ≤ b*b}
+    (eq : imprint n vs v = imprint k xs u) : ∀ h, area n vs h = area k xs h := by
+  apply recover v u
+  let code := Census.Code.index (2^(4*b))
+  have e : 2^(4*b)*2^(4*b) = 2^(8*b) := by rw [← Nat.pow_add,show 4*b+4*b = 8*b by omega]
+  have h := congrArg (fun i => (code.pair code).read (Fin.cast e.symm i)) eq
+  simp only [imprint,Fin.cast_cast,Fin.cast_refl,id_eq,code,(Census.Code.pair _ _).left] at h
+  exact congrArg (fun z => (z.1.val,z.2.val)) h
+
 end Bands
 end Accelerando

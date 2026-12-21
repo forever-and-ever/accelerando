@@ -39,22 +39,13 @@ theorem mass (limit : q.keys.length ≤ b*b) : demand (q.n x) q.labels ≤ b*b :
 omit [DecidableEq K] in
 noncomputable def insignia (q : Order K V) (x : State K V) (limit : q.keys.length ≤ b*b) :
     Fin (2^(8*b)) :=
-  let a := Bands.packet b (q.n x) q.labels
-  let ok := Bands.packet.fits (mass (x:=x) limit)
-  let code := Census.Code.index (2^(4*b))
-  let e : 2^(4*b)*2^(4*b) = 2^(8*b) := by rw [← Nat.pow_add,show 4*b+4*b = 8*b by omega]
-  ((code.pair code).rank (⟨a.1,ok.1⟩,⟨a.2,ok.2⟩)).cast e
+  Bands.imprint (q.n x) q.labels (mass (x:=x) limit)
 
 theorem substitute (u : q.keys.length ≤ b*b) (v : p.keys.length ≤ b*b)
     (same : (q.wrong x).length = (p.wrong y).length) (eq : q.insignia x u = p.insignia y v) :
     ∀ W M, q.Feasible x W M ↔ p.Feasible y W M := by
-  have parts : Bands.packet b (q.n x) q.labels = Bands.packet b (p.n y) p.labels := by
-    let code := Census.Code.index (2^(4*b))
-    have e : 2^(4*b)*2^(4*b) = 2^(8*b) := by rw [← Nat.pow_add,show 4*b+4*b = 8*b by omega]
-    have h := congrArg (fun i => (code.pair code).read (Fin.cast e.symm i)) eq
-    simp only [insignia,Fin.cast_cast,Fin.cast_refl,id_eq,code,(Census.Code.pair _ _).left] at h
-    exact congrArg (fun z => (z.1.val,z.2.val)) h
-  have fee := Bands.recover (mass (x:=x) u) (mass (x:=y) v) parts
+  have fee := Bands.unpack (n:=q.n x) (k:=p.n y) (vs:=q.labels) (xs:=p.labels)
+    (v:=mass (x:=x) u) (u:=mass (x:=y) v) eq
   simp only [frontier,debt,fee,same,implies_true]
 
 end Accelerando.Inventory.Order

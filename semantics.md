@@ -5301,3 +5301,48 @@ Beyond the steady interval compare deadlines on every prefix.
 An alternative schedule of the same jobs may reorder issues
 and know the entire stream. A different function may also use
 single-tick scalar stores. The latter is owed no drain.
+
+### Local instruction prices
+
+Give a predictor the exact histograms of all consecutive
+instruction windows of each length from 1 to k. Count overlapping
+windows of complete 32-bit AArch64 instructions. Include ADD and
+RET. Neither wrap nor pad. Predictors may be arbitrary functions
+of this observation, including nonlinear functions.
+
+For all finite pattern words and positive k, the threshold for
+a factor α is α²(H + ⌊k/3⌋ + 1) ≥ 2H + 1. The sufficient direction
+needs no additive tolerance; necessity allows a uniform one.
+As with state count, this concerns approximation of the abstract
+price on unbounded words. For a specific pair of measured functions
+with identical observations the relevant rejection threshold is
+a measured cycle ratio strictly greater than α², with no additive
+tolerance.
+
+### Order and price diagrams
+
+Each P opens a row; its length is the number of S cells before
+the next P around the ring. If there is no P, use the empty
+diagram. Cut each row at height H and sum: this is the premium
+over one tick per cell. The same diagram, with one row per
+label, prices repeated claims in the output inventory. Row names
+never enter either price.
+
+Consider a pattern with a positive number a of P cells and b
+of S. Over all orderings the attainable premiums at depth H
+are precisely the integers from min(b,H) to min(b,aH).
+More strongly fix K ≤ H and b = aK + R. Take a pattern starting
+with P in which every P is followed by at least K copies of S.
+Even fixing all instruction histograms through width 3K+2 for
+that pattern, the attainable premiums are exactly
+
+    aK + [min(R,H−K), min(R,a(H−K))].
+
+There are no fractional relaxations in these intervals.
+
+For retrospective pricing at *all* depths, give the recipient
+the local histograms for free. The residual mass is the total
+number of S cells beyond layer ⌊k/3⌋ of the diagram, zero for
+an all-S stream. Charge bits for any additional per-word
+summary needed to recover every price. This is a static
+description length, not the working memory of an encoder.

@@ -83,15 +83,16 @@ theorem gap (H s n : Nat) (w : List Bool) :
   rw [Accountant.cost_append,(singles H H n).1,(singles H H n).2]
   omega
 
-theorem ring (H n : Nat) :
-    price H (List.replicate n (pulse H)).flatten = n*(2*H+1) := by
-  suffices ∀ s, (meter H).cost s (List.replicate n (pulse H)).flatten = n*(2*H+1) from this _
+theorem ripple (H n s : Nat) : (meter H).cost s (List.replicate n (pulse H)).flatten = n*(2*H+1) := by
+  revert s
   induction n with
   | zero => intro s; simp [Accountant.cost]
   | succ n ih =>
     intro s
     rw [List.replicate_succ,List.flatten_cons,gap,ih,Nat.succ_mul n]
     omega
+
+theorem ring (H n : Nat) : price H (List.replicate n (pulse H)).flatten = n*(2*H+1) := ripple ..
 
 theorem never (H n : Nat) : price H (List.replicate n false) = n := by
   rw [price,lag,(singles ..).2,(singles ..).1];omega
