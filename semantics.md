@@ -6443,3 +6443,52 @@ An unequal-price sensitivity analysis can assign the witness the
 service of its order and the rival the best service it might attain
 on the same processor. A scanner faster than all readers contradicts
 their proposed use as a floor, not its functional certificate.
+
+## Arrow span experiment
+
+The dense basic borrow has the same result contract as the basic
+borrow. It consumes the dense validity decision without a second
+pass. In arrow-data 60.2.0 replace only the whole-span validator in
+utf8_span. This call immediately discards the error. On success it
+requires a borrow of the very same bytes. Leave the checked slicing,
+per-offset character-boundary tests, and the slow diagnostic scan via
+std::str::from_utf8 intact. Require equality of acceptance, retained
+buffers and rejection messages, including invalid offsets, split
+characters and bytes outside the addressed span.
+
+Time ArrayData::try_new on existing offset and value buffers.
+Include buffer reference counts, array construction, checking and
+drop. Exclude data generation, page allocation and loading from
+storage. Use contiguous synthetic UTF-8 columns of variable-length
+fields. Compare stock, simdutf8 basic and compat, C++ simdutf,
+the automatic and dense Rust borrows, and the original single-front
+function. Time the UTF-8 operation separately. The cost certificates
+end at the assembly returns; the caller comparison is empirical.
+
+Use arrow-data 60.2.0's Utf8 arrays with i32 offsets. The trial
+spans contain ASCII, mixed (mostly ASCII with accents or multibyte
+records), or dense multilingual text. Vary individual record sizes
+around the target width. Add corruptions near the first and last
+byte. Benchmark 32 KiB through 16 MiB on reuse, with alignment and
+offset controls, and 48, 112 and 152 MiB plus fixed residuals for
+streaming. Do not infer residency from size alone. Use a 2 MiB
+aligned allocation and record the actual huge page backing.
+
+Before scoring, bind the full case matrix and sources in
+column.json. First, transfer the
+two acquisition prices from the matched panel to the streaming
+validator calls. For the single front
+also compare the empirical price directly (its v1 service envelope
+need not include that price). Second, price each two-front call
+using a contemporaneous matched NOP reader on the same allocation
+to condition on the memory state. This second comparison is a
+paired control, not an advance prediction. Neither clock prices the
+whole Arrow caller. Retain both launches. Report 1.20× symmetric
+misses on all streaming, aligned, integral-line, valid cases and
+separately compare with four-stripe XOR. The two-front advance
+forecast is (q+52) times its matched price. For the paired control
+use (q+52) times the median of that cell's NOP-padded two-front
+cycles/line. The original entry's empirical forecast is q times
+its matched price. Do not use any of the column results to fit
+the predictions. For Arrow, report paired
+wall ratios by content, size and offset. No winner is presumed.

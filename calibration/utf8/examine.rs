@@ -25,6 +25,7 @@ fn compare(b: &[u8]) {
     assert_eq!(from_utf8(b), expected);
     let basic = basic::from_utf8(b);
     assert_eq!(basic.is_ok(), valid);
+    assert_eq!(basic::from_utf8_dense(b), basic);
     if let Ok(s) = basic {
         assert_eq!(s.as_ptr(), b.as_ptr());
         assert_eq!(s.len(), b.len());

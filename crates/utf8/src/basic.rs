@@ -23,7 +23,27 @@ impl core::error::Error for Utf8Error {}
 /// Returns [`Utf8Error`] on invalid UTF-8.
 #[inline]
 pub fn from_utf8(bytes: &[u8]) -> Result<&str, Utf8Error> {
-    if is_valid(bytes) {
+    borrow(bytes, false)
+}
+
+/// Like [`from_utf8`], using [`crate::is_valid_dense`] for multibyte text.
+///
+/// # Errors
+///
+/// Returns [`Utf8Error`] on invalid UTF-8.
+#[inline]
+pub fn from_utf8_dense(bytes: &[u8]) -> Result<&str, Utf8Error> {
+    borrow(bytes, true)
+}
+
+#[inline]
+fn borrow(bytes: &[u8], dense: bool) -> Result<&str, Utf8Error> {
+    let valid = if dense {
+        crate::is_valid_dense(bytes)
+    } else {
+        is_valid(bytes)
+    };
+    if valid {
         // SAFETY: the accepted bytes are still immutably borrowed.
         Ok(unsafe { str::from_utf8_unchecked(bytes) })
     } else {

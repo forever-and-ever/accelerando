@@ -222,11 +222,15 @@ def locked() -> None:
     dispatch = json.loads((DATA / "dispatch.json").read_text())
     driver = "crates/utf8/src/x86.rs"
     dual = json.loads((DATA / "dual.json").read_text())
-    if (
-        manifest["inputs"][driver]
-        != sha256((DATA / "x86.v1.rs").read_bytes()).hexdigest()
+    for key, archived in (
+        (driver, "x86.v1.rs"),
+        ("crates/utf8/src/basic.rs", "basic.v1.rs"),
     ):
-        raise ValueError("original AVX2 dispatcher changed")
+        if (
+            manifest["inputs"][key]
+            != sha256((DATA / archived).read_bytes()).hexdigest()
+        ):
+            raise ValueError(f"original UTF-8 source changed: {key}")
     if json.loads((DATA / "tide.json").read_text())["inputs"] != tide.inputs():
         raise ValueError("offset panel changed after freeze")
     if json.loads((DATA / "escort.json").read_text())["inputs"] != escort.inputs():
