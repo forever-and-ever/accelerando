@@ -46,6 +46,7 @@ import sievestudy
 import sonar
 import surface
 import tandem
+import telemetry
 import transfer
 import turn
 import turnbench
@@ -197,6 +198,7 @@ def arguments() -> argparse.Namespace:
                     "hammer",
                     "battery",
                     *sievestudy.COHORTS,
+                    *utf8study.LOGS,
                     *widenstudy.COHORTS,
                 ],
             )
@@ -227,6 +229,7 @@ def arguments() -> argparse.Namespace:
                     "hammer",
                     "battery",
                     *sievestudy.COHORTS,
+                    *utf8study.LOGS,
                     *widenstudy.COHORTS,
                 ],
             )
@@ -251,7 +254,7 @@ def arguments() -> argparse.Namespace:
     if getattr(args, "result", None) == "utf8":
         if (
             args.target not in (None, "zen2")
-            or cohort
+            or (cohort and cohort not in utf8study.LOGS)
             or getattr(args, "bytes", None) is not None
             or getattr(args, "clock", None)
             or getattr(args, "model", None)
@@ -259,7 +262,7 @@ def arguments() -> argparse.Namespace:
             or getattr(args, "panel", None) is not None
             or getattr(args, "op", None)
         ):
-            parser.error("utf8 uses both Zen 2 function entries and one panel")
+            parser.error("utf8 uses Zen 2 functions and optional OTLP controls")
         return args
     if getattr(args, "export_query", None):
         parser.error("--export-query requires certify utf8")
@@ -670,10 +673,20 @@ def main(tmp: Path) -> bool:
         if args.command == "probe":
             utf8study.locked()
             binary = tmp / "worker"
-            utf8bench.build(tmp, binary, code)
+            if args.cohort:
+                telemetry.worker(tmp, utf8study.LOGS[args.cohort], binary, code)
+            else:
+                utf8bench.build(tmp, binary, code)
             copy_probe(binary, args.output)
         elif args.command == "validate":
-            return utf8study.compare(args.samples, table=args.table)
+            if args.cohort:
+                utf8study.locked()
+                target = utf8study.LOGS[args.cohort]
+                data = utf8study.requests(target, path=args.samples)
+                print("OTLP · paired wall time / Accelerando · std basic compat detail")
+                utf8study.show_requests(target, data, args.table)
+                return True
+            return utf8study.compare(tmp, args.samples, table=args.table)
         else:
             stamp = utf8proof.receipt(tmp, getattr(args, "export_query", None))
             if getattr(args, "json", False):
@@ -898,7 +911,7 @@ def main(tmp: Path) -> bool:
         raise ValueError("receipt does not match evidence/raid5.json")
     if args.command == "check":
         utf8proof.certify(tmp)
-        utf8study.compare()
+        utf8study.compare(tmp)
         paced = salvo.certify(tmp)
         paced.replay()
         versions = tandem.roster(paced, dense.certify(tmp, 512))

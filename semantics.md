@@ -6097,3 +6097,30 @@ Freeze the short ASCII dispatch separately. Rebuild all three
 workers, retaining the original forward test as the scored prediction
 panel. Use the dispatch replay as an adoption control, not an
 independent timing-model holdout.
+
+## A price certificate for finite mixtures
+
+A row records a cost A, a comparison cost R and two nonnegative
+amounts G (credit) and B (exposure). A permitted mixture has total
+exposure at most total credit. To certify P·sum(A) ≤ Q·sum(R), give
+one nonnegative price z such that on every row
+
+    P·A + z·G ≤ Q·R + z·B.
+
+Multiply by arbitrary nonnegative weights and sum. There is no
+requirement to choose the same comparator on every row.
+
+For the short-dispatch adoption panel, use the 40 pure OTLP decode
+cells (two builds × four sizes × five text classes). A and R are
+medians of the 15 total wall nanosecond readings, with identical
+request counts per contender. A is the basic Accelerando caller;
+R is the smallest median of stock, simdutf8 basic and simdutf8 compat.
+In valid cells set G to the request count, B to zero. In malformed
+cells set B to 19 times the count and G to zero. Thus the cap is
+5% malformed requests by count. A rational mixture of per-request
+costs is expressible by rescaling the row weights by reciprocal
+counts and clearing denominators.
+
+Fit this inequality *after* observing the data. It concerns linear
+combinations of fixed measured medians, not statistically inferred
+performance, medians of ratios or a fresh interleaving of requests.

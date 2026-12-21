@@ -19,6 +19,7 @@ NATIVE = "Accelerando.Utf8.checked._native.bv_decide.ax_1_6"
 
 PURE = (
     "everyPrior",
+    "Underwrite.insure",
     "Margin.weighted",
     "Margin.compete",
     "Joint.Pool.basin",
@@ -67,6 +68,7 @@ def audit(tmp: Path) -> bytes:
     source.write_text(
         "\n".join(
             [
+                "import Accelerando.Core.Underwrite",
                 "import Accelerando.Results.Utf8.Basin",
                 "import Accelerando.Results.Utf8.Planes",
                 "import Accelerando.Bounds.Exposure",

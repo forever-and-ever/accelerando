@@ -9,11 +9,12 @@ from statistics import median
 
 import telemetry
 import utf8bench as bench
-from gate import EVIDENCE
+from gate import EVIDENCE, check_axioms, lean
 from utf8bench import MIB, PLAIN, Case
 from validate import LIMIT
 
 DATA = EVIDENCE / "utf8"
+LOGS = {"otlp-generic": "x86-64", "otlp-native": "znver2"}
 PAGES = ("ordinary", "huge")
 CHAINS = (1, 2, 4, 8, 12, 16, 20, 24, 28, 32, 40, 48, 64)
 BURSTS = (0, 1, 2, 4, 8, 12, 15, 16, 17, 20, 24, 28, 31, 32, 33, 40, 48, 49, 56, 64)
@@ -131,8 +132,8 @@ class Trial:
         return median(t.ns / self.data[our][r].ns for r, t in self.data[rival].items())
 
 
-def parse(path: Path | None = None) -> dict[Case, Trial]:
-    text = path.read_text() if path else frozen("panel")
+def parse(path: Path | None = None, *, name: str = "panel") -> dict[Case, Trial]:
+    text = path.read_text() if path else frozen(name)
     header, *rows = text.splitlines()
     if header.split() != [
         "cpu",
@@ -222,7 +223,7 @@ def locked() -> None:
         raise ValueError("the UTF-8 forward test changed after freeze")
 
 
-def compare(path: Path | None = None, *, table: bool = False) -> bool:
+def compare(tmp: Path, path: Path | None = None, *, table: bool = False) -> bool:
     locked()
     estimates = fit()
     burst = calibration("burst")
@@ -249,6 +250,15 @@ def compare(path: Path | None = None, *, table: bool = False) -> bool:
             misses[name] = missed
     if path is None and misses != {"chase fit": 6, "reader fit": 2}:
         raise ValueError("archived UTF-8 falsifications changed")
+    show_fields(panel, table, "forward" if path is None else "supplied")
+    if path is None:
+        show_fields(parse(name="adapt-panel"), table, "short ASCII")
+        logs(tmp, table)
+    return not misses
+
+
+def show_fields(panel: dict[Case, Trial], table: bool, label: str) -> None:
+    print(label)
     if table:
         print(
             "task family bytes offset pages arm calls cycles/call insns/call ns/call wall/auto"
@@ -272,12 +282,13 @@ def compare(path: Path | None = None, *, table: bool = False) -> bool:
         print(
             f"  {task}: std {t.ratio('std'):.3f}×  simdutf8::basic {t.ratio('basic'):.3f}×"
         )
-    logs(table)
-    return not misses
 
 
-def requests(target: str) -> dict[Case, Trial]:
-    header, *rows = frozen(f"otlp-{target}").splitlines()
+def requests(
+    target: str, prefix: str = "adapt", path: Path | None = None
+) -> dict[Case, Trial]:
+    text = path.read_text() if path else frozen(f"{prefix}-{target}")
+    header, *rows = text.splitlines()
     if (
         header
         != "cpu\tbuild\ttask\tfamily\tn\tround\tarm\tcalls\tbytes\tcycles\tinstructions\tns"
@@ -318,21 +329,63 @@ def requests(target: str) -> dict[Case, Trial]:
     return data
 
 
-def logs(table: bool = False) -> None:
+def logs(tmp: Path, table: bool = False) -> None:
     lock = json.loads((DATA / "otlp.json").read_text())
     if telemetry.inputs() != lock["inputs"] or telemetry.ARCHIVES != lock["archives"]:
         raise ValueError("telemetry worker changed after freeze")
     print("OTLP · paired wall time / Accelerando · std basic compat detail")
-    for target in telemetry.TARGETS:
-        for case, trial in requests(target).items():
-            if table or case.family == "blend":
-                print(
-                    target,
-                    case.task,
-                    case.family,
-                    case.n,
-                    *(
-                        f"{trial.ratio(tag):.3f}"
-                        for tag in ("std", "basic", "compat", "detail")
-                    ),
+    cells = []
+    for prefix in ("otlp", "adapt"):
+        print("initial" if prefix == "otlp" else "short ASCII")
+        for target in telemetry.TARGETS:
+            data = requests(target, prefix)
+            show_requests(target, data, table)
+            if prefix == "adapt":
+                cells.extend(
+                    t
+                    for c, t in data.items()
+                    if c.task == "decode" and c.family != "blend"
                 )
+    underwrite(tmp, cells)
+    print(
+        "40-cell OTLP matrix · ≥1.04× fastest of std/basic/compat for ≤5% malformed requests"
+    )
+
+
+def show_requests(target: str, data: dict[Case, Trial], table: bool) -> None:
+    for case, trial in data.items():
+        if table or case.family == "blend":
+            print(
+                target,
+                case.task,
+                case.family,
+                case.n,
+                *(
+                    f"{trial.ratio(tag):.3f}"
+                    for tag in ("std", "basic", "compat", "detail")
+                ),
+            )
+
+
+def quote(trial: Trial) -> str:
+    # Exactly fifteen equal-work rounds: keep integer medians, never average ratios.
+    def time(arm: str) -> int:
+        return sorted(r.ns for r in trial.data[arm].values())[7]
+
+    rival = min(time(a) for a in ("std", "basic", "compat"))
+    g, b = (trial.calls, 0) if trial.case.family in PLAIN else (0, 19 * trial.calls)
+    return f"⟨{time('auto')},{rival},{g},{b}⟩"
+
+
+def underwrite(tmp: Path, cells: list[Trial]) -> None:
+    source = tmp / "LogPrices.lean"
+    source.write_text(
+        "import Accelerando.Core.Underwrite\n"
+        "namespace Accelerando.Underwrite\n"
+        "def panel : List Row := [" + ",\n".join(map(quote, cells)) + "]\n"
+        "theorem robust : Guarantee panel 104 100 :=\n"
+        "  certify panel 104 100 6000 (by decide +kernel)\n"
+        "#print axioms robust\n"
+        "end Accelerando.Underwrite\n"
+    )
+    check_axioms(lean(source).splitlines(), ("Underwrite.robust",))
