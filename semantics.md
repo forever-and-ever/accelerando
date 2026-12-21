@@ -5996,3 +5996,34 @@ the outstanding core occupations. On the local calendar retire each
 instruction 19 ticks after rename. Charge at most 95 live reorder
 entries and five retirements per tick. Use one plan for all eligible
 contents, with no data inputs to the scheduler.
+
+## UTF-8 forward test
+
+Freeze both entry points before timing the public Rust consumer.
+Run one pinned Zen 2 worker. Use the same harness and default x86-64
+target for all Rust paths. Include dynamic dispatch, a separate indirect
+call per field, result consumption, and all work inside the chosen
+caller. Warm the functions outside the counters. Measure user cycles
+and instructions without multiplexing, and monotonic wall nanoseconds.
+Use 15 shuffled rounds per cell, retain every observation and report
+medians. A speed ratio is the median of same-round times of the rival
+divided by ours. Prefer wall time for adoption; use cycles for models.
+
+For validation alone include the two assembly entries, the public
+boolean, dense and diagnostic wrappers, standard Rust, both simdutf8
+interfaces and the simdutf C API. For Protobuf use prost's string
+merge (reuse a String) and decode (allocate a String) unchanged except
+for the validity check. This caller discards the validation error.
+Check the full decoded value or failure, including clearing on failed
+merge. Include rotating field lengths and errors near both ends.
+
+Time the automatic entry on aligned hot ASCII (8, 16 and 20 KiB)
+against 8m + ½ ticks. For the general entry on the same lengths
+and all three valid text classes compare the explicit hot strip
+length 80 + 8q. Fit neither to this panel. On forward passes of
+128 MiB report both frozen estimates of fresh cycles per line
+against the general entry. A pass starts at byte zero and reads the
+whole slice; no guarantee that every line is actually cold. For each
+comparison score the larger of observed/predicted and its reciprocal.
+Test 1.20× per cell without subtracting harness overhead. Keep failed
+populations distinct from model proofs and caller performance.

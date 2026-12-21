@@ -1,4 +1,4 @@
-"""Rebuild a static Rust caller from hash-pinned crate archives in Cargo's cache."""
+"""Rebuild a Rust caller from hash-pinned crate archives in Cargo's cache."""
 
 import os
 import tarfile
@@ -13,6 +13,21 @@ from linked import Image
 RUST = "1.100.1"
 TARGET = "aarch64-unknown-linux-musl"
 CPUS = ("generic", "neoverse-v3")
+AMD64 = "x86_64-unknown-linux-gnu"
+ARCHIVES = {
+    "bytes-1.11.1": "1e748733b7cbc798e1434b6ac524f0c1ff2ab456fe201501e6497c8417a4fc33",
+    "prost-0.14.4": "528ac67416ff8646872a3c02cad9cc4ee5dc9f9540c9b10771855c95cb2e5ae1",
+    "simdutf8-0.1.5": "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e",
+}
+
+
+def decoder(path: Path, call: str) -> None:
+    text = path.read_text()
+    orig = "match str::from_utf8(drop_guard.0)"
+    use = "use core::str;\n"
+    if text.count(orig) != 1 or text.count(use) != 1:
+        raise ValueError("prost string merge changed")
+    path.write_text(text.replace(orig, f"match {call}(drop_guard.0)").replace(use, ""))
 
 
 def archives(tmp: Path, sources: dict[str, str]) -> None:
@@ -38,8 +53,8 @@ def archives(tmp: Path, sources: dict[str, str]) -> None:
                 archive.extract(item, tmp, filter="data")
 
 
-def options(tmp: Path, cpu: str) -> list[str]:
-    if cpu not in CPUS:
+def options(tmp: Path, cpu: str, target: str = TARGET) -> list[str]:
+    if cpu not in {TARGET: CPUS, AMD64: ("x86-64",)}[target]:
         raise ValueError(f"unknown target CPU {cpu}")
     rust = ["rustc", f"+{RUST}"]
     identity = check_output([*rust, "--version"], text=True).strip()
@@ -48,7 +63,7 @@ def options(tmp: Path, cpu: str) -> list[str]:
     return [
         *rust,
         "--target",
-        TARGET,
+        target,
         "-Copt-level=3",
         "-Cpanic=abort",
         "-Ccodegen-units=1",
