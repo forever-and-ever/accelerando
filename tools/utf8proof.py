@@ -11,7 +11,8 @@ from linked import Image
 
 # The original calibration and caller cohorts compile their frozen consumer.
 LIB = ROOT / "evidence/utf8/v2/src"
-CURRENT = ROOT / "crates/utf8/src"
+CURRENT = ROOT / "evidence/utf8/v3/src"
+RELEASE = ROOT / "crates/utf8/src"
 HERE = ROOT / "calibration/utf8"
 RAW = "accelerando_utf8"
 AUTO = RAW + "_auto"
@@ -23,7 +24,7 @@ PITCHES = {
     16: "2d46bd7d9c6790958afe0ed9326cf392f6695cea2fd5b70c1c9bb967a1dbf4e2",
     28: IMAGE,
 }
-DEFAULT = 28
+DEFAULT = 12
 LEGACY = "ac31567106efaf53f79afe0ce9ea145a9d78c36815db4c4b79cd88b99693b95a"
 PREFIX = "92f557e888a5b940788a592d0b5ce9fe6efedf01065fb1f13ef3db4cc574501c"
 QUERY = "302d8a0d04ed6fe1827ebf5620988ecc63069cf6a5993f4427afc1aca29e8d14"
@@ -310,7 +311,7 @@ def exercise(tmp: Path, code: bytes) -> None:
             f"--crate-name={RAW}",
             "--cfg",
             'feature="std"',
-            CURRENT / "lib.rs",
+            RELEASE / "lib.rs",
             "-o",
             lib,
         ],

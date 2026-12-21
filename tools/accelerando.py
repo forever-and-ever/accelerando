@@ -967,6 +967,8 @@ def main(tmp: Path) -> bool:
     if args.command == "check":
         utf8proof.certify(tmp)
         utf8study.compare(tmp)
+        if not utf8study.relay_score():
+            raise ValueError("UTF-8 lead selection disagrees with frozen sweeps")
         paced = salvo.certify(tmp)
         paced.replay()
         versions = tandem.roster(paced, dense.certify(tmp, 512))

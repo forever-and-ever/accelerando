@@ -57,11 +57,11 @@ accelerando_utf8_brake:
     shr rsi, 7
     shl rsi, 6
     sub rcx, rsi
-    lea r9, [rdi + 1856]
-    lea rdx, [rcx + 1792]
+    lea r9, [rdi + 832]
+    lea rdx, [rcx + 768]
 
     // Include the three predecessors at the second front.
-.irp k,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28
+.irp k,0,1,2,3,4,5,6,7,8,9,10,11,12
     prefetcht0 [rdi + 64*\k]
     prefetcht0 [rcx + 64*\k - 64]
 .endr
@@ -96,7 +96,7 @@ accelerando_utf8_brake:
     ret
 .Lmore:
     quartet rdi, 0
-    cmp rsi, 1856
+    cmp rsi, 832
     vpand ymm3, ymm12, [rdi - 1]
     classify 1
     vpand ymm6, ymm14, [rdi + 32]

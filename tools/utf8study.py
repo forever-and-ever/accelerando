@@ -235,7 +235,9 @@ def scores(
 
 def original(files: dict[str, str]) -> dict[str, str]:
     return {
-        key.replace("evidence/utf8/v2/src/", "crates/utf8/src/"): value
+        key.replace("evidence/utf8/v2/src/", "crates/utf8/src/").replace(
+            "evidence/utf8/v3/src/", "crates/utf8/src/"
+        ): value
         for key, value in files.items()
     }
 
@@ -279,7 +281,7 @@ def locked() -> None:
         raise ValueError("Arrow experiment changed after freeze")
     brake = json.loads((DATA / "brake.json").read_text())
     if (
-        brake["inputs"] != column.inputs(column.CURRENT)
+        brake["inputs"] != original(column.inputs(column.CURRENT))
         or brake["libraries"] != column.ARCHIVES
         or brake["cases"] != arrow["cases"]
     ):
