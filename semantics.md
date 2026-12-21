@@ -5495,3 +5495,19 @@ and current x, use:
 Require final a < C0, b < E0 and c < F0. This recognizer must be
 proved equivalent to the grammar. Its intermediate states, tests,
 alphabet partition and traversal order are not rival obligations.
+
+## Bit-vector obligations
+
+A local circuit returns a byte per window, zero exactly on passing
+windows. Different nonzero values are indistinguishable at this boundary.
+In the lookup circuit, intersect three masks indexed by the high and
+low nibbles of a and the high nibble of x. XOR the result with bit 7
+of the OR of unsigned saturating differences b−60 and c−70 (hex).
+OR-reduce errors. Check completion separately.
+
+A solver may discharge finite circuit obligations. The reduction from
+the specification to the exact finite query must be a Lean theorem.
+For the LRAT route the additional assumption is native evaluation of
+the pinned Lean verifier on that query and certificate. The reduction
+and checker soundness proofs must not use native evaluation. Do not
+extend this exception to arbitrary computations or solver exit status.
