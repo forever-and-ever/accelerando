@@ -4970,3 +4970,38 @@ changes. Reuse the first copy with its RET at last-turn tick 5.
 Clang then attains the same interval as the general witness, and
 wins the pairwise instruction tie-break. This counterfactual is a
 different model. It does not assert a global instruction minimum.
+
+## Lathe measurement contract
+
+Ryzen 9 3900XT, one Slurm timing CPU, user cycles and instructions
+in one pinned group. Report wall time separately. Two immutable
+aligned sources alternate into the same 8192-byte aligned reusable
+destination. Initialize both, check every byte before timing.
+No observation about a cold start, a growing destination or the
++5 intercept. A 13-round calibration of 282 variants including
+all certified bodies informed the design. Freeze the indexed
+port experiment separately. Reruns on this machine are replicates,
+not new CPUs.
+
+Measure all twelve signed/unsigned width pairs, three runs,
+27 shuffled rounds per run, 384 warm calls and 4096 timed calls
+per cell with a trailing MFENCE. Include wrapper, branch, counter
+and timing overhead. No subtractions. Take the per-round median
+within each run for each quantity. Require unscaled counts and
+no more than 2% excess or shortfall relative to the certified
+instruction invoice plus wrapper. Report Lathe against Clang 23
+at -O3, both x86-64 and znver2, both dynamic and with alignment
+and length known. Do not call a speed win from a tie.
+
+To identify the port rule, generate matched four-sector turns.
+Use either base-only or base-plus-index stores, with the nonzero
+index computed from the public element count. Introduce j = 0…4
+extra independent scalar loads per turn. The structural prediction
+for 8192 result bytes is 256 ticks for direct stores and
+256 + 32j for indexed stores before the RET and one-off controls.
+These are resource forecasts, not separate optimality proofs.
+Score gross cycles against the 1.20× criterion for all 120 controls
+and the 24 certified loops. Score indexed/base cycle ratios against
+1 + j/8 and the separate-port alternative of 1. The primary
+discriminator is j=4: require every ratio within 1.10× of 1.5.
+Show all contrasts, including negative controls at j=0.

@@ -153,17 +153,19 @@ def link(tmp: Path, exe: Path) -> dict[str, Any]:
     }
 
 
-def executable(path: Path) -> Image:
-    image = Image.read(path, machine=183)
+def executable(path: Path, *, machine: int = 183) -> Image:
+    image = Image.read(path, machine=machine)
     with path.open("rb") as elf:
         header = elf.read(18)
     if int.from_bytes(header[16:18], "little") not in (2, 3):
-        raise ValueError("provide a linked AArch64 executable or shared object")
+        raise ValueError("provide a linked executable or shared object")
     return image
 
 
-def matches(path: Path, symbols: dict[str, Any], names: tuple[str, ...]) -> list[str]:
-    image = executable(path)
+def matches(
+    path: Path, symbols: dict[str, Any], names: tuple[str, ...], *, machine: int = 183
+) -> list[str]:
+    image = executable(path, machine=machine)
     found = []
     for name in names:
         if name in image.symbols:
