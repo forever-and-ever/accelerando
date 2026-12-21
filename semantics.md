@@ -5511,3 +5511,20 @@ For the LRAT route the additional assumption is native evaluation of
 the pinned Lean verifier on that query and certificate. The reduction
 and checker soundness proofs must not use native evaluation. Do not
 extend this exception to arbitrary computations or solver exit status.
+
+## Overlapping regions
+
+A region certifies the tests at the positions it covers. Its left
+context is the true history at its origin, even when it overlaps the
+preceding region. Union these certificates, not the number of lanes
+examined. A suffix of padding symbols is harmless when a padding test
+passes exactly at complete cuts and pushing it preserves completion.
+
+The AVX2 validator uses 64-byte regions. For lengths below 128, copy
+the input to the start of a zeroed private 128-byte buffer. Otherwise
+use the input directly. Check the first 64 bytes, then step forward
+by 64, clamping the final region's start to 64 bytes before the end.
+The first vector supplies zeros to its left. All subsequent vectors
+read their own predecessors. The last vector supplies the three
+bytes for the completion test. The algorithm checks every region,
+irrespective of errors. No prefix is promised valid.
