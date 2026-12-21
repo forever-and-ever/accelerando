@@ -4748,3 +4748,43 @@ word and the overwritten value using the catalogue address alone.
 No independence of the guesses is required. The bound is an exact
 finite-set inequality; use as a traffic frequency requires a
 distributional assumption.
+
+# Lathe
+
+## Aligned widening function on System V AMD64
+
+The Widen result bytes, twelve conversions and permission rules
+apply unchanged. Source starts on a multiple of the source bytes
+needed to make 32 output bytes. Destination starts on a multiple of
+32. Output is 128t bytes (t ≥ 4); Q = 4t destination sectors.
+Arguments RDI, RSI, RDX contain the source, element count and
+destination respectively. Return void via the ordinary System V
+stack slot. Caller and callee use an AVX2-capable context. The common
+register and frame observations apply, including the recovered PC and
+stack pointer. The return slot and private stack are separate from
+the caller byte map. No restrict-on-write rule for registers.
+
+## Lathe witness
+
+Read the linked bytes from the beginning of the function. Admit a
+single straight-line body ending in JNZ rel8 to byte zero followed
+by VZEROUPPER; RET. The counted loop tests the actual final ZF
+each time, including the last. Decode the following forms, with low
+eight YMM registers and zero or positive disp8 only:
+
+* C4 E2 7D and opcode 20–25 or 30–35: VPMOVSX or VPMOVZX
+  respectively. Width pairs in opcode order are byte→word,
+  byte→dword, byte→qword, word→dword, word→qword, dword→qword.
+  ModRM names the destination and RDI+displacement. Read exactly
+  the source bytes for a 256-bit result and extend in lane order.
+* C5 FD 7F VMOVDQA stores the named YMM to RDX+displacement.
+  The full 32 bytes must be writable and 32-byte aligned.
+* REX.W ADD imm8 to RDI, ADD imm32 (128) to RDX, and SUB imm8
+  from RSI. Positive immediates; compute in 64 bits with ZF.
+
+The decoder's vocabulary is for the witness alone. Four loads,
+four stores, three arithmetic operations and a branch per turn.
+The two-instruction epilogue clears the upper halves and returns.
+No masked operations, padding, peels or overreads. Text and input
+layout are independent. For timing, vector memory operands and their
+displacements are charged by actual size.
