@@ -41,5 +41,6 @@ import Accelerando.Schedule.Examples
 import Accelerando.Schedule.Prophecy
 import Accelerando.Schedule.Refine
 import Accelerando.Validation.Profiles
+import Accelerando.Schedule.Meter
 import Accelerando.Validation.Ranking
 import Accelerando.Models.GateLaws

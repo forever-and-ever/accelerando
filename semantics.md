@@ -6130,3 +6130,38 @@ short-field predicate inside prost: if the length is below 32
 bytes and the whole field is ASCII, accept it directly. Leave the
 Accelerando paths unchanged. Compare full decodes separately. The
 body-only task is unchanged and does not test this substitution.
+
+# Conjunctive service
+
+A sluice has a transit time τ > 0 and a finite list of renewable
+reservations (C,D), C,D > 0, D ≤ τ. Acquiring one fresh key starts
+all its reservations at the same integer tick s, and delivers at
+s+τ. A reservation holds one of C interchangeable lanes on [s,s+D).
+No lane sharing during the hold. Different reservations may assign
+different lanes to the same key. Equivalently any D consecutive ticks
+contain at most C starts. A bandwidth constraint, outstanding-request
+capacity and result latency need not be the same resource.
+
+Order requests by nondecreasing release r, breaking ties arbitrarily.
+A competitor may serve them in any order. A chain is any word over
+the reservations; its width and duration are the sums of C and D.
+Include the empty word, of width and duration zero. For all of the first n
+requests to complete by deadline d it is necessary and sufficient that
+
+    r[i] + duration + τ ≤ d    whenever i + width < n.
+
+The online scheduler starts request i at the maximum of its release,
+the preceding start if any, and start[i−C]+D for every reservation
+with C ≤ i. Assign lane i mod C. It needs no horizon. Each bound
+consumes the first C positions in a still-busy suffix. A combination
+of different holds can therefore be stricter than the maximum of the
+bounds from repeating each hold in isolation.
+
+A rate certificate P/Q has P,Q positive, D·Q ≤ P·C for every
+reservation, and equality for at least one. The tight reservation
+bounds every batch of essential fresh keys. To construct a schedule
+one may increase both P and Q by a common factor until P ≥ τ:
+a calendar launching at floor((a+i·g)·P/(g·Q)) with integer g > 0
+and distinct indices i satisfies every hold. Delivery at launch+P
+is then conservative. This use of a virtual pool makes no physical
+claim that Q concurrent, identical latency channels exist.
