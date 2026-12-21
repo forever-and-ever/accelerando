@@ -347,8 +347,12 @@ def logs(tmp: Path, table: bool = False) -> None:
         raise ValueError("telemetry worker changed after freeze")
     print("OTLP · paired wall time / Accelerando · std basic compat detail")
     cells = []
-    for prefix in ("otlp", "adapt"):
-        print("initial" if prefix == "otlp" else "short ASCII")
+    for prefix, label in (
+        ("otlp", "initial"),
+        ("adapt", "short ASCII"),
+        ("matched", "matched short ASCII"),
+    ):
+        print(label)
         for target in telemetry.TARGETS:
             data = requests(target, prefix)
             show_requests(target, data, table)
@@ -360,7 +364,7 @@ def logs(tmp: Path, table: bool = False) -> None:
                 )
     underwrite(tmp, cells)
     print(
-        "40-cell OTLP matrix · ≥1.04× fastest of std/basic/compat for ≤5% malformed requests"
+        "40-cell OTLP matrix · short ASCII only on our adapter · ≥1.04× fastest of std/basic/compat for ≤5% malformed requests"
     )
 
 
