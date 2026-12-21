@@ -627,7 +627,7 @@ def main(tmp: Path) -> bool:
     if args.command == "list":
         print("Time · ABI functions · level 6 or higher")
         print(
-            "utf8  zen2/weir-v1 + sluice  crates/utf8/src/{avx2,dual}.S  hot ASCII and fresh bytes"
+            "utf8  zen2/weir-v1 + sluice  crates/utf8/src/{avx2,brake}.S  hot ASCII and fresh bytes"
         )
         print(f"braid  {braidstudy.MODEL}  emit braid  AAPCS64  32-byte patterns")
         print(f"lathe  {lathe.MODEL}  crates/widen/src/lathe.S  ≥16 sectors, aligned")
@@ -679,7 +679,10 @@ def main(tmp: Path) -> bool:
         if args.command == "probe":
             utf8study.locked()
             binary = tmp / "worker"
-            if args.cohort == "faults":
+            if args.cohort == "gears":
+                utf8study.gears.locked()
+                utf8study.gears.build(tmp, binary, code)
+            elif args.cohort == "faults":
                 utf8proof.assemble(tmp, binary, code, "faults.c")
             elif args.cohort in ("column", "brake"):
                 column.build(tmp, binary, code, brake=args.cohort == "brake")
@@ -701,6 +704,10 @@ def main(tmp: Path) -> bool:
                 utf8bench.build(tmp, binary, code)
             copy_probe(binary, args.output)
         elif args.command == "validate":
+            if args.cohort == "gears":
+                return utf8study.gears.validate(
+                    utf8study.frozen, args.samples, table=args.table
+                )
             if args.cohort == "faults":
                 return utf8study.faults(args.samples, table=args.table)
             if args.cohort in ("column", "brake"):

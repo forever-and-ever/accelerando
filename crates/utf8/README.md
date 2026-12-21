@@ -15,9 +15,15 @@ assert_eq!(from_utf8(b"a\xff").unwrap_err().valid_up_to(), 1);
 Use `from_utf8` in place of `core::str::from_utf8` when you need the
 same result type. It reruns the standard validator on rejection.
 For a validity check use `is_valid`; for a string without detailed
-errors use `basic::from_utf8`. These paths can read the entire input
-even on an early error.
+errors use `basic::from_utf8`. The dense variants skip the ASCII
+search from 128 bytes. Try them for mostly multibyte text.
+
+Validation may read the whole slice even on failure. From 32 KiB
+the dense path scans at two positions at once. It can encounter
+an error near the middle before an earlier one. Use `from_utf8`
+to get the first error.
 
 On Linux x86-64, the default `std` feature detects AVX2 at runtime.
 Without it, the SIMD path requires AVX2 at compile time. Other targets
-and slices below 32 bytes use the standard library.
+fall back to `core`. Slices below 32 bytes use an ASCII check and
+fall back to `core` for non-ASCII.

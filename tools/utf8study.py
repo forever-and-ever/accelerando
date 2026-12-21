@@ -9,6 +9,7 @@ from statistics import median
 
 import column
 import escort
+import gears
 import telemetry
 import tide
 import utf8bench as bench
@@ -25,7 +26,7 @@ LOGS = {
     "matched-generic": "x86-64",
     "matched-native": "znver2",
 }
-COHORTS = (*LOGS, "wharf", "tide", "escort", "column", "brake", "faults")
+COHORTS = (*LOGS, "wharf", "tide", "escort", "column", "brake", "faults", "gears")
 PAGES = ("ordinary", "huge")
 CHAINS = (1, 2, 4, 8, 12, 16, 20, 24, 28, 32, 40, 48, 64)
 BURSTS = (0, 1, 2, 4, 8, 12, 15, 16, 17, 20, 24, 28, 31, 32, 33, 40, 48, 49, 56, 64)
@@ -325,6 +326,7 @@ def compare(tmp: Path, path: Path | None = None, *, table: bool = False) -> bool
         offsets(table=table)
         columns(table=table)
         columns(table=table, brake=True)
+        gears.validate(frozen, table=table)
         if not faults(table=table):
             raise ValueError("archived fault retirements changed")
     return not misses
