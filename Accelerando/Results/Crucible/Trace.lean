@@ -8,11 +8,6 @@ open AArch64.Stencil (Reg initial returned)
 open AArch64.Tile (Entry)
 open V3.Conveyor
 
-def tag (i : Insn) : List (Stamped Reg) :=
-  i.ops.map fun op => ⟨op,match i with | .pair .. => true | _ => false,0⟩
-
-def enrich (xs : List Insn) := xs.flatMap tag
-
 def through (g t : Nat) := enrich (trace canonical g t)
 
 theorem universal (m : Mode) (g t : Nat) : enrich (trace m g t) = through g t := by
@@ -42,20 +37,15 @@ theorem universal (m : Mode) (g t : Nat) : enrich (trace m g t) = through g t :=
 /-- Bind the processor, full instruction path, ABI and meter before
     choosing the tariff or quota history. -/
 def native (x : Slice) (xs : List Insn) (code : List Nat) : Behavior Entry (List (Stamped Reg)) :=
-  .graph fun s t ops => code = bytes xs ∧ xs.all Insn.valid ∧
-    ∃ raw out, x.bank.Runs xs ⟨initial s.regs,s.data⟩ raw out ∧
-      t = ⟨returned s.regs out.reg,out.mem⟩ ∧ ops = enrich raw
+  routine x.region enrich xs code
 
 def execute (x : Slice) (g : Nat) := native x (image x.mode g)
 
 theorem correct {x : Slice} {g t : Nat} (h : Fit x g t) :
     Uniform (execute x g (program x.mode g)) (contract x) (through g t) := by
-  apply Uniform.graph
+  apply realize (sound _ g h.range).1
   intro s legal
   obtain ⟨u,z,out⟩ := machine x h s legal
-  refine ⟨_,⟨rfl,(sound _ g h.range).1,_,_,z,rfl,(universal ..).symm⟩,out,?_⟩
-  rintro _ _ ⟨_,_,_,_,other,rfl,rfl⟩
-  obtain ⟨rfl,rfl⟩ := z.unique other
-  exact ⟨rfl,(universal ..).symm⟩
+  exact ⟨_,_,z,universal ..,out⟩
 
 end Accelerando.Crucible

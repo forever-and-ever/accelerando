@@ -10,6 +10,7 @@ import Accelerando.Results.Bitset.Receipt
 import Accelerando.Results.Bitset.Atlas
 import Accelerando.Results.Bitset.Decisions
 import Accelerando.Results.Bitset.Exchange
+import Accelerando.Results.Braid.Stream
 import Accelerando.Results.Crucible.Receipt
 import Accelerando.Results.Dense.Batch
 import Accelerando.Results.Dense.Factory

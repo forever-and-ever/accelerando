@@ -45,16 +45,24 @@ structure Contest (drain : Nat) (xs : List X) (d : Nat) : Prop where
 
 variable {g atTime} {drain : Nat}
 
+omit [DecidableEq R] in
+private theorem scale (m w : Nat) (clock cost : Y → Nat) (xs : List Y) (a : Nat) :
+    finish (w*m) clock (fun y => cost y*m) (a*m) xs = finish w clock cost a xs * m := by
+  induction xs generalizing a with
+  | nil => rfl
+  | cons y ys ih =>
+    rw [finish,finish,beginAt,beginAt,← Nat.mul_assoc,Nat.mul_max_mul_right,← Nat.add_mul,ih]
+
 /-- A bottleneck certificate. Arbitrary job orders, interleavings
     and foresight on the competing side. Compare the same releases. -/
-theorem duel {js : Y → List (Job R)} {plan : Y → Plan R} {rivals : List Y}
+theorem grouped {m : Nat} (unitSize : 0 < m) {js : Y → List (Job R)} {plan : Y → Plan R} {rivals : List Y}
     (valid : g.Valid) (unit : R) (see : Y → X)
     (other : Batch g.supply js plan rivals d)
-    (rate : ∀ t, g.supply unit t ≤ g.width)
+    (rate : ∀ t, g.supply unit t ≤ g.width*m)
     (sorted : Ordered atTime (rivals.map see))
     (start : ∀ y ∈ rivals, From (atTime (see y)) (plan y))
     (trail : ∀ y ∈ rivals, ∀ j ∈ js y, Trails unit drain j)
-    (work : ∀ y ∈ rivals, 0 < g.cost (see y) ∧ g.cost (see y) ≤ demand (meter unit) (plan y)) :
+    (work : ∀ y ∈ rivals, 0 < g.cost (see y) ∧ g.cost (see y)*m ≤ demand (meter unit) (plan y)) :
     g.Contest atTime drain (rivals.map see) d := by
   refine ⟨valid,sorted,?_,?_⟩
   · intro x hx
@@ -64,13 +72,30 @@ theorem duel {js : Y → List (Job R)} {plan : Y → Plan R} {rivals : List Y}
     unfold Ordered at sorted
     rw [List.pairwise_map] at sorted
     exact sorted
-  have bound := floor g.width (atTime ∘ see) (g.cost ∘ see) unit other rate order start trail work
+  have bound := floor (g.width*m) (atTime ∘ see) (fun y => (g.cost ∘ see) y*m)
+    unit other rate order start trail (fun y hy =>
+      ⟨Nat.mul_pos (work y hy).1 unitSize,(work y hy).2⟩)
+  rw [← Nat.zero_mul m,scale,← Nat.mul_assoc] at bound
+  have bound := Nat.le_of_mul_le_mul_right bound unitSize
   unfold target Stage.bound
   rw [Service.map]
   apply Nat.le_of_lt_succ
   rw [Nat.div_lt_iff_lt_mul valid.positive,Nat.succ_mul]
   have := valid.positive
   omega
+
+theorem duel {js : Y → List (Job R)} {plan : Y → Plan R} {rivals : List Y}
+    (valid : g.Valid) (unit : R) (see : Y → X)
+    (other : Batch g.supply js plan rivals d)
+    (rate : ∀ t, g.supply unit t ≤ g.width)
+    (sorted : Ordered atTime (rivals.map see))
+    (start : ∀ y ∈ rivals, From (atTime (see y)) (plan y))
+    (trail : ∀ y ∈ rivals, ∀ j ∈ js y, Trails unit drain j)
+    (work : ∀ y ∈ rivals, 0 < g.cost (see y) ∧ g.cost (see y) ≤ demand (meter unit) (plan y)) :
+    g.Contest atTime drain (rivals.map see) d := by
+  apply grouped (by decide : 0 < 1) valid unit see other _ sorted start trail
+  · simpa using work
+  simpa using rate
 
 variable (h : g.Contest atTime drain xs d)
 include h

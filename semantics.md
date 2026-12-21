@@ -5265,3 +5265,39 @@ programs that know the order of the windows.
 Report all 54 block/even contrasts, the pure anchors, and 51
 dispersed masks permuted by a fixed sort key. Do not substitute
 a different winning pair in the primary test.
+
+### State required to price Braid
+
+Allow a deterministic streaming accountant with m ≥ 1 internal
+states, one transition per letter (P or S), an arbitrary starting
+state, nonnegative rational edge prices and an arbitrary uniform
+additive error B. Count all state used to choose a transition;
+the accumulating score cannot itself be read as state. Across
+all finite words demand
+
+    exact cost ≤ α × estimate + B
+    estimate   ≤ α × exact cost + B.
+
+For rational α ≥ 1 this is possible exactly when
+
+    α² (H+m) ≥ 2H+1.
+
+The underlying comparison is to the mathematical charge for
+arbitrary word length, not to measured calls or infinite hardware
+addresses. In particular exact accounting, even allowing bounded
+boundary error, takes H+1 states. A smaller accountant can use
+a shorter recovery counter and inflate its prices. Necessity
+must hold even for transitions unrelated to a counter.
+
+### Finite Braid calendars
+
+For a stream of independent functions, propagate the counter
+between calls in input order, without recovering over idle gaps.
+Each request carries its arrival time. The next service finish is
+the maximum of the previous finish and the new arrival, plus the
+word charge at the propagated state. Count one final tick of
+drain after a nonempty stream (two ticks for a vector spill).
+Beyond the steady interval compare deadlines on every prefix.
+An alternative schedule of the same jobs may reorder issues
+and know the entire stream. A different function may also use
+single-tick scalar stores. The latter is owed no drain.

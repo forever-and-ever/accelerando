@@ -65,19 +65,15 @@ variable (r : Request)
 
 theorem correct : Uniform (call r.slice r.g (code r.slice.mode r.g)) (contract r.slice)
     (path r) := by
-  apply Uniform.graph
+  apply realize (Fission.valid (fun _ => true) (sound _ _ r.fit.range).1
+    (simple r.slice.mode r.g r.fit.range))
   intro s legal
   obtain ⟨u,z,out⟩ := machine _ r.fit s legal
   obtain ⟨raw,ran,eq,_⟩ := (Fission.rewrite (fun _ => true) _ r.slice.region).replay z
   have same : path r = enrich raw := by
     rw [path,Request.path,← universal r.slice.mode,tagged,← eq]
     exact (bare _ _ _ ran.fetched).symm
-  have ok := Fission.valid (fun _ => true) (sound _ _ r.fit.range).1
-    (simple r.slice.mode r.g r.fit.range)
-  refine ⟨_,⟨rfl,ok,_,_,ran,rfl,same⟩,out,?_⟩
-  rintro _ _ ⟨_,_,_,_,other,rfl,rfl⟩
-  obtain ⟨rfl,rfl⟩ := ran.unique other
-  exact ⟨rfl,same⟩
+  exact ⟨_,_,ran,same.symm,out⟩
 
 theorem structural : tickets (path r) = tickets r.path := by
   rw [tickets,tickets,path,List.map_map];rfl

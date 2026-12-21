@@ -1,3 +1,4 @@
+import Accelerando.ISA.AArch64.Extend
 import Accelerando.Models.V3.Impulse
 import Accelerando.Models.V3.Stores
 import Accelerando.Schedule.Quench
@@ -26,6 +27,11 @@ structure Stamped (K : Type) where
   deriving Repr
 
 variable {K : Type} (p : Tariff)
+
+def tag (i : AArch64.Extend.Insn) : List (Stamped AArch64.Stencil.Reg) :=
+  i.ops.map fun op => ⟨op,match i with | .pair .. => true | _ => false,0⟩
+
+def enrich (xs : List AArch64.Extend.Insn) := xs.flatMap tag
 
 def Stamped.mints (t : Stamped K) :=
   (match t.op.form with

@@ -1,3 +1,4 @@
+import Accelerando.ISA.AArch64.Routine
 import Accelerando.Results.Widen.Exit
 
 namespace Accelerando.Widen
@@ -12,9 +13,7 @@ def contract (x : Slice) : Contract Entry := abi.protect Call.regs
 /-- The slice is the read/write permission of the interpreter.
     The execution itself starts from the caller's registers. -/
 def interpret (x : Slice) (img : List Insn) (code : List Nat) : Behavior Entry (List (Op Reg)) :=
-  .graph fun s t ops => code = bytes img ∧ img.all Insn.valid ∧
-    ∃ raw out, x.bank.Runs img ⟨initial s.regs,s.data⟩ raw out ∧
-      t = ⟨returned s.regs out.reg,out.mem⟩ ∧ ops = price raw
+  routine x.region price img code
 
 abbrev function (x : Slice) := interpret x (image x.mode)
 
@@ -22,14 +21,8 @@ theorem realized (x : Slice) {img : List Insn} (valid : img.all Insn.valid)
     (witness : ∀ s, (contract x).pre s → ∃ raw t,
       x.bank.Runs img ⟨initial s.regs,s.data⟩ raw t ∧
       price raw = path x.turns x.rest ∧ (contract x).post s ⟨returned s.regs t.reg,t.mem⟩) :
-    Uniform (interpret x img (bytes img)) (contract x) (path x.turns x.rest) := by
-  apply Uniform.graph
-  intro s legal
-  obtain ⟨raw,t,run,same,out⟩ := witness s legal
-  refine ⟨_,⟨rfl,valid,_,_,run,rfl,same.symm⟩,out,?_⟩
-  rintro _ _ ⟨_,_,_,_,other,rfl,rfl⟩
-  obtain ⟨rfl,rfl⟩ := run.unique other
-  exact ⟨rfl,same.symm⟩
+    Uniform (interpret x img (bytes img)) (contract x) (path x.turns x.rest) :=
+  realize valid witness
 
 theorem correct (x : Slice) :
     Uniform (function x (program x.mode)) (contract x) (path x.turns x.rest) := by
