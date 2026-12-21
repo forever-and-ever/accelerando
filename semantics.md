@@ -6418,3 +6418,28 @@ fault values and strategy may all vary), provided each conditional
 experiment satisfies the hypotheses. A strategy may know the prior,
 not the hidden position. Rare but predictably early errors are a
 different prior; the original zero-credit comparison still applies.
+
+## Matched acquisition prices
+
+For each page policy measure single-front and two-front XOR
+reductions with the validators' addressing code. Retain the sequence
+of input operands, hint addresses, setup and control. Accumulate
+the aligned windows, including any overlap, in place of the UTF-8
+classification. Preserve the other memory operands. Remove vector
+arithmetic not touching memory, or substitute one NOP or one zero
+idiom per such instruction. The final reduction differs. Include
+plain XOR with 1, 2, 4, 8 and 16 strips. Check every answer.
+
+Measure 15 shuffled rounds, two launches. Use 256 KiB as a cache
+control. The streaming settings are 80 MiB + 7168 bytes, 96 MiB and
+96 MiB + 3584 bytes. Quote the median cycles per line for each
+launch, page policy, length and arm. Pool the streaming cell medians
+by their median per arm and page policy. For each validator forecast
+its price using its own NOP-padded reduction, and also report the
+other reductions as ablations. Estimate the rival price by the best
+pooled full-input plain XOR, including the staggered strip sizes in
+the panel. Both are forecasts; no measurement certifies a constraint.
+An unequal-price sensitivity analysis can assign the witness the
+service of its order and the rival the best service it might attain
+on the same processor. A scanner faster than all readers contradicts
+their proposed use as a floor, not its functional certificate.
