@@ -164,7 +164,7 @@ accelerando_utf8_auto:
     vpor ymm0, ymm0, ymm1
     vpmovmskb eax, ymm0
     cmp rax, 0
-    ja .Lraw
+    ja .Lbrake
     sub rsi, 512
     je .Lyes
     add rdi, 512

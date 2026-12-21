@@ -27,7 +27,7 @@ fn scan(bytes: &[u8], dense: bool) -> Option<bool> {
         not(miri)
     ))]
     if x86::available() {
-        // SAFETY: the CPU and OS support AVX2. Both entries take an
+        // SAFETY: the CPU and OS support AVX2. All entries take an
         // unaligned slice and read no padding.
         return Some(unsafe { x86::check(bytes, dense) });
     }

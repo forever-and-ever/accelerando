@@ -218,6 +218,13 @@ def scores(
     return grades
 
 
+def original(files: dict[str, str]) -> dict[str, str]:
+    return {
+        key.replace("evidence/utf8/v2/src/", "crates/utf8/src/"): value
+        for key, value in files.items()
+    }
+
+
 def locked() -> None:
     manifest = json.loads((DATA / "freeze.json").read_text())
     dispatch = json.loads((DATA / "dispatch.json").read_text())
@@ -232,27 +239,41 @@ def locked() -> None:
             != sha256((DATA / archived).read_bytes()).hexdigest()
         ):
             raise ValueError(f"original UTF-8 source changed: {key}")
-    if json.loads((DATA / "tide.json").read_text())["inputs"] != tide.inputs():
+    if json.loads((DATA / "tide.json").read_text())["inputs"] != original(
+        tide.inputs()
+    ):
         raise ValueError("offset panel changed after freeze")
-    if json.loads((DATA / "escort.json").read_text())["inputs"] != escort.inputs():
+    if json.loads((DATA / "escort.json").read_text())["inputs"] != original(
+        escort.inputs()
+    ):
         raise ValueError("matched calibration changed after freeze")
     arrow = json.loads((DATA / "column.json").read_text())
     if (
-        arrow["inputs"] != column.inputs()
+        arrow["inputs"]
+        != original(
+            {
+                **column.inputs(),
+                "tools/column.py": sha256(
+                    (DATA / "v2/column.py").read_bytes()
+                ).hexdigest(),
+            }
+        )
         or arrow["libraries"] != column.ARCHIVES
         or arrow["cases"] != sha256(column.panel().encode()).hexdigest()
     ):
         raise ValueError("Arrow experiment changed after freeze")
     source = "crates/utf8/src/lib.rs"
     old = sha256((DATA / "dispatch.v1.rs").read_bytes()).hexdigest()
-    if json.loads((DATA / "wharf.json").read_text())["inputs"] != wharf.inputs():
+    if json.loads((DATA / "wharf.json").read_text())["inputs"] != original(
+        wharf.inputs()
+    ):
         raise ValueError("matched memory panel changed after freeze")
     if manifest["inputs"][source] != old:
         raise ValueError("original UTF-8 adapter changed")
     if (
         {**manifest["inputs"], source: dispatch["adapter"], **dual}
         != {
-            **bench.inputs(),
+            **original(bench.inputs()),
             "crates/utf8/src/dual.S": sha256(tide.EXT.read_bytes()).hexdigest(),
         }
         or manifest["libraries"] != bench.rustbench.ARCHIVES

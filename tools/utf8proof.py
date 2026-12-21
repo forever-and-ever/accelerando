@@ -9,12 +9,16 @@ from subprocess import run
 from gate import BULK, ROOT, STANDARD, check_axioms, lean
 from linked import Image
 
-LIB = ROOT / "crates/utf8/src"
+# The original calibration and caller cohorts compile their frozen consumer.
+LIB = ROOT / "evidence/utf8/v2/src"
+CURRENT = ROOT / "crates/utf8/src"
 HERE = ROOT / "calibration/utf8"
 RAW = "accelerando_utf8"
 AUTO = RAW + "_auto"
 DUAL = RAW + "_dual"
-IMAGE = "ac31567106efaf53f79afe0ce9ea145a9d78c36815db4c4b79cd88b99693b95a"
+BRAKE = RAW + "_brake"
+IMAGE = "e228bc4402e9cb983961be3f5a1f9312dfde4356165f36845b99ff1129b73f16"
+LEGACY = "ac31567106efaf53f79afe0ce9ea145a9d78c36815db4c4b79cd88b99693b95a"
 PREFIX = "92f557e888a5b940788a592d0b5ce9fe6efedf01065fb1f13ef3db4cc574501c"
 QUERY = "302d8a0d04ed6fe1827ebf5620988ecc63069cf6a5993f4427afc1aca29e8d14"
 NATIVE = "Accelerando.Utf8.checked._native.bv_decide.ax_1_6"
@@ -96,6 +100,31 @@ PURE = (
     "Utf8.Dual.enters",
     "Utf8.Dual.faults",
     "Utf8.Dual.hiddenRisk",
+    "Quantile.dominate",
+    "Dominates.mean",
+    "Dominates.tail",
+    "PairTax.minimum",
+    "PairTax.price",
+    "Joint.Sluice.scatter",
+    "ISA.Cursor.Enclave.equal",
+    "Utf8.Hot.original",
+    "Utf8.Brake.linked",
+    "Utf8.Brake.machine",
+    "Utf8.Brake.schedule",
+    "Utf8.Brake.enters",
+    "Utf8.Brake.serial",
+    "Utf8.Brake.saturation",
+    "Utf8.Brake.peak",
+    "Utf8.Brake.ceiling",
+    "Utf8.Brake.profile",
+    "Utf8.Brake.uniformRisk",
+    "Utf8.Brake.prior",
+    "Utf8.Brake.insured",
+    "Utf8.Switch.linked",
+    "Utf8.Switch.raw",
+    "Utf8.Switch.brakeSame",
+    "Utf8.Switch.machine",
+    "Utf8.Switch.charge",
 )
 CHECKED = (
     "Utf8.mismatch.unsat",
@@ -103,6 +132,9 @@ CHECKED = (
     "Utf8.traced",
     "Utf8.Guard.correct",
     "Utf8.Dual.correct",
+    "Utf8.Brake.correct",
+    "Utf8.Switch.correct",
+    "Utf8.Switch.optimum",
 )
 
 
@@ -114,7 +146,8 @@ def audit(tmp: Path) -> bytes:
             [
                 "import Accelerando.Core.Underwrite",
                 "import Accelerando.Schedule.Meter",
-                "import Accelerando.Results.Utf8.Hidden",
+                "import Accelerando.Results.Utf8.Brake.Prior",
+                "import Accelerando.Results.Utf8.Switch",
                 "import Accelerando.Results.Utf8.Planes",
                 "import Accelerando.Bounds.Exposure",
                 *(f"#print axioms Accelerando.{name}" for name in PURE + CHECKED),
@@ -123,11 +156,12 @@ def audit(tmp: Path) -> bytes:
                 f"#eval IO.FS.writeFile {json.dumps(str(proof))} mismatch.proof",
                 "#eval mismatch.check",
                 "#eval IO.println (Lean.toJson Dual.bytes).compress",
+                "#eval IO.println (Lean.toJson Switch.bytes).compress",
                 "",
             ]
         )
     )
-    *facts, replay, wire = lean(source).replace("\n ", " ").splitlines()
+    *facts, replay, old, live = lean(source).replace("\n ", " ").splitlines()
     check_axioms(facts[: len(PURE)], PURE)
     for name, line in zip(CHECKED, facts[len(PURE) :], strict=True):
         prefix = f"'Accelerando.{name}' depends on axioms: ["
@@ -138,28 +172,46 @@ def audit(tmp: Path) -> bytes:
             raise ValueError(f"unrecognized trust boundary: {line}")
     if replay != "true" or sha256(cnf.read_bytes()).hexdigest() != QUERY:
         raise ValueError("UTF-8 circuit or LRAT replay changed")
-    code = bytes(json.loads(wire))
-    if sha256(code).hexdigest() != IMAGE or sha256(code[:1362]).hexdigest() != PREFIX:
-        raise ValueError("certified UTF-8 bytes changed")
+    legacy = bytes(json.loads(old))
+    if (
+        sha256(legacy).hexdigest() != LEGACY
+        or sha256(legacy[:1362]).hexdigest() != PREFIX
+    ):
+        raise ValueError("frozen UTF-8 bytes changed")
+    code = bytes(json.loads(live))
+    if sha256(code).hexdigest() != IMAGE:
+        raise ValueError("checkpointed UTF-8 bytes changed")
     return code
 
 
-def linked(binary: Path, code: bytes) -> Image:
-    image = Image.read(binary)
+def wire(image: Image) -> bytes:
     raw, auto = image.function(RAW), image.function(AUTO)
     base = image.symbols[RAW] - 256
     if (
         base < 0
         or (image.vma + base) % 64
         or len(raw) != 534
+        or len(auto) != 572
         or image.symbols[AUTO] != base + 790
-        or image.text[base : base + 256] + raw + auto != code[:1362]
     ):
-        raise ValueError("linked UTF-8 tables, alignment or function bytes differ")
-    if DUAL in image.symbols and (
-        image.symbols[DUAL] != base + 1362 or image.function(DUAL) != code[1362:]
-    ):
-        raise ValueError("linked two-front UTF-8 function differs")
+        raise ValueError("linked UTF-8 layout differs")
+    data = image.text[base : base + 256] + raw + auto
+    for name in (DUAL, BRAKE):
+        if name in image.symbols:
+            if image.symbols[name] != base + len(data):
+                raise ValueError(f"unexpected entry address: {name}")
+            data += image.function(name)
+    return data
+
+
+def linked(binary: Path, code: bytes) -> Image:
+    image = Image.read(binary)
+    data = wire(image)
+    if BRAKE in image.symbols:
+        if DUAL in image.symbols or data != code or sha256(data).hexdigest() != IMAGE:
+            raise ValueError("linked checkpointed UTF-8 function differs")
+    elif sha256(data).hexdigest() != (LEGACY if DUAL in image.symbols else PREFIX):
+        raise ValueError("linked UTF-8 tables or legacy function differs")
     return image
 
 
@@ -189,7 +241,7 @@ def exercise(tmp: Path, code: bytes) -> None:
             f"--crate-name={RAW}",
             "--cfg",
             'feature="std"',
-            LIB / "lib.rs",
+            CURRENT / "lib.rs",
             "-o",
             lib,
         ],
@@ -209,17 +261,15 @@ def exercise(tmp: Path, code: bytes) -> None:
         ],
         check=True,
     )
-    linked(exe, code).function(DUAL)
+    linked(exe, code).function(BRAKE)
     run([*BULK, exe], check=True, stdout=sys.stderr)
 
 
 def certify(tmp: Path, elf: Path | None = None) -> bytes:
     code = audit(tmp)
     if elf is not None:
-        if DUAL not in linked(elf, code).symbols:
-            return code[:1362]
-    else:
-        exercise(tmp, code)
+        return wire(linked(elf, code))
+    exercise(tmp, code)
     return code
 
 
@@ -240,6 +290,18 @@ def receipt(tmp: Path, export: Path | None, code: bytes) -> dict[str, object]:
         "corruption": "≤ 1.10 × in expectation at ≥73 KiB, ≤10% single faults with uniform line, causal rivals",
         "stress": "≤ 1.10 × at ≥128 KiB mean, ≤2% rejected volume and ≤5% price disadvantage",
     }
+    live = sha256(code).hexdigest() == IMAGE
+    brake = {
+        "model": dual["model"],
+        "implementation": "Accelerando.Utf8.Brake.validator",
+        "entry": "Accelerando.Utf8.Switch.brakeSame",
+        "competitor": dual["competitor"],
+        "eligible": dual["eligible"],
+        "sustained": dual["sustained"],
+        "policy": "offline schedule; causal acquisition on a single call",
+        "serial": "≤ (q+52)P/Q for one call, charging abandoned hints",
+        "corruption": "≤ 1.10 × mean at ≥140 KiB for a mixture of a valid base and a uniform single faulty line; causal rivals",
+    }
     return {
         "abi": "Linux x86-64 / System V AMD64 + AVX2",
         "contract": "RFC 3629 validity without error positions, any slice",
@@ -251,7 +313,7 @@ def receipt(tmp: Path, export: Path | None, code: bytes) -> dict[str, object]:
         "native_replay": CHECKED,
         "extra_axiom": NATIVE,
         "symbols": {
-            **({DUAL: dual} if len(code) > 1362 else {}),
+            **({BRAKE: brake} if live else {DUAL: dual} if len(code) > 1362 else {}),
             RAW: {
                 "model": "zen2/weir-v1",
                 "implementation": "Accelerando.Utf8.validator",
@@ -263,7 +325,9 @@ def receipt(tmp: Path, export: Path | None, code: bytes) -> dict[str, object]:
             },
             AUTO: {
                 "model": "zen2/weir-v1",
-                "implementation": "Accelerando.Utf8.Guard.validator",
+                "implementation": "Accelerando.Utf8.Switch.validator"
+                if live
+                else "Accelerando.Utf8.Guard.validator",
                 "competitor": "Accelerando.Utf8.Hot.Rival",
                 "eligible": "512m bytes, aligned to 32, ASCII, m ≥ 1; L1 hits",
                 "sustained": "8m + 1/2 ticks per independent hot call",
@@ -281,8 +345,9 @@ def report(code: bytes) -> None:
     )
     print(f"  {AUTO}: hot 512m ASCII bytes, aligned 32, m ≥ 1: 8m + ½ per call")
     if len(code) > 1362:
+        name = BRAKE if sha256(code).hexdigest() == IMAGE else DUAL
         print(
-            f"  {DUAL}: fresh 64q bytes, aligned 64, q ≥ 512: qP/Q per call (P ≥ 8Q, transit ≤ 40P/Q)"
+            f"  {name}: fresh 64q bytes, aligned 64, q ≥ 512: qP/Q per call (P ≥ 8Q, transit ≤ 40P/Q)"
         )
     print("  Sustained rates. The physical random-chain calibration failed.")
     print(f"  Native Lean LRAT replay · DIMACS sha256 {QUERY}")

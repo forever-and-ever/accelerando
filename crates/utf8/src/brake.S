@@ -46,6 +46,7 @@
 .hidden accelerando_utf8_brake
 .type accelerando_utf8_brake,@function
 accelerando_utf8_brake:
+.Lbrake:
     cmp rsi, 32768
     jb .Lraw
     xor eax, eax

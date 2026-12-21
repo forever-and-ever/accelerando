@@ -6,7 +6,7 @@ unsafe extern "C" {
     fn guarded(probe: extern "C" fn(*const u8, usize));
     fn accelerando_utf8(data: *const u8, n: usize) -> u64;
     fn accelerando_utf8_auto(data: *const u8, n: usize) -> u64;
-    fn accelerando_utf8_dual(data: *const u8, n: usize) -> u64;
+    fn accelerando_utf8_brake(data: *const u8, n: usize) -> u64;
 }
 
 fn compare(b: &[u8]) {
@@ -17,7 +17,7 @@ fn compare(b: &[u8]) {
         unsafe {
             assert_eq!(accelerando_utf8(b.as_ptr(), b.len()), u64::from(valid));
             assert_eq!(accelerando_utf8_auto(b.as_ptr(), b.len()), u64::from(valid));
-            assert_eq!(accelerando_utf8_dual(b.as_ptr(), b.len()), u64::from(valid));
+            assert_eq!(accelerando_utf8_brake(b.as_ptr(), b.len()), u64::from(valid));
         }
     }
     assert_eq!(is_valid(b), valid);
