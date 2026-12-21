@@ -7,6 +7,7 @@ from hashlib import sha256
 from pathlib import Path
 from statistics import median
 
+import escort
 import telemetry
 import tide
 import utf8bench as bench
@@ -22,7 +23,7 @@ LOGS = {
     "matched-generic": "x86-64",
     "matched-native": "znver2",
 }
-COHORTS = (*LOGS, "wharf", "tide")
+COHORTS = (*LOGS, "wharf", "tide", "escort")
 PAGES = ("ordinary", "huge")
 CHAINS = (1, 2, 4, 8, 12, 16, 20, 24, 28, 32, 40, 48, 64)
 BURSTS = (0, 1, 2, 4, 8, 12, 15, 16, 17, 20, 24, 28, 31, 32, 33, 40, 48, 49, 56, 64)
@@ -228,6 +229,8 @@ def locked() -> None:
         raise ValueError("original AVX2 dispatcher changed")
     if json.loads((DATA / "tide.json").read_text())["inputs"] != tide.inputs():
         raise ValueError("offset panel changed after freeze")
+    if json.loads((DATA / "escort.json").read_text())["inputs"] != escort.inputs():
+        raise ValueError("matched calibration changed after freeze")
     source = "crates/utf8/src/lib.rs"
     old = sha256((DATA / "dispatch.v1.rs").read_bytes()).hexdigest()
     if json.loads((DATA / "wharf.json").read_text())["inputs"] != wharf.inputs():
@@ -279,6 +282,7 @@ def compare(tmp: Path, path: Path | None = None, *, table: bool = False) -> bool
         logs(tmp, table)
         pier(table=table)
         offsets(table=table)
+        transfer(table=table)
     return not misses
 
 
@@ -578,3 +582,43 @@ def offsets(path: Path | None = None, *, table: bool = False) -> bool:
     if path is None and success:
         raise ValueError("archived order effect disappeared")
     return success
+
+
+def transfer(
+    path: Path | None = None, *, table: bool = False
+) -> dict[str, dict[str, float]]:
+    locked()
+    sizes = (4096, (80 << 14) + 112, 96 << 14, (96 << 14) + 56)
+    streams = ("s1", "s2", "s4", "s8", "s16")
+    arms = ("bare", "pad", "vector", "bare2", "pad2", "vector2", *streams)
+    cells = {(p, n, a) for p in PAGES for n in sizes for a in arms}
+    panels = (
+        [readings(path.read_text(), cells)]
+        if path
+        else [readings(frozen(f"escort{i}"), cells) for i in (1, 2)]
+    )
+    groups: dict[tuple[str, str], list[float]] = {}
+    if table:
+        print("launch policy bytes reader cycles/line ns/line")
+    for launch, batch in enumerate(panels, 1):
+        for (p, n, a), values in sorted(batch.items()):
+            cost = median(row.cycles for row in values.values()) / n
+            if n != sizes[0]:
+                groups.setdefault((p, a), []).append(cost)
+            if table:
+                print(
+                    launch,
+                    p,
+                    n * 64,
+                    a,
+                    f"{cost:.3f}",
+                    f"{median(row.ns for row in values.values()) / n:.3f}",
+                )
+    pooled = {p: {a: median(groups[p, a]) for a in arms} for p in PAGES}
+    for p, row in pooled.items():
+        best = min(streams, key=row.__getitem__)
+        row["best"] = row[best]
+        print(
+            f"{p} · one-front {row['pad']:.3f}, two-front {row['pad2']:.3f}, best plain XOR {best} {row[best]:.3f} cycles/line"
+        )
+    return pooled

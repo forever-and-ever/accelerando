@@ -20,6 +20,7 @@ import clockwork
 import crucible
 import cycles
 import dense
+import escort
 import factory
 import fold
 import forge
@@ -677,7 +678,9 @@ def main(tmp: Path) -> bool:
         if args.command == "probe":
             utf8study.locked()
             binary = tmp / "worker"
-            if args.cohort == "tide":
+            if args.cohort == "escort":
+                escort.build(tmp, binary, code)
+            elif args.cohort == "tide":
                 tide.build(tmp, binary, code)
             elif args.cohort == "wharf":
                 wharf.build(tmp, binary, code)
@@ -693,6 +696,9 @@ def main(tmp: Path) -> bool:
                 utf8bench.build(tmp, binary, code)
             copy_probe(binary, args.output)
         elif args.command == "validate":
+            if args.cohort == "escort":
+                utf8study.transfer(args.samples, table=args.table)
+                return True
             if args.cohort == "tide":
                 return utf8study.offsets(args.samples, table=args.table)
             if args.cohort == "wharf":
