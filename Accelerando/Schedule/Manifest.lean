@@ -26,18 +26,20 @@ def Directs (m : Marshal p R) (r w : Nat → Nat) (n : Nat) (plans : Nat → Pla
 namespace Convoy
 variable (v : Convoy p) (score : Nat → Score G R) (r w : Nat → Nat)
 
-def marshal : Marshal p R := fun t view i =>
+def marshal (slot : Nat → Nat → Nat := fun _ j => j) : Marshal p R := fun t view i =>
   match view i with
   | none => ([],[])
   | some (_,q) =>
     let a := fun k => ((view k).getD (0,0)).1
     let b := fun k => ((view k).getD (0,0)).2
-    orders t (v.placement a b i (score q)) q (fun j => v.fill a b (i,j))
+    orders t (v.placement a b i (score q)) q (fun j => v.fill a b (i,slot q j))
 
 /-- Register-free control: the length is the sole program input to
     the timing policy. The plan must still execute the real dataflow. -/
-theorem follows (n : Nat) (sorted : ∀ i j, i ≤ j → r i ≤ r j) :
-    Directs (v.marshal score) r w n (fun i => v.placement r w i (score (w i))) (v.fill r w) := by
+theorem follows (n : Nat) (sorted : ∀ i j, i ≤ j → r i ≤ r j)
+    (slot : Nat → Nat → Nat := fun _ j => j) :
+    Directs (v.marshal score slot) r w n (fun i => v.placement r w i (score (w i)))
+      (fun k => v.fill r w (k.1,slot (w k.1) k.2)) := by
   intro t i
   by_cases seen : i < n ∧ r i ≤ t
   · let view := notice r w n t
@@ -52,7 +54,7 @@ theorem follows (n : Nat) (sorted : ∀ i j, i ≤ j → r i ≤ r j) :
         Pool.Booking.causal p v.drain a b r w (fun j h => same j (by omega))]
     have published : notice r w n t i = some (r i,w i) := if_pos seen
     rw [marshal,published,if_pos seen.1]
-    change orders t (v.placement a b i (score (w i))) _ (fun j => v.fill a b (i,j)) = _
+    change orders t (v.placement a b i (score (w i))) _ (fun j => v.fill a b (i,slot (w i) j)) = _
     simp only [placement,time,origin,fill,index,next]
   have missing : notice r w n t i = none := if_neg seen
   rw [marshal,missing]
@@ -70,7 +72,7 @@ theorem follows (n : Nat) (sorted : ∀ i j, i ≤ j → r i ≤ r j) :
     symm
     apply List.filterMap_eq_nil_iff.mpr
     intro j _
-    have early : t < (v.fill r w (i,j)).start := by
+    have early : t < (v.fill r w (i,slot (w i) j)).start := by
       rw [v.opens]
       exact Nat.lt_of_lt_of_le late (Nat.le_trans (v.ready r w i)
         (v.scale.mono (Nat.le_add_right ..)))

@@ -6229,7 +6229,7 @@ addition under Weir, with both true inputs, result and flags.
 The timing domain is an input of q ≥ 512 fresh 64-byte lines,
 aligned to 64. Keep the Weir core, including its return, hint,
 retirement and rename prices. The two-front entry uses the same
-system call convention as the single-front entry. No early exit.
+calling convention as the single-front entry. No early exit.
 On other inputs only the function contract applies.
 
 Let a = floor((q−56)/2) and z = q−56−a. Give the lines their
@@ -6266,9 +6266,27 @@ bytes or the length of the queue still to arrive. Rivals get all
 keys authorized at release and all computation for free, subject
 to the same acquisition rules and first-read replay.
 
-This clock admits a one-sided stress test. Permit a rival a
+This clock admits a two-price stress test. Permit a rival a
 different sluice at a price P′/Q′ ≤ P/Q; it is not subject to the
 witness's transit or reach requirements. Compare deadlines after
 scaling each by its own rate. Report the rate ratio explicitly;
 equality of rates is a separate hypothesis, not a fitted
 consequence of a reader measurement.
+
+Write G and B for valid and rejected input volumes in lines. For a
+serial schedule charge 52 extra lines per call. For the overlapping
+schedule charge 52 once when all releases coincide at zero or 104
+once at arbitrary ordered releases. Denote this charge by E. Count
+even a rejection at the first byte against the full B. With times
+t for the validator and d for a rival:
+
+    d / (P′/Q′) ≥ G
+    t / (P/Q) ≤ d / (P′/Q′) + B + E
+
+These inequalities add over nonnegative rational mixtures at fixed
+prices. Thus the deadline ratio costs at most the price ratio times
+1+(B+E)/G for positive G. Examples for serial calls: at equal prices
+mean size ≥73 KiB and ≤5% rejected volume suffice for 1.10; with up
+to 5% price disadvantage mean ≥128 KiB and ≤2% rejected volume
+suffice. The conditions concern expected volumes and call counts,
+not averages of ratios. No restriction on where the errors occur.

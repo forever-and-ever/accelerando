@@ -97,18 +97,22 @@ theorem Receipt.delay (h : Receipt xs x s) (a : Nat) :
   refine ⟨(path_stretch a a x).trans h.1,?_⟩
   rw [translatedPlan,log_map _ _ _ (a+·) (by intro; rfl),h.2]; rfl
 
-theorem Receipt.rekey (h : Receipt xs x s) (d r : K → K) :
-    Receipt (xs.map (relabel d r)) x (s.map (Prod.map (Probe.rekey d r) id)) := by
+theorem log_rekey (xs : Tape K G R) (plan : Plan R) (d r : K → K) :
+    log (xs.map (relabel d r)) plan =
+      (log xs plan).map (Prod.map (Probe.rekey d r) id) := by
   have map : marks (xs.map (relabel d r)) = (marks xs).map (Probe.rekey d r) := by
     simp [marks,List.flatMap_map,List.map_flatMap,relabel,Probe.rekey]
   have active : (fun p : Probe K × Nat => p.1.active) ∘ Prod.map (Probe.rekey d r) id =
       fun p => p.1.active := by
     funext x; rcases x with ⟨(_|_|_),_⟩ <;> rfl
-  refine ⟨?_,?_⟩
-  · rw [h.1]; simp [core,relabel,Function.comp_def]
-  rw [← h.2]
   unfold log
   rw [map,List.zip_map_left,List.filter_map,active]
+
+theorem Receipt.rekey (h : Receipt xs x s) (d r : K → K) :
+    Receipt (xs.map (relabel d r)) x (s.map (Prod.map (Probe.rekey d r) id)) := by
+  refine ⟨?_,?_⟩
+  · rw [h.1]; simp [core,relabel,Function.comp_def]
+  rw [log_rekey,h.2]
 
 theorem Receipt.retime (h : Receipt xs x s) (c : Cadence) :
     log xs ((plan x).map c.warp) = s.map (Prod.map id c.atTick) := by
