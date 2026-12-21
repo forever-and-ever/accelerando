@@ -6612,3 +6612,21 @@ inputs below 128 bytes. Retain the short Rust guard below 32.
 These sizes are policy choices. The timing certificates concern
 the selected entry, not runtime feature discovery or a diagnostic
 second pass.
+
+### Checkpointed Arrow transfer
+
+Repeat the fixed Arrow panel twice with the checkpointed image,
+reporting whole-constructor ratios against the automatic entry.
+Freeze the new sources and entry sites before either launch. The
+prediction trial transfers the same two prices from the old escort
+panel without fitting. Predict the valid two-front span costs at
+(q+52) times the two-front price; use the automatic path at every
+streaming size. Retain the old single-front forecast and the 1.20×
+criterion. For the paired control use a reduction of the new image:
+keep both memory streams and all branches, make the checkpoint test
+a known zero and replace classification with XOR and padding. Audit
+both read sequences. This price is contemporaneous. Also report the
+two failure positions separately; neither pays for an idealized
+immediate stop. Count all valid streaming losses, compare whole-call
+and span time, and keep the distinction between SIMD validation and
+the caller's slow diagnostic scan.

@@ -24,7 +24,7 @@ LOGS = {
     "matched-generic": "x86-64",
     "matched-native": "znver2",
 }
-COHORTS = (*LOGS, "wharf", "tide", "escort", "column")
+COHORTS = (*LOGS, "wharf", "tide", "escort", "column", "brake")
 PAGES = ("ordinary", "huge")
 CHAINS = (1, 2, 4, 8, 12, 16, 20, 24, 28, 32, 40, 48, 64)
 BURSTS = (0, 1, 2, 4, 8, 12, 15, 16, 17, 20, 24, 28, 31, 32, 33, 40, 48, 49, 56, 64)
@@ -262,6 +262,13 @@ def locked() -> None:
         or arrow["cases"] != sha256(column.panel().encode()).hexdigest()
     ):
         raise ValueError("Arrow experiment changed after freeze")
+    brake = json.loads((DATA / "brake.json").read_text())
+    if (
+        brake["inputs"] != column.inputs(column.CURRENT)
+        or brake["libraries"] != column.ARCHIVES
+        or brake["cases"] != arrow["cases"]
+    ):
+        raise ValueError("checkpointed Arrow experiment changed after freeze")
     source = "crates/utf8/src/lib.rs"
     old = sha256((DATA / "dispatch.v1.rs").read_bytes()).hexdigest()
     if json.loads((DATA / "wharf.json").read_text())["inputs"] != original(
@@ -316,6 +323,7 @@ def compare(tmp: Path, path: Path | None = None, *, table: bool = False) -> bool
         pier(table=table)
         offsets(table=table)
         columns(table=table)
+        columns(table=table, brake=True)
     return not misses
 
 
@@ -729,27 +737,42 @@ def column_trials(text: str) -> dict[tuple[column.Cell, str], Trial]:
     return result
 
 
-def columns(path: Path | None = None, *, table: bool = False) -> bool:
+def columns(
+    path: Path | None = None, *, table: bool = False, brake: bool = False
+) -> bool:
+    locked()
     prices = transfer()
-    panels = ("supplied",) if path else ("column1", "column2")
+    goal = "auto" if brake else "dense"
+    rivals = [a for a in column.CALLS if a != goal]
+    cohort = "brake" if brake else "column"
+    panels = ("supplied",) if path else (cohort + "1", cohort + "2")
     passed = True
     for label in panels:
         data = column_trials(path.read_text() if path else frozen(label))
         errors: dict[str, list[float]] = {"one": [], "two": [], "paired": []}
         beaten = 0
+        wins = 0
         for cell in column.cases():
             if not cell.streaming:
                 continue
+            wins += all(
+                data[cell, "array"].ratio(a, goal) > 1
+                for a in rivals
+                if a not in ("auto", "dense")
+            )
             q = cell.size // 64
             cost = data[cell, "span"].cost
             probe = data[cell, "sensor"].cost
             price = prices[cell.pages]
             errors["one"].append(factor(cost("single"), q * price["pad"]))
-            errors["two"].append(factor(cost("dense"), (q + 52) * price["pad2"]))
-            errors["paired"].append(factor(cost("dense"), (1 + 52 / q) * probe("pad2")))
-            beaten += cost("dense") < q * price["best"]
+            errors["two"].append(factor(cost(goal), (q + 52) * price["pad2"]))
+            errors["paired"].append(factor(cost(goal), (1 + 52 / q) * probe("pad2")))
+            beaten += cost(goal) < q * price["best"]
         print(
             f"{label} · two-front below estimated rival price: {beaten}/{len(errors['two'])}"
+        )
+        print(
+            f"  Whole columns faster than all external and single-front controls: {wins}/{len(errors['two'])}"
         )
         for name, values in errors.items():
             misses = sum(x > LIMIT for x in values)
@@ -758,7 +781,7 @@ def columns(path: Path | None = None, *, table: bool = False) -> bool:
             )
             passed &= not misses
         print(
-            "  Arrow construction · median paired wall time / dense · stock basic compat cpp single auto"
+            f"  Arrow construction · median paired wall time / {goal} · {' '.join(rivals)}"
         )
         for policy in ("reuse", *PAGES):
             for family in (*column.TEXT, "early", "late"):
@@ -768,22 +791,16 @@ def columns(path: Path | None = None, *, table: bool = False) -> bool:
                     if k == "array" and c.pages == policy and c.family == family
                 ]
                 if ts:
-                    scores = [
-                        median(t.ratio(a, "dense") for t in ts)
-                        for a in column.CALLS
-                        if a != "dense"
-                    ]
+                    scores = [median(t.ratio(a, goal) for t in ts) for a in rivals]
                     print(" ", policy, family, *(f"{r:.3f}" for r in scores))
         if table:
             print(
-                "family bytes width offset pages task arm cycles/call ns/call wall/dense"
+                f"family bytes width offset pages task arm cycles/call ns/call wall/{goal}"
             )
             for (cell, task), trial in data.items():
                 for arm, series in trial.data.items():
                     ns = median(x.ns for x in series.values()) / trial.calls
-                    speed = (
-                        "-" if task == "sensor" else f"{trial.ratio(arm, 'dense'):.3f}"
-                    )
+                    speed = "-" if task == "sensor" else f"{trial.ratio(arm, goal):.3f}"
                     print(
                         cell.row(), task, arm, f"{trial.cost(arm):.3f} {ns:.3f}", speed
                     )

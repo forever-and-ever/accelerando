@@ -11,7 +11,7 @@ from subprocess import check_output, run
 import escort
 import rustbench
 from gate import BULK, ROOT
-from utf8proof import DUAL, HERE, LIB, RAW, linked
+from utf8proof import BRAKE, CURRENT, DUAL, HERE, LIB, RAW, linked
 
 ARROW = "arrow-data-60.2.0"
 ARCHIVES = {
@@ -61,14 +61,14 @@ def dependencies(root: Path) -> tuple[list[str], list[str]]:
     ]
 
 
-def libraries(tmp: Path) -> list[str]:
+def libraries(tmp: Path, src: Path = LIB) -> list[str]:
     rustbench.archives(tmp, ARCHIVES)
     root = tmp / ARROW
     paths, external = dependencies(root)
     flags = [*rustbench.options(tmp, "x86-64", rustbench.AMD64), *paths]
     lib = partial(rustbench.library, flags, tmp)
     lib("simdutf8", tmp / "simdutf8-0.1.5/src/lib.rs", edition=2018)
-    lib(RAW, LIB / "lib.rs", edition=2024)
+    lib(RAW, src / "lib.rs", edition=2024)
     lib("foreign", HERE / "foreign.rs", edition=2024)
     data = root / "src/data.rs"
     source = data.read_text()
@@ -151,7 +151,7 @@ def panel() -> str:
     return "".join(c.row() + "\n" for c in cases())
 
 
-def inputs() -> dict[str, str]:
+def inputs(src: Path = LIB) -> dict[str, str]:
     return {
         str(p.relative_to(ROOT)): sha256(p.read_bytes()).hexdigest()
         for p in (
@@ -163,24 +163,41 @@ def inputs() -> dict[str, str]:
             Path(__file__),
             ROOT / "tools/rustbench.py",
             ROOT / "tools/escort.py",
-            *sorted(LIB.glob("*.rs")),
-            LIB / "dual.S",
-            LIB / "avx2.S",
+            *sorted(src.glob("*.rs")),
+            src / ("brake.S" if src == CURRENT else "dual.S"),
+            src / "avx2.S",
         )
     }
 
 
-def link(tmp: Path, out: Path, code: bytes, flags: list[str]) -> dict[str, str]:
+def sensor(head: str, tail: str, *, brake: bool) -> str:
+    if brake and ("ymm8" in tail or tail.count("    je .Lmore") != 1):
+        raise ValueError("expected one checkpoint with a free register")
+    source = escort.reduce(".intel_syntax noprefix\n" + head + tail, "pad_one", "nop")
+    if not brake:
+        return source
+    checkpoint = escort.FOLD + "\n    je .Lmore"
+    if checkpoint not in source:
+        raise ValueError("missing checkpoint")
+    return (
+        source.replace("pad_one_brake", "pad_one_dual")
+        .replace(".Lpair64:", "    vpxor ymm8, ymm8, ymm8\n.Lpair64:")
+        .replace(checkpoint, "    vptest ymm8, ymm8\n    je .Lmore")
+    )
+
+
+def link(
+    tmp: Path, out: Path, code: bytes, flags: list[str], src: Path = LIB
+) -> dict[str, str]:
     cases_file = tmp / "columns.txt"
     cases_file.write_text(panel())
     control = tmp / "pad_column.S"
+    live = src == CURRENT
     control.write_text(
-        escort.reduce(
-            ".intel_syntax noprefix\n"
-            + escort.tide.BASE.read_text()
-            + escort.tide.EXT.read_text(),
-            "pad_one",
-            "nop",
+        sensor(
+            (src / "avx2.S").read_text(),
+            (src / ("brake.S" if live else "dual.S")).read_text(),
+            brake=live,
         )
     )
     objects = []
@@ -220,11 +237,10 @@ def link(tmp: Path, out: Path, code: bytes, flags: list[str]) -> dict[str, str]:
         check=True,
     )
     image = linked(out, code)
-    image.function(DUAL)
-    for name in (RAW, DUAL):
-        if escort.accesses(out, name) != escort.accesses(
-            out, name.replace(RAW, "pad_one")
-        ):
+    pair = BRAKE if live else DUAL
+    image.function(pair)
+    for name, pad in ((RAW, "pad_one"), (pair, "pad_one_dual")):
+        if escort.accesses(out, name) != escort.accesses(out, pad):
             raise ValueError("linked matched reader differs")
     return {
         arm: sha256(image.function(arm)).hexdigest()
@@ -233,13 +249,14 @@ def link(tmp: Path, out: Path, code: bytes, flags: list[str]) -> dict[str, str]:
     }
 
 
-def build(tmp: Path, out: Path, code: bytes) -> dict[str, str]:
-    return link(tmp, out, code, libraries(tmp))
+def build(tmp: Path, out: Path, code: bytes, *, brake: bool = False) -> dict[str, str]:
+    src = CURRENT if brake else LIB
+    return link(tmp, out, code, libraries(tmp, src), src)
 
 
 def freeze(out: Path, sites: dict[str, str]) -> dict[str, object]:
     return {
-        "inputs": inputs(),
+        "inputs": inputs(CURRENT),
         "libraries": ARCHIVES,
         "cases": sha256(panel().encode()).hexdigest(),
         "callers": sites,
