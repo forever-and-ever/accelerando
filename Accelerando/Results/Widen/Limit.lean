@@ -52,7 +52,7 @@ theorem covers (x : Slice) {b : Behavior Entry (List (Op AArch64.Stencil.Reg))}
   apply Written.frame (b:=x.d) (n:=x.n*x.mode.dst) _ (by decide)
     (by rw [x.charged,volume]; exact Nat.le_refl _)
   intro a outside
-  rw [(ok.result legal ran).2,Slice.render,AArch64.write,if_neg (by omega)]
+  rw [(ok.result legal ran).2,Slice.render,ByteBank.write,if_neg (by omega)]
 
 theorem accounted (x : Slice) : Accounts x (function x (program x.mode)) :=
   covers x (correct x)

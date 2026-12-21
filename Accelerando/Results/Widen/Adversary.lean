@@ -2,7 +2,7 @@ import Accelerando.Bounds.Dirty
 import Accelerando.Results.Widen.Function
 
 namespace Accelerando.Widen.Slice
-open AArch64 (Memory write)
+open ByteBank (Memory write)
 open AArch64.Tile (Entry)
 
 variable (x : Slice)

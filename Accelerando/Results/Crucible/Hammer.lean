@@ -47,7 +47,7 @@ def Next (a b : Stroke) :=
 
 theorem Stroke.seen (a : Stroke) {j : Nat} (inRange : j < 512) :
     a.stop.data (a.x.d+j*16) = byte a.side j := by
-  rw [a.valid.2,Slice.render,AArch64.write,if_pos (by have := a.size;omega),
+  rw [a.valid.2,Slice.render,ByteBank.write,if_pos (by have := a.size;omega),
     Nat.add_sub_cancel_left]
   have atLane : j*16 = j*a.x.mode.lanes*a.x.mode.dst := by
     rw [Nat.mul_assoc,a.x.mode.full]
@@ -79,7 +79,7 @@ theorem issued {T : Type} {f : Behavior Entry T} {s t : Entry} {u : T}
       apply Classical.byContradiction
       intro outside
       apply changed
-      rw [correct.2,Slice.render,AArch64.write,if_neg (by omega)]
+      rw [correct.2,Slice.render,ByteBank.write,if_neg (by omega)]
     refine ⟨x.d+((i-x.d)/16)*16,List.mem_map.mpr ⟨_,List.mem_range.mpr ?_,rfl⟩,?_,?_⟩ <;> omega
   exact ⟨⟨x,s,t,side,size,legal,label,correct,pieces,paid⟩,rfl,rfl,rfl,rfl,by simp [Stroke.work,pieces]⟩
 

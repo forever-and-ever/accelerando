@@ -73,7 +73,7 @@ theorem readCell {j : Nat} (ok : j < 8*k) (i : Fin 16) (s : Entry) :
   have := h.length
   have := h.base
   have index : (x.d/16+j)*16+i.val = x.d+(16*j+i.val) := by omega
-  rw [output,sector,index,Slice.render,AArch64.write,if_pos (by omega),Nat.add_sub_cancel_left]
+  rw [output,sector,index,Slice.render,ByteBank.write,if_pos (by omega),Nat.add_sub_cancel_left]
 
 private theorem digit {j : Nat} (ok : j < 8*k) {i : Nat} (lo : i < 2) :
     ∃ a : Fin 16, output x (hostile x) (x.d/16+j) a =

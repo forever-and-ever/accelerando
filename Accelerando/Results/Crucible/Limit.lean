@@ -103,7 +103,7 @@ theorem accounted (ok : Uniform f (contract x) ops)
     rw [(ok.result valid ran).2]
     funext j
     apply Eq.symm
-    unfold sector Slice.render AArch64.write
+    unfold sector Slice.render ByteBank.write
     apply if_neg
     intro h
     apply miss

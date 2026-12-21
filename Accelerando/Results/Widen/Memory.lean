@@ -42,6 +42,6 @@ theorem putRow (old : Memory) {i j k n : Nat} (live : i+n*x.mode.lanes ≤ x.n)
   rw [Nat.succ_mul] at limit
   have h := x.put old (i:=i+j*x.mode.lanes) (n:=x.mode.lanes) past (by omega)
   rw [x.input_group,x.output_group,x.mode.full] at h
-  rw [h,Nat.succ_mul,Nat.add_assoc]
+  rw [show write = ByteBank.write from rfl,h,Nat.succ_mul,Nat.add_assoc]
 
 end Accelerando.Widen.Slice

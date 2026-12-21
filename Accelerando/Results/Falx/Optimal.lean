@@ -30,7 +30,7 @@ theorem admitted (h : Fit x l k t) :
   apply Written.frame (b:=x.d) (n:=x.n*x.mode.dst) _ (by decide)
     (by rw [x.charged,f.charged h,demand_mul]; exact Nat.mul_le_mul_left _ fee)
   intro j outside
-  rw [(best.result allowed ran).2,Slice.render,AArch64.write,if_neg (by omega)]
+  rw [(best.result allowed ran).2,Slice.render,ByteBank.write,if_neg (by omega)]
 
 def Rival (tasks : List (Job Port)) :=
   ∃ (T : Type) (bill : T → List (Job Port)) (b : Behavior Entry T),
