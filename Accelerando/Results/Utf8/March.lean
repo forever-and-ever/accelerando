@@ -1,16 +1,20 @@
 import Accelerando.Results.Utf8.Advance
+import Accelerando.ISA.Enclave
 
 namespace Accelerando.Utf8.Guard
 open ISA Scan X86 X86.Vex X86.SysV
 
 set_option maxRecDepth 8192
 
-def block (p : Nat) := checked p ++ code [escape,.sub 6 512,done]
+def blockTo (d p : Nat) := checked p ++ code [.branch .above d true,.sub 6 512,done]
 
 /-- ASCII path with n non-final blocks and one final block. -/
-def march (p : Nat) : Nat → List Event
-  | 0 => block p ++ code yes
-  | n+1 => block p ++ code stride ++ march (p+512) n
+def marchTo (d p : Nat) : Nat → List Event
+  | 0 => blockTo d p ++ code yes
+  | n+1 => blockTo d p ++ code stride ++ marchTo d (p+512) n
+
+abbrev block := blockTo 0
+abbrev march := marchTo 0
 
 def record (p n : Nat) := code entry ++ march p n
 
@@ -23,26 +27,54 @@ theorem exit (e : Slice.Entry) (s : Vex.State) :
     (start.run (straight e Text.constants) (show Safe e s _ from ⟨trivial,trivial,trivial⟩)).track
   exact ⟨_,go.returnAt (by change program[145]? = some .ret; decide +kernel),rfl⟩
 
-theorem loop (law : LaneLaw) (ok : Legal e) (r : Rest e s p n) (big : 512 ≤ n) :
-    ∃ t tr, Trip e 115 s tr t ∧ gpr t.cpu 0 = answer p n e.data ∧
-      ∀ j, n = 512*(j+1) → Seven e.data p n → tr = march p j := by
+/-- The scanner hands a complete remaining slice to its continuation.
+    The short-input handler and the accepting return are unchanged. -/
+structure Entry (e : Slice.Entry) (image : List Op) (dst : Nat) : Prop where
+  target : image[134]? = some (.branch .above dst true)
+  same : ∀ (pc : Nat) i, i ≠ escape → program[pc]? = some i → image[pc]? = some i
+  suffix : ∀ {pc s tr t}, 143 ≤ pc → Trip e pc s tr t →
+    (cursor e Text.constants).From observe image pc s tr t
+  send : ∀ {s p n}, Rest e s p n →
+    ∃ t tr, (cursor e Text.constants).From observe image dst s tr t ∧ gpr t.cpu 0 = answer p n e.data
+
+variable {image : List Op} {dst : Nat}
+
+theorem Entry.copy {pc j : Nat} {tr : List Event} {t : Vex.State} (link : Entry e image dst)
+    (go : Leg e pc s tr j t) (away : escape ∉ tr.map Event.op) :
+    (cursor e Text.constants).Track observe image pc s tr j t := by
+  apply go.unaffected
+  intro k u i mem
+  apply link.same
+  intro eq
+  subst i
+  exact away (List.mem_map.mpr ⟨_,mem,rfl⟩)
+
+theorem loop (link : Entry e image dst) (ok : Legal e) (r : Rest e s p n) (big : 512 ≤ n) :
+    ∃ t tr, (cursor e Text.constants).From observe image 115 s tr t ∧ gpr t.cpu 0 = answer p n e.data ∧
+      ∀ j, n = 512*(j+1) → Seven e.data p n → tr = marchTo dst p j := by
   induction n using Nat.strongRecOn generalizing s p with
   | ind n ih =>
-    obtain ⟨u,go,ready,live,mask⟩ := r.reads ok big
+    obtain ⟨u,read,ready,live,mask⟩ := r.reads ok big
+    have go := link.copy read (by
+      change escape ∉ scan
+      decide +kernel)
     by_cases clean : Seven e.data p 512
-    · have test : Leg e 134 u (code [escape]) 135 u :=
-        branchAt (pc:=134) (cc:=.above) (dst:=0) (wide:=true) (by decide +kernel) live
+    · have test : (cursor e Text.constants).Track observe image 134 u
+          (code [.branch .above dst true]) 135 u :=
+        branchAt (pc:=134) (cc:=.above) (dst:=dst) (wide:=true) link.target live
           (by rw [mask.mpr clean]; rfl)
-      have paid : Leg e 115 s (block p) (if n = 512 then 143 else 137)
-          (step Text.constants u (.sub 6 512)) := go.link (test.link (deduct n ready.count big))
+      have paid : (cursor e Text.constants).Track observe image 115 s (blockTo dst p) (if n = 512 then 143 else 137)
+          (step Text.constants u (.sub 6 512)) := go.link (test.link
+            (link.copy (deduct n ready.count big) (by decide +kernel)))
       by_cases last : n = 512
       · subst n
         obtain ⟨t,out,value⟩ := exit e (step Text.constants u (.sub 6 512))
-        refine ⟨_,_,paid.transfer out,value.trans (seven clean).symm,?_⟩
+        refine ⟨_,_,paid.transfer (link.suffix (by decide) out),value.trans (seven clean).symm,?_⟩
         intro j eq _
-        rw [show j = 0 by omega,march]
+        rw [show j = 0 by omega,marchTo]
       rw [if_neg last] at paid
-      obtain ⟨v,move,next⟩ := ready.more ok (by omega)
+      obtain ⟨v,stepOn,next⟩ := ready.more ok (by omega)
+      have move := link.copy stepOn (by unfold motion; split <;> decide +kernel)
       have delta : skip n ≤ 512 ∧ 512 ≤ n-skip n ∧ n-skip n < n := by unfold skip; omega
       obtain ⟨t,tr,tail,sound,path⟩ := ih _ delta.2.2 next delta.2.1
       refine ⟨_,_,(paid.link move).transfer tail,?_,?_⟩
@@ -56,15 +88,15 @@ theorem loop (law : LaneLaw) (ok : Legal e) (r : Rest e s p n) (big : 512 ≤ n)
       | succ j =>
         have large : 1024 ≤ n := by omega
         rw [path j (by unfold skip; omega) (plain.within (by omega) (by omega))]
-        rw [march,motion,if_pos large,List.append_nil,skip,Nat.min_eq_left (by omega)]
+        rw [marchTo,motion,if_pos large,List.append_nil,skip,Nat.min_eq_left (by omega)]
     have issue : Cond.above.holds u.cpu = true := by
       cases h : Cond.above.holds u.cpu
       · exact (clean (mask.mp h)).elim
       rfl
-    have jump : Leg e 134 u (code [escape]) 0 u :=
-      branchAt (pc:=134) (cc:=.above) (dst:=0) (wide:=true) (by decide +kernel) live
+    have jump : (cursor e Text.constants).Track observe image 134 u (code [.branch .above dst true]) dst u :=
+      branchAt (pc:=134) (cc:=.above) (dst:=dst) (wide:=true) link.target live
         (by rw [issue];rfl)
-    obtain ⟨t,tr,run,valid⟩ := ready.handoff law ok
+    obtain ⟨t,tr,run,valid⟩ := link.send ready
     exact ⟨_,_,(go.link jump).transfer run,valid,fun _ _ plain =>
       (clean (plain.within (by omega) (by omega))).elim⟩
 

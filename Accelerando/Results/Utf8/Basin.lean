@@ -82,13 +82,13 @@ end Fresh
 namespace Hot
 variable {e : Caller} {w : Nat → Nat}
 
-def Serial (e : Caller) (n d : Nat) :=
-  ∃ t, d = demand t (List.range n) ∧ ∀ i, i < n → Witness (fun _ => e i) 1 (t i)
+def Serial (p : Implementation) (e : Caller) (n d : Nat) :=
+  ∃ t, d = demand t (List.range n) ∧ ∀ i, i < n → Witness p (fun _ => e i) 1 (t i)
 
 /-- Wait through the full retirement of each call. The rival
     need not wait and may even fuse calls. -/
-theorem serialBound (proof : mismatch.Closed) (hot : Eligible e w) (n : Nat) :
-    ∃ t, Serial e n t ∧ 2*t = work w n + 37*n ∧
+theorem serialBound {p : Implementation} (route : Route p) (hot : Eligible e w) (n : Nat) :
+    ∃ t, Serial p e n t ∧ 2*t = work w n + 37*n ∧
       ∀ d, Rival e n d → Margin 2 1 t d (work w n) (37*n) := by
   let cost := fun i => opening (fun _ => w i) 1 + 19
   have eq : 2*demand cost (List.range n) = work w n + 37*n := by
@@ -101,7 +101,7 @@ theorem serialBound (proof : mismatch.Closed) (hot : Eligible e w) (n : Nat) :
         rw [opening,uniform,Nat.one_mul]
       rw [tail,loads]
       omega
-  refine ⟨_,⟨cost,rfl,fun i _ => admit proof (w:=fun _ => w i) (fun _ => hot i) 1⟩,eq,?_⟩
+  refine ⟨_,⟨cost,rfl,fun i _ => admit route (w:=fun _ => w i) (fun _ => hot i) 1⟩,eq,?_⟩
   intro d rival
   have := (exactLoad hot n d).mp rival
   constructor <;> omega

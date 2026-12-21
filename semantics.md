@@ -6589,3 +6589,26 @@ The corresponding upper budget is n(q+52) plus the weighted sum
 of min(q+52, exposure(j)+113). Compare the two sums without
 normalizing the masses. The two unit prices can differ. Sorting by
 mass gives a relaxation, not necessarily an implementable program.
+
+## Linked UTF-8 dispatch
+
+In the checkpointed image the large ASCII loop transfers the first
+non-ASCII block and everything after it to the brake entry. Only
+the destination of the six-byte escape branch changes. The taken
+edge carries the remaining slice and the original caller's return
+address. The callee accepts any length, drops any prefix already
+certified ASCII, and never reads outside that slice. A hot ASCII
+trace is unchanged except for the untaken branch displacement.
+Verify the emitted instructions against the linked image, the
+unaffected control-flow regions against the previous contracts, and
+the charged jobs after retargeting.
+
+The Rust dispatch uses the checkpointed image on supported hosts.
+The dense path calls the brake entry at 32768 bytes and the
+single-front entry from 128 to 32767. The automatic path skips
+the ASCII search at 32 MiB and above to favor streaming columns.
+Otherwise use the ASCII entry for non-dense inputs and for dense
+inputs below 128 bytes. Retain the short Rust guard below 32.
+These sizes are policy choices. The timing certificates concern
+the selected entry, not runtime feature discovery or a diagnostic
+second pass.

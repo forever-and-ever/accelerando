@@ -17,26 +17,35 @@ def route (e : Slice.Entry) (tr : List Event) :=
 
 set_option maxRecDepth 8192
 
-theorem executes (law : LaneLaw) (e : Slice.Entry) (ok : Legal e) :
-    ∃ t tr, run e t tr ∧ gpr t.cpu 0 = answer (Slice.base e) (Slice.size e) e.data ∧
-      route e tr := by
+theorem via {image : List Op} {dst : Nat} (e : Slice.Entry) (ok : Legal e)
+    (law : LaneLaw) (link : Entry e image dst) :
+    ∃ t tr, (cursor e Text.constants).From observe image base (enter e) tr t ∧
+      gpr t.cpu 0 = answer (Slice.base e) (Slice.size e) e.data ∧
+      ∀ n, Hot e n → tr = code entry ++ marchTo dst (Slice.base e) n := by
   let u := step Text.constants (enter e) (.cmpImm 6 512)
   have ready : Rest e u (Slice.base e) (Slice.size e) :=
     ⟨rfl,rfl,rfl,rfl,rfl,Nat.le_refl _,Nat.le_refl _⟩
   have start : Leg e base (enter e) (code [.cmpImm 6 512]) 114 u :=
     Cursor.Track.one (c:=cursor e Text.constants) (i:=.cmpImm 6 512) (s:=enter e)
       (observe:=Vex.observe) (pc:=base) (by decide +kernel) (by simp [cursor]) trivial
-  have head : Leg e base (enter e) (code entry) (if Slice.size e < 512 then 146 else 115) u := by
+  have init : Leg e base (enter e) (code entry) (if Slice.size e < 512 then 146 else 115) u := by
     refine start.link (branchAt (pc:=114) (cc:=.below) (dst:=146) (wide:=true)
       (by decide +kernel) rfl ?_)
     change (if decide (Slice.size e < 512) then 146 else 115) = _
     simp
+  have head := link.copy init (by decide +kernel)
   split at head
   · obtain ⟨t,tr,ran,result⟩ := ready.small law ok
-    exact ⟨t,_,head.transfer ran,result,fun _ h => by have := h.1; omega⟩
-  obtain ⟨t,tr,ran,result,log⟩ := loop law ok ready (by omega)
+    exact ⟨t,_,head.transfer (link.suffix (by decide) ran),result,fun _ h => by have := h.1; omega⟩
+  obtain ⟨t,tr,ran,result,log⟩ := loop link ok ready (by omega)
   refine ⟨t,_,head.transfer ran,result,?_⟩
   exact fun n h => congrArg (code entry ++ ·) (log n h.1 h.2)
+
+theorem executes (law : LaneLaw) (e : Slice.Entry) (ok : Legal e) :
+    ∃ t tr, run e t tr ∧ gpr t.cpu 0 = answer (Slice.base e) (Slice.size e) e.data ∧
+      route e tr :=
+  via (image:=program) (dst:=0) e ok law
+    ⟨by decide +kernel,fun _ _ _ h => h,fun _ h => h,fun h => h.handoff law ok⟩
 
 /-- The path condition restricts the hot schedule only. Correctness
     includes every short, multilingual and malformed slice. -/

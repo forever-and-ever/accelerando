@@ -34,30 +34,31 @@ theorem select {b p : Nat} (fit : p%32 = 0) (ops : List Op) (all : ops.all align
       simp only [Station.core,tape,project,List.flatMap_cons,one _ all.1]
       rfl
 
-theorem block {b p : Nat} (fit : p%32 = 0) :
-    Station.core (tape b (Guard.block p)) = core Guard.test := by
-  simp only [Guard.block,Guard.checked,Guard.test,Guard.scan,splice,codeOnly,
+theorem block {b p dst : Nat} (fit : p%32 = 0) :
+    Station.core (tape b (Guard.blockTo dst p)) = core Guard.test := by
+  simp only [Guard.blockTo,Guard.checked,Guard.test,Guard.scan,splice,codeOnly,
     select fit Guard.probe (by decide +kernel),append]
+  rfl
 
-theorem lower {p : Nat} (fit : p%32 = 0) (b n : Nat) :
-    Station.core (tape b (Guard.record p n)) = core (phrase true n) := by
+theorem lowerTo {p : Nat} (fit : p%32 = 0) (b n dst : Nat) :
+    Station.core (tape b (code Guard.entry ++ Guard.marchTo dst p n)) = core (phrase true n) := by
   suffices ∀ p, p%32 = 0 → ∀ first,
-      Station.core (tape b (code (prepare first) ++ Guard.march p n)) =
+      Station.core (tape b (code (prepare first) ++ Guard.marchTo dst p n)) =
       core (phrase first n) from this p fit true
   induction n with
   | zero =>
     intro p h first
-    simp [Guard.march,splice,block h,codeOnly,phrase,stem,append]
+    simp [Guard.marchTo,splice,block h,codeOnly,phrase,stem,append]
   | succ n ih =>
     intro p h first
     have low := ih (p+512) (by omega) false
     rw [show code (prepare false) = [] from rfl,List.nil_append] at low
-    simp [Guard.march,splice,block h,codeOnly,phrase,stem,append,low]
+    simp [Guard.marchTo,splice,block h,codeOnly,phrase,stem,append,low]
 
 theorem linked {e t tr n} (proof : mismatch.Closed) (ok : Legal e)
     (hot : Guard.Hot e n) (fit : SysV.Slice.base e%32 = 0)
     (ran : Guard.validator.returns e t tr) (b : Nat) :
     Station.tasks (tape b tr) = Scoreboard.jobs (core (phrase true n)) := by
-  rw [(Guard.machine proof).2 ok ran n hot,Station.tasks,lower fit]
+  rw [(Guard.machine proof).2 ok ran n hot,Station.tasks, Guard.record, Guard.march, lowerTo fit]
 
 end Accelerando.Utf8.Hot
