@@ -5763,3 +5763,18 @@ also score the 1.20× multiplicative target separately. Test the
 equal-latency assumption against short batches. Compare the published
 strip to the same validators with digital and vector baselines, both
 hot and on fresh passes; do not silently replace a failed estimate.
+
+The first run of this fit gives L=457, H=16 (28.5625 cycles per
+line) with large-page advice and L=560, H=16 (35) with ordinary
+pages. For sequential testing, randomize controls in each of 15
+passes over 128 MiB with each page policy. Include a scan of one
+word per line, a full XOR, independent substreams, bounded T0 and
+NTA leads, and a library byte search for an absent byte. Check each
+against the expected reduction. Report the fastest median, not the
+median over implementations. These readers do not validate UTF-8.
+
+Also record the shortest full-line median (omit the word tap)
+as an independent *estimate* of sequential service interval, with
+no scale correction. Use it unchanged for a later validator test on
+other allocations. Do not call this an independent validation of
+a physical speed limit. Preserve both the random and sequential cuts.
