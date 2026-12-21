@@ -1,0 +1,44 @@
+{
+  "archives": {
+    "bytes-1.11.1": "1e748733b7cbc798e1434b6ac524f0c1ff2ab456fe201501e6497c8417a4fc33",
+    "opentelemetry-proto-0.31.0": "a7175df06de5eaee9909d4805a3d07e28bb752c34cab57fa9cff549da596b30f",
+    "prost-0.14.4": "528ac67416ff8646872a3c02cad9cc4ee5dc9f9540c9b10771855c95cb2e5ae1",
+    "prost-derive-0.14.4": "b570b25f7617e43d59005d0990ccb79e950a423952cea19671b7a876da390adf",
+    "simdutf8-0.1.5": "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
+  },
+  "inputs": {
+    "calibration/utf8/logs.rs": "4847a77f5af13a33a9a06385a48bf73d28eef36a2c93767af451a119425cae1f",
+    "calibration/utf8/otlp.rs": "6b7323b8bfc427b23722375c94c56198035353bfb64a2f58f4f8191b4819d4a9",
+    "tools/telemetry.py": "324a21fb48789cf729984b776a6e216402f2a1b2396927849c294ab349387540"
+  },
+  "x86-64": {
+    "binary": "7f185457e1a2911c4d49c0c781b444abd0276a4f07162a2d902185071d799662",
+    "callers": {
+      "auto_decode": "bdf4eccced8dcf944b524fe87ec8cec26e2146ca8c639be2d6078220137b314d",
+      "auto_read": "2b15c0d729a8b5762842fb8e77bfc61a0311d6943ae2f1c7f047511596bbec9c",
+      "basic_decode": "00b247d2b407f89806a45176de372c1a86c85597f64d6703d8876bb447d85588",
+      "basic_read": "837e565138658e8b758bd2128fc6a1c94d66af93256bb6d3b11d0be0feb31fdc",
+      "compat_decode": "077362d20f8ee39eb78a589e8c12dd62b6edfd0e986550ec46ac4cfc05b58579",
+      "compat_read": "6983b4ca5b73c1f90e41cc88624cef57e65fca4dcf9618859e936b46f8590ef4",
+      "detail_decode": "6e53997bca3381d6ec614c9dc61dc1366573f2d083e0a91e5f8b5a3dc9c0f322",
+      "detail_read": "55eb658114276db7136ed2943cd0348a48ee19c9fdf8b84f768247e54fe4506d",
+      "std_decode": "0263d6872415b4f4707a07ff70d10e63126f0138e735814ce0daabc28dc8f599",
+      "std_read": "c72e69e783e87af4e2cbb7cc5d9bd2c464f28606403b84fa30f758c83fdde593"
+    }
+  },
+  "znver2": {
+    "binary": "128a180882a2442fb67213ef8b008cf3bfbb764821bf24380830ddc714626aec",
+    "callers": {
+      "auto_decode": "6158e25990a7c8b8e85b50e783690809082f746c14a543422b2a468efaef970a",
+      "auto_read": "67304f2e2bc5360b6485c104179e9c7c37acdb6d8594d9ae1c34b1c0b44c4682",
+      "basic_decode": "7af7c164ca6206cc20aa6f8ba4115a3ff9ccae583e151452be167c28593eff81",
+      "basic_read": "a910be440377b18a681c9a86e15088fed92e5f9e23f797977d1cdf36216e32c6",
+      "compat_decode": "3101e5ed05b12c1c0f99c5e664e69ca8359b9b1e84578723878c82b4f0d448eb",
+      "compat_read": "f6f2d7e05429ceadbd9eff96c419c0b9632f7596b2b53a15b31bfcda9c6eaf7d",
+      "detail_decode": "e1ac57eb24308680e6317f48315d5eb19587217ea0e68c63c5da835b2fc65ade",
+      "detail_read": "34a21a33b75764a1b42109f723703bc93b349b69910438db345306f74cfc0882",
+      "std_decode": "ed2de6ffa5e779aef86a5d01b06381bbb386b56ec4bfad0984c7fe3a2e9659fb",
+      "std_read": "c72e69e783e87af4e2cbb7cc5d9bd2c464f28606403b84fa30f758c83fdde593"
+    }
+  }
+}

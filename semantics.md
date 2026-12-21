@@ -6065,3 +6065,27 @@ overlap from a caller that waits for full retirement before the next
 invocation. All inputs are ready at tick zero. For the latter caller
 the sum of the isolated bounds is (Q + 37 n)/2; compare it even with
 the fused rival. In particular Q ≥ 370 n suffices for 1.10×.
+
+## Log ingestion control
+
+Time complete prost decodes of ExportLogsServiceRequest using the
+generated OpenTelemetry message types, including allocation and drop,
+excluding network, decompression, encoding and consumer work. Only
+the internal string validation call differs. Use synthetic packets of
+eight records with resource and scope metadata, timestamps, severity,
+trace and span IDs, attributes and string bodies. Compare generic x86-64
+and znver2 Rust targets on the same host. Verify re-encoding and error
+agreement first. Also time body validity in isolation.
+
+The reference mix consists of 100 requests. Give 75, 20, 4 and 1
+requests nominal body sizes 96, 384, 4096 and 32768 bytes. Vary the
+size within each class. Across records assign 75%, 20% and 5% ASCII,
+mixed and dense multibyte bodies. This is a declared workload, not a
+population estimate. Separately cross each size with each text class.
+Include controls with a bad byte near the start or end of every
+body (the request decoder can stop in the first record).
+
+Use 15 shuffled rounds, the same counters as the forward test, and
+paired total wall times. A claim over mixtures of measured cells must
+use **times**, not a weighted average of speed ratios. Keep both target
+builds separate. A faster median on one mix does not imply a Pareto win.
