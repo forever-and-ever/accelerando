@@ -5826,3 +5826,25 @@ improve its *modeled* throughput by more than a factor of 1.10.
 Use at least 128 lines per call for the sustained equality. These
 claims range over arbitrary byte contents in worst case. On a valid
 batch alone the same lower bound holds without taking the worst case.
+
+## Width of a stencil factorization
+
+Consider three independent lookups indexed by the high and low nibbles
+of a and the high nibble of x. AND their outputs coordinatewise.
+Allow an arbitrary comparison target depending on b and c. Require
+equality with that target iff the UTF-8 test accepts, on *every*
+four-byte window, including unreachable ones. Measure output width
+in bits. This question is about the representation, not the clock.
+
+Each bit's support is a Cartesian box. A plane containing two points
+contains every coordinatewise mixture of them. Planes set on the
+ordinary (b=c=0) target cannot distinguish any sampled points if
+every coordinate projects from accepted windows. Delete those planes.
+Separate the remaining samples into groups whose cross-group mixtures
+include an accepted point. No remaining plane serves two groups.
+
+If group i has m[i] distinguishable configurations, including silence,
+the product of m[i] is at most 2^width. Indeed, form a synthetic word
+by ORing one configuration per group. Every choice is recoverable
+because the groups use disjoint coordinates. The synthetic words need
+not be realized by individual machine inputs.
