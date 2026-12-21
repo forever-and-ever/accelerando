@@ -5912,3 +5912,61 @@ the product of m[i] is at most 2^width. Indeed, form a synthetic word
 by ORing one configuration per group. Every choice is recoverable
 because the groups use disjoint coordinates. The synthetic words need
 not be realized by individual machine inputs.
+
+## Occupancy beyond a tile boundary
+
+A transition emits nonnegative reservations indexed by resource and
+relative tick. Advance the start by its pitch; a reservation may fall
+after arbitrarily many later starts. Any composable finite word may
+start on an empty machine. Require the sum of all translated reservations
+not to exceed the time-independent capacity at any resource and tick.
+
+At each control state keep a vector P(resource, offset): an upper bound
+on the work left by the past. For each edge s → u of pitch n with
+charge C at relative tick t, check, separately for every resource,
+
+    P[s,t] + C[t] ≤ capacity        when t < n
+    P[s,t] + C[t] ≤ P[u,t−n]        otherwise.
+
+Require 0 ≤ P ≤ capacity. These local inequalities are necessary and
+sufficient for every word to fit. The least solution is the maximum
+possible past charge at each coordinate; the maxima need not coexist
+on one path. Control states need not remember any further history for
+this resource check. Dependencies and effects still require separate
+checks. For fixed pitches, offsets and routing choices this formulation
+uses linear inequalities. A solver proposal does not constitute a proof.
+
+## Hot UTF-8 on ASCII
+
+Use the Zen 2 weir-v1 core. Entries are independent, ready at zero.
+Give each its own arguments and unknown return word. Input and link
+are L1 hits without free value prediction. Keep the whole UTF-8
+function contract, including on malformed and non-ASCII strings.
+Score the executions on ASCII inputs of 512·m bytes for positive m,
+starting on 32-byte boundaries. Include setup, cleanup and return.
+Allow overlap between independent callees under the shared core budget.
+
+One load slot can reveal up to 32 arbitrary byte observations from one
+context, counting observation of the link as just one byte. Require
+indistinguishability on agreeing observations; a continuation can be
+one of two different legal addresses. The caller may vary it without
+changing any input byte. Optimistic rivals can perform arbitrary
+computation, predict control perfectly, fuse or reorder calls, and use
+both load slots every tick. Keep five ticks from issue through last
+load completion. The timing claim assumes there is no additional
+architectural channel for inputs or the link. Coalescing into fewer
+than one independent invocation per result changes the problem.
+
+Every byte can independently flip validity under substitution of FF.
+A conforming return must also distinguish the link. A batch therefore
+needs at least Q = sum(16·m + 1) load slots. The target is Q/2 model
+ticks plus a bounded drain, including when call lengths vary and the
+last tick is half full. A separate bound applies to a lone invocation.
+
+Issue a tile per 512-byte block, alternating phase A and B at each
+call boundary. Charge eight ticks per block plus a ninth tick on
+the final block of each B call. Use one state per phase to remember
+the outstanding core occupations. On the local calendar retire each
+instruction 19 ticks after rename. Charge at most 95 live reorder
+entries and five retirements per tick. Use one plan for all eligible
+contents, with no data inputs to the scheduler.
