@@ -54,16 +54,19 @@ private theorem move (u : R) (t : Option Nat) (d : Nat) (ok : grouped u t z = tr
     · exact Or.inl yes
     exact Or.inr rfl
 
+theorem Bounded.delay (ok : Bounded unit h b z) (a : Nat) :
+    Bounded unit h (a+b) (stretch a a z) := by
+  refine ⟨move _ none a ok.groups,?_⟩
+  intro x mem
+  obtain ⟨y,m,rfl⟩ := List.mem_map.mp mem
+  simpa only [Beat.stretch,Nat.add_assoc] using Nat.add_lt_add_left (ok.last y m) a
+
 theorem Bounded.repeatAt {period pad : Nat} (ok : Bounded unit h (period+pad) z)
     (a n : Nat) : Bounded unit h (a+n*period+pad) (reel z period a n) := by
   induction n generalizing a with
   | zero => exact ⟨rfl,by simp [reel]⟩
   | succ n ih =>
-    have one : Bounded unit h (a+(period+pad)) (stretch a a z) := by
-      refine ⟨move _ none a ok.groups,?_⟩
-      intro x mem
-      obtain ⟨y,m,rfl⟩ := List.mem_map.mp mem
-      simpa only [Beat.stretch,Nat.add_assoc] using Nat.add_lt_add_left (ok.last y m) a
+    have one := ok.delay a
     rw [reel,show a+(n+1)*period+pad = a+period+n*period+pad by rw [Nat.succ_mul]; omega]
     exact one.append (ih _) (by omega)
 
@@ -74,15 +77,21 @@ structure Retires (c : Cadence) (unit : R) (h b width : Nat) (z : Tile G R) : Pr
   ordered : z.Pairwise (fun x y => exits c h x ≤ exits c h y)
   capacity : Reclaims c h width (bundles unit z)
 
+theorem reclaimBundles (dwell : Dwell h z) (c : Cadence)
+    (seq : z.Pairwise (fun x y => x.enter ≤ y.enter))
+    (endAt : Bounded unit h b z) (rate : ∀ t, cap unit t ≤ width)
+    (paid : Fits cap (footprint .single (plan z))) :
+    Retires c unit h b width z := by
+  have sub : (bundles unit z).Sublist z := List.filter_sublist
+  have stay : Dwell h (bundles unit z) := fun x mem => dwell x (sub.subset mem)
+  refine ⟨endAt,fun x mem => ⟨c.reserve (dwell x mem).1,c.reserve (dwell x mem).2⟩,
+    seq.imp (fun le => c.order.mpr (Nat.add_le_add_right le _)),?_⟩
+  exact stay.reclaim c unit width (fun x m => of_decide_eq_true (List.mem_filter.mp m).2)
+    (seq.sublist sub) rate (paid.thin (footprint_sublist (Service.sub_flat sub _) _))
+
 theorem Strip.retirement [DecidableEq G] (ok : Strip cap h a b z) (c : Cadence)
     (endAt : Bounded unit h b z) (rate : ∀ t, cap unit t ≤ width) :
     Retires c unit h b width z := by
-  have seq : z.Pairwise (fun x y => x.enter ≤ y.enter) := ok.order.retirement 0
-  have sub : (bundles unit z).Sublist z := List.filter_sublist
-  have stay : Dwell h (bundles unit z) := fun x mem => ok.quick x (sub.subset mem)
-  refine ⟨endAt,fun x mem => ⟨c.reserve (ok.quick x mem).1,c.reserve (ok.quick x mem).2⟩,
-    seq.imp (fun le => c.order.mpr (Nat.add_le_add_right le _)),?_⟩
-  exact stay.reclaim c unit width (fun x m => of_decide_eq_true (List.mem_filter.mp m).2)
-    (seq.sublist sub) rate (ok.paid.thin (footprint_sublist (Service.sub_flat sub _) _))
+  exact reclaimBundles ok.quick c (ok.order.retirement 0) endAt rate ok.paid
 
 end Accelerando.Joint.Scoreboard
