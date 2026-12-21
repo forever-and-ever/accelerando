@@ -6290,3 +6290,35 @@ mean size ≥73 KiB and ≤5% rejected volume suffice for 1.10; with up
 to 5% price disadvantage mean ≥128 KiB and ≤2% rejected volume
 suffice. The conditions concern expected volumes and call counts,
 not averages of ratios. No restriction on where the errors occur.
+
+## Two-front hardware controls
+
+On the Ryzen 9 3900XT, test the ordinary and huge-page policies
+separately. Use the single-front entry and the four-stripe XOR of
+all bytes as concurrent controls (same buffer and round, sequential
+calls in shuffled order, not parallel threads). The XOR is a reader,
+not a validator. Keep both cycles and elapsed time. A machine in a
+slow state is still a result.
+
+Offset test: add 0, 512, …, 7680 bytes to 64 MiB. Add 3584 bytes to
+128 MiB as the same-page-offset control. Include an experimental
+version reserving 7680 rather than 3584 bytes at the end, to shift
+the relative page offset by 2048 bytes. Report the paired speed
+ratios. Two allocations per policy, 15 rounds each, after an
+exploratory sweep of 11 rounds without a bandwidth control.
+
+Service controls: hold explicit lookahead fixed at 28 pairs for
+two XOR streams. Compare sequential order with permutations of lines
+within a page, of pages within a 2 MiB extent, and of both. Vary
+software hints and insert padding that consumes front-end resources.
+Use the same permutations in the hints and demands. All these reads
+cross the same amount of data. If the price of a line were independent
+of order and lead, with the core out of the way, the rates would
+agree. No timing or correctness theorem for the controls.
+
+For a separate forward test of the two-front function freeze the
+image, code and prediction before measuring. Use per-cell medians of
+15 hardware-cycle counts per call. Use paired median wall-time ratios
+for comparisons. Include every launch. Treat forecasts of the
+validator's cost and hypotheses about a floor on readers as distinct
+claims. The mathematical prices remain parameters.
