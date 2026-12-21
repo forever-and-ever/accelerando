@@ -53,7 +53,7 @@ theorem Path.one {i : I} (fetch : image[pc]? = some i)
     c.Path image pc s [i] (c.next s pc i) (c.step s i) :=
   .cons fetch live valid (.nil ..)
 
-private theorem Path.unique (a : c.Path image pc s front j t)
+theorem Path.unique (a : c.Path image pc s front j t)
     (b : c.Path image pc s back k u)
     (first : image[j]? = some c.ret) (second : image[k]? = some c.ret) :
     front = back ∧ t = u := by

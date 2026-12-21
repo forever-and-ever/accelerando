@@ -29,6 +29,7 @@ def Addr.Live (a : Addr) (s : CPU) :=
 def Cond.holds (s : CPU) : Cond → Bool
   | .below => s.carry.getD false
   | .atLeast => !(s.carry.getD false)
+  | .equal => s.zero
   | .above => !(s.carry.getD false) && !s.zero
 
 def Binary.apply (x y : Lanes.Vector) : Binary → Lanes.Vector
@@ -71,6 +72,7 @@ def registers (literals : Bank) (m : Memory) (s : CPU) : Op → CPU
   | .permute d a b n => vector s d (Packed.permute (s.v a) (s.v b) n)
   | .align d a b n => vector s d (Packed.align (s.v a) (s.v b) n)
   | .right d a n => vector s d (Packed.right (s.v a) n)
+  | .signs d r => put s d ((Block.signs (s.v r)).setWidth 64)
   | .test r => {s with zero := decide (Packed.Clear (s.v r)),carry := some true}
   | .sete => put s 0 (BitVec.ofNat 64 (gpr s 0 / 256 * 256 + s.zero.toNat))
   | .vzu => wipe s

@@ -1,5 +1,5 @@
 import Accelerando.ISA.AArch64.Ink
-import Accelerando.Specs.Scan
+import Accelerando.Specs.Seven
 
 namespace Accelerando.AArch64.Stencil
 open AAPCS64
@@ -8,22 +8,12 @@ def Good (m : Memory) (a n : Nat) := ∀ i < n, (m (a+i)).toNat < 128
 def clean (v : Memory) := ∀ i < 16, (v i).toNat < 128
 def quiet (x : Word) := x &&& mask = 0
 
-theorem good_iff (m : Memory) (a n : Nat) : Scan.ascii a n m = true ↔ Good m a n := by
-  simp only [Scan.ascii,decide_eq_true_eq,Scan.miss,Scan.high,decide_eq_false_iff_not,
-    Nat.not_le,Good]
-  exact ⟨fun h i hi => h ⟨i,hi⟩,fun h i => h i.val i.isLt⟩
+theorem good_iff (m : Memory) (a n : Nat) : Scan.ascii a n m = true ↔ Good m a n :=
+  Scan.ascii_iff
 
 theorem chop (m : Memory) (a n k : Nat) :
-    Good m a (n+k) ↔ Good m a n ∧ Good m (a+n) k := by
-  constructor
-  · intro h
-    exact ⟨fun i hi => h i (by omega),fun i hi =>
-      by rw [Nat.add_assoc]; exact h _ (by omega)⟩
-  rintro ⟨p,q⟩ i hi
-  by_cases early : i < n
-  · exact p i early
-  have := q (i-n) (by omega)
-  rwa [show a+n+(i-n) = a+i by omega] at this
+    Good m a (n+k) ↔ Good m a n ∧ Good m (a+n) k :=
+  Scan.chop
 
 theorem clean_iff (v : Memory) : nonnegative v = true ↔ clean v := by
   simp [nonnegative,clean]
@@ -39,14 +29,9 @@ theorem clean_load (m : Memory) (a n : Nat) (len : n ≤ 16) :
   · next h' => exact h i h'
   decide
 
-private theorem byte (x : BitVec 8) : x.toNat < 128 ↔ x.msb = false := by
-  rw [BitVec.msb_eq_decide,decide_eq_false_iff_not,Nat.not_le]
-
 theorem combine (u v : Memory) :
-    clean (fun i => u i ||| v i) ↔ clean u ∧ clean v := by
-  simp only [clean,byte,BitVec.msb_or,Bool.or_eq_false_iff]
-  exact ⟨fun h => ⟨fun i hi => (h i hi).1,fun i hi => (h i hi).2⟩,
-    fun h i hi => ⟨h.1 i hi,h.2 i hi⟩⟩
+    clean (fun i => u i ||| v i) ↔ clean u ∧ clean v :=
+  Scan.merge (n:=16) u v
 
 theorem pair (x y : Word) : quiet (x ||| y) ↔ quiet x ∧ quiet y := by
   unfold quiet

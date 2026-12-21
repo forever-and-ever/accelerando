@@ -5,7 +5,7 @@ namespace Accelerando.X86.Vex
 /-- Explicit and implicit destinations. Cursor return is handled by the
     caller boundary, so its stack increment is outside this relation. -/
 def Op.gOut : Op → List Nat
-  | .zero d | .imm d _ | .mov d _ | .lea d _ | .add d _ | .sub d _ | .cmov _ d _ => [d]
+  | .signs d _ | .zero d | .imm d _ | .mov d _ | .lea d _ | .add d _ | .sub d _ | .cmov _ d _ => [d]
   | .movsb => [1,6,7]
   | .sete => [0]
   | _ => []

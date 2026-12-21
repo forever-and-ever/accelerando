@@ -31,7 +31,7 @@ def address (a : Addr) := (a.base :: a.index.toList).map g
 
 def vector : Op → Bool
   | .literal .. | .load .. | .store .. | .memory .. | .subtract .. | .binary ..
-    | .permute .. | .align .. | .right .. | .test .. | .vzu => true
+    | .permute .. | .align .. | .right .. | .test .. | .signs .. | .vzu => true
   | _ => false
 
 def sources : Op → List Reg
@@ -45,7 +45,7 @@ def sources : Op → List Reg
   | .movsb => [1,6,7]
   | .subtract _ r _ | .memory _ _ r _ => [tmp,v r]
   | .binary _ _ a b | .permute _ a b _ | .align _ a b _ => [v a,v b]
-  | .right _ a _ | .test a => [v a]
+  | .signs _ a | .right _ a _ | .test a => [v a]
   | .sete => [cc,g 0]
   | .vzu => (List.range 16).map v
   | .ret => [g 4]
@@ -70,7 +70,7 @@ def execute (split : Bool) : Op → Route Port
   | .hint .. => ⟨1,[unit .address]⟩
   | .load .. => read split
   | .literal .. => read false
-  | .permute .. => ⟨3,[unit .logic,unit .packed]⟩
+  | .signs .. | .permute .. => ⟨3,[unit .logic,unit .packed]⟩
   | .align .. | .right .. | .subtract .. => ⟨1,[unit .logic,unit .packed]⟩
   | .binary k .. | .memory k .. =>
     ⟨1,[unit .logic] ++ if k == .shuffle || k == .avg || k == .subs then [unit .packed] else []⟩

@@ -21,10 +21,8 @@ theorem jumpTo {cc : Cond} {dst : Nat} {wide : Bool}
     (found : Text.program[pc]? = some (Op.branch cc dst wide))
     (live : s.cpu.carry.isSome)
     (go : (if cc.holds s.cpu then dst else pc+1) = j) :
-    Path e pc s (code [.branch cc dst wide]) j s := by
-  rw [← go]
-  exact Cursor.Track.one (c:=cursor e Text.constants) (s:=s) (observe:=observe) found
-    (by simp [cursor]) live
+    Path e pc s (code [.branch cc dst wide]) j s :=
+  branchAt found live go
 
 /-- The complete readable range after the short-input prologue. -/
 structure Buffer (e : Slice.Entry) where

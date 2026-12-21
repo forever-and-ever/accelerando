@@ -59,6 +59,7 @@
 .hidden accelerando_utf8
 .type accelerando_utf8,@function
 accelerando_utf8:
+.Lraw:
     xor eax, eax
     vpxor ymm0, ymm0, ymm0
     cmp rsi, 128
@@ -136,4 +137,37 @@ accelerando_utf8:
 .size accelerando_utf8,.-accelerando_utf8
 .purgem window
 .purgem mix
+
+.global accelerando_utf8_auto
+.hidden accelerando_utf8_auto
+.type accelerando_utf8_auto,@function
+accelerando_utf8_auto:
+    cmp rsi, 512
+    jb .Lraw
+.Lascii:
+    vmovdqu ymm0, [rdi]
+    vmovdqu ymm1, [rdi + 32]
+.irp pair,1,2,3,4,5,6,7
+    vpor ymm0, ymm0, [rdi + 64*\pair]
+    vpor ymm1, ymm1, [rdi + 64*\pair + 32]
+.endr
+    vpor ymm0, ymm0, ymm1
+    vpmovmskb eax, ymm0
+    cmp rax, 0
+    ja .Lraw
+    sub rsi, 512
+    je .Lyes
+    add rdi, 512
+    cmp rsi, 512
+    jae .Lascii
+
+    // Still below: neither LEA nor MOV changes the comparison.
+    lea rdi, [rdi + rsi - 512]
+    mov esi, 512
+    jb .Lascii
+.Lyes:
+    mov eax, 1
+    vzeroupper
+    ret
+.size accelerando_utf8_auto,.-accelerando_utf8_auto
 .popsection

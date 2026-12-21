@@ -10,7 +10,7 @@ structure Addr where
   deriving DecidableEq, Repr
 
 inductive Cond where
-  | below | atLeast | above
+  | below | atLeast | above | equal
   deriving DecidableEq, Repr
 
 inductive Binary where
@@ -41,6 +41,7 @@ inductive Op where
   | permute (dst lhs rhs imm : Nat)
   | align (dst lhs rhs imm : Nat)
   | right (dst src count : Nat)
+  | signs (dst src : Nat)
   | test (r : Nat)
   | sete
   | vzu
@@ -51,6 +52,7 @@ def Cond.code : Cond → Nat
   | .below => 2
   | .atLeast => 3
   | .above => 7
+  | .equal => 4
 
 def Binary.code : Binary → Nat
   | .band => 0xdb
@@ -125,6 +127,7 @@ def Op.bytes (here : Nat) (loc : Nat → Nat) : Op → List Nat
   | .permute d a b n => rr 3 0x46 d a b ++ [n]
   | .align d a b n => rr 3 0x0f d a b ++ [n]
   | .right d a n => rr 1 0x71 2 d a ++ [n]
+  | .signs d r => rr 1 0xd7 d 0 r
   | .test r => rr 2 0x17 r 0 r
   | .sete => [0x0f,0x94,0xc0]
   | .vzu => [0xc5,0xf8,0x77]
@@ -135,7 +138,7 @@ def Op.width (op : Op) := (op.bytes 0 fun _ => 0).length
 def Op.valid (here : Nat) (loc : Nat → Nat) (slots instructions : Nat) : Op → Bool
   | .zero r => r < 8
   | .imm d n => d < 8 && n < 2^32
-  | .mov d a | .cmp d a | .cmov _ d a => d < 16 && a < 16
+  | .signs d a | .mov d a | .cmp d a | .cmov _ d a => d < 16 && a < 16
   | .lea d a | .load d a | .store a d => d < 16 && a.valid
   | .add d n | .sub d n | .cmpImm d n => d < 16 && n < 2^31
   | .branch _ dst wide =>

@@ -5574,6 +5574,21 @@ The encoding and semantics of the instruction forms used here must
 correspond to the target; neither the proof nor an independent
 disassembly constitutes a formalization of the entire ISA.
 
+## AVX2 ASCII prefix: accelerando_utf8_auto
+
+A second entry in the same image accepts exactly the same language and
+calling convention. Below 512 bytes transfer to accelerando_utf8. On a
+full 512-byte window, OR-reduce 16 vectors and test the sign bits.
+VPMOVMSKB packs one high bit per byte in lane order, lane zero low,
+and zero-extends the 32-bit result. JE consumes ZF.
+
+On a nonzero mask transfer to the general entry with the current
+pointer and remaining length. It returns directly to the original
+caller. On zero, accept if the window exhausted the slice. Otherwise
+advance 512 bytes or to 512 bytes before the end, whichever comes
+first. This can recheck an ASCII prefix. No unread non-ASCII suffix
+may be dropped. No stack adjustment or additional link at transfer.
+
 # Fresh service with finite concurrency
 
 A pool has H > 0 channels. A fill occupies one channel continuously for
@@ -5704,7 +5719,8 @@ decode through the witness adapter.
 * Four vector executions per tick. Of these at most two are shifts,
   shuffles, aligns, cross-lane permutes, averages or saturated subtracts
   combined. Vector arithmetic takes one tick except VPERM2I128 and
-  VPTEST (three). VZEROUPPER uses a separate clear slot and takes
+  VPTEST or VPMOVMSKB (three). Count VPMOVMSKB as packed.
+  VZEROUPPER uses a separate clear slot and takes
   one tick. Preserve SETE's dependency on the old register. Use one
   renamed condition name for CF and ZF.
 

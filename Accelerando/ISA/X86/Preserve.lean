@@ -1,4 +1,4 @@
-import Accelerando.ISA.Log
+import Accelerando.ISA.Entrance
 import Accelerando.ISA.Symbol
 import Accelerando.ISA.X86.Effect
 
@@ -44,16 +44,25 @@ private theorem intact {i pc j : Nat} {xs : List Op}
   | nil => rfl
   | cons _ _ ok _ ih => exact ih.trans (memory _ ok i kept)
 
+theorem branchAt {pc dst j : Nat} {cc : Cond} {wide : Bool}
+    (found : p[pc]? = some (Op.branch cc dst wide))
+    (live : s.cpu.carry.isSome)
+    (go : (if cc.holds s.cpu then dst else pc+1) = j) :
+    (cursor e bank).Track observe p pc s [⟨.branch cc dst wide,.none⟩] j s := by
+  rw [← go]
+  exact Cursor.Track.one (c:=cursor e bank) (s:=s) (observe:=observe) found
+    (by simp [cursor]) live
+
 def exec (bank : Bank) (p : List Op) (e : Slice.Entry) (t : State) (tr : List Event) :=
   (cursor e bank).Observed observe p (enter e) tr t
 
 def behavior (bank : Bank) (p : List Op) := ISA.decode (exec bank p) leave some
 
-theorem returns {tr : List Event} {answer : Slice.Report}
-    (fixed : p.all preserves) (ran : exec bank p e t tr)
+theorem returnsAt {pc : Nat} {tr : List Event} {answer : Slice.Report}
+    (fixed : p.all preserves) (ran : (cursor e bank).From observe p pc (enter e) tr t)
     (result : gpr t.cpu 0 = answer (Slice.base e) (Slice.size e) e.data) :
     (Slice.function answer).post e (leave e t) := by
-  obtain ⟨_,⟨_,_,path,_,_⟩,_⟩ := ran
+  obtain ⟨_,_,path,_,_⟩ := ran
   have same (i : Nat) (k : owns i) : t.cpu.g i = e.regs.gpr i :=
     path.frame (fun m => m.cpu.g i)
       (fun op mem m => keeps m op (List.all_eq_true.mp fixed _ mem) _ k)
@@ -73,5 +82,11 @@ theorem returns {tr : List Event} {answer : Slice.Report}
     (e.data,answer (Slice.base e) (Slice.size e) e.data)
   rw [intactMem]
   exact congrArg (Prod.mk e.data) result
+
+theorem returns {tr : List Event} {answer : Slice.Report}
+    (fixed : p.all preserves) (ran : exec bank p e t tr)
+    (result : gpr t.cpu 0 = answer (Slice.base e) (Slice.size e) e.data) :
+    (Slice.function answer).post e (leave e t) :=
+  returnsAt fixed (Cursor.Observed.fromZero ran) result
 
 end Accelerando.X86.Vex
