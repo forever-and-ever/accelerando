@@ -4664,3 +4664,87 @@ The contract is ordinary process RAM, not special device memory.
   from Hammer to locate phase. Report the modes in 5 µs bins. This
   is a diagnostic of state dependence, not another independent period
   estimate. Discard no trial on the basis of the outcome.
+
+# Waiting for information
+
+## Embargo
+
+Consider q result cells, independently specifiable over N > 0
+values each. Each must receive a delivery, w can be delivered per
+tick, and data become visible at tick L. Number seats by tick then
+lane. A deadline d admits the first dw seats. Price an early
+catalogue by the total number of (cell, value) pairs registered
+**before** the input is chosen. Before L a correct guess must use
+a registered pair. Afterwards all values are available. Grant the
+rival an oracle to select guesses and seats with full knowledge
+of the answer. This is an explicit information resource, not
+a prediction of the number of bits in a branch predictor.
+
+The complete deadline/catalogue frontier in this relaxation is
+
+    q ≤ dw,       catalogue ≥ N × max(0, q − w max(0, d−L)).
+
+For each incomplete column choose a value outside it, simultaneously.
+To save a late seat the rival must buy an entire column. Conversely
+buy as many complete columns as required and use the last q seats,
+putting the purchased columns first. This sharpness claim is for the
+delivery game; a code cache or a decoder may not be able to supply
+such guesses.
+
+The game also prices pre-existing output values, partial or guessed
+writes and silent paths. A concrete reduction must supply independent
+answers that differ from the original cells. For a cell delivered by
+pieces, charge it to a late piece if possible. Otherwise its assembled
+answer must occur in its early catalogue. Repeated work or a wrong
+guess cannot excuse missing a final value. A machine is free to have
+many more possible trace prefixes than distinct early answers.
+
+## Delayed service
+
+A release gives a fresh independent input. Earlier calls need not
+complete before the next release. A job is late with respect to
+call i if its issue time is at least aᵢ + L, with aᵢ the release.
+Charge the job's full fee on the selected resource to its call;
+reservations can occur at issue or later. Suppose that on one
+legal input stream, every completion of each call needs qᵢ > 0
+units of this late work. The late-work claim must hold on the
+same input stream for every prefix. Suppose further that these
+reservations always precede the completion boundary by more than
+H ticks, and at most w > 0 units fit per tick.
+
+In release order, set F₀ = 0, Fᵢ = max(Fᵢ₋₁, waᵢ) + qᵢ.
+Then delivery of every nonempty prefix i costs at least
+ceil(Fᵢ/w) + L + H ticks from origin. The rival may schedule any
+number of early jobs, reorder calls and know the future. A causal
+calendar attaining these deadlines minimizes all of them together.
+
+## Independent columns
+
+For a widening conversion, group consecutive outputs into cells
+holding a positive whole number of elements. There is a surjection
+from legal inputs onto words of cell labels. A label is the rank
+of the cell's original source bytes; take the low bytes of each
+result element to recover the label. A cell covering b source
+bytes has N = 256^b labels, even with sign extension. Initialize
+the destination with 0x55. Every cell must change: its first
+extension byte will be 0x00 or 0xff. The same before-image works
+for the entire independent product of labels.
+
+A transcript of early patch effects taking fewer than N values
+gives an incomplete column at **every** cell: assemble its early
+bytes under each transcript, then project. This also holds with
+different transcripts at each cell. An advice bound of h bits
+per cell suffices if h < 8b. This is a range bound on all early
+selection channels together, not a bound on the number of
+alternative schedules, predicted branches or gate choices.
+Schedules and results not fixed by that transcript must pay for
+late patches. The choice of stream can depend on the rival.
+
+For uniform independent labels, the fraction of words on which any
+column hits is ≤ catalogue/N. This counts inputs, not paths;
+existence of a lucky path suffices. At a given hit, one can
+overwrite its cell with any of N values and recover both the
+word and the overwritten value using the catalogue address alone.
+No independence of the guesses is required. The bound is an exact
+finite-set inequality; use as a traffic frequency requires a
+distributional assumption.

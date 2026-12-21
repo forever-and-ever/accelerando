@@ -88,16 +88,17 @@ variable {jobs : X → List (Job R)} {plan : X → Plan R} {xs : List X}
 
 /-- The suffix cut. A rival can reorder every job of every request,
     including requests later than the prefix being priced. -/
-theorem gradient (stamp : Nat → Nat) (unit : R) (ok : Batch cap jobs plan xs d)
+theorem crossing (stamp : Nat → Nat) (unit : R)
+    (paid : Fits cap (footprint .single (xs.flatMap plan))) (done : Done (xs.flatMap plan) d)
     (rate : ∀ t, stamp t*w + cap unit t ≤ stamp (t+1)*w)
     (sorted : Ordered release xs) (early : ∀ x ∈ xs, From (release x) (plan x))
-    (trail : ∀ x ∈ xs, ∀ j ∈ jobs x, Trails unit lag j)
+    (trail : ∀ x ∈ xs, Clearance unit lag (plan x))
     (owed : ∀ x ∈ xs, 0 < charge x ∧ charge x ≤ demand (meter unit) (plan x)) :
     finish w (stamp ∘ release) charge 0 xs ≤ stamp (d-lag)*w := by
   have sub (ys : List X) (le : ys.Sublist xs) (t : Nat) (lo : ∀ x ∈ ys, t ≤ release x) :
       demand charge ys ≤ stamp (d-lag)*w - stamp t*w := by
     have path : (ys.flatMap plan).Sublist (xs.flatMap plan) := sub_flat le _
-    have before : Done (ys.flatMap plan) d := fun _ h => ok.done _ (path.subset h)
+    have before : Done (ys.flatMap plan) d := fun _ h => done _ (path.subset h)
     have after : From t (ys.flatMap plan) := by
       intro s mem
       obtain ⟨x,hx,took⟩ := List.mem_flatMap.mp mem
@@ -105,8 +106,8 @@ theorem gradient (stamp : Nat → Nat) (unit : R) (ok : Batch cap jobs plan xs d
     have clear : Clearance unit lag (ys.flatMap plan) := by
       intro s mem
       obtain ⟨x,hx,took⟩ := List.mem_flatMap.mp mem
-      exact (ok.localFit x (le.subset hx)).clearance (trail x (le.subset hx)) s took
-    have volume := room (fun t => stamp t*w) after before clear (ok.pooled.thin (footprint_sublist path _)) rate
+      exact trail x (le.subset hx) s took
+    have volume := room (fun t => stamp t*w) after before clear (paid.thin (footprint_sublist path _)) rate
     rw [demand_bind] at volume
     exact Nat.le_trans (demand_mono fun x h => (owed x (le.subset h)).2) volume
   apply shape
@@ -121,6 +122,15 @@ theorem gradient (stamp : Nat → Nat) (unit : R) (ok : Batch cap jobs plan xs d
   change charge x + demand charge v ≤ _ at cut
   change stamp (release x)*w + (charge x + demand charge v) ≤ _
   omega
+
+theorem gradient (stamp : Nat → Nat) (unit : R) (ok : Batch cap jobs plan xs d)
+    (rate : ∀ t, stamp t*w + cap unit t ≤ stamp (t+1)*w)
+    (sorted : Ordered release xs) (early : ∀ x ∈ xs, From (release x) (plan x))
+    (trail : ∀ x ∈ xs, ∀ j ∈ jobs x, Trails unit lag j)
+    (owed : ∀ x ∈ xs, 0 < charge x ∧ charge x ≤ demand (meter unit) (plan x)) :
+    finish w (stamp ∘ release) charge 0 xs ≤ stamp (d-lag)*w := by
+  exact crossing w release charge stamp unit ok.pooled ok.done rate sorted early
+    (fun x h => (ok.localFit x h).clearance (trail x h)) owed
 
 theorem floor (unit : R) (ok : Batch cap jobs plan xs d) (rate : ∀ t, cap unit t ≤ w)
     (sorted : Ordered release xs) (early : ∀ x ∈ xs, From (release x) (plan x))

@@ -1,3 +1,4 @@
+import Accelerando.Core.ByteBank
 import Accelerando.ISA.AArch64.Decode
 import Accelerando.ISA.Loop
 
@@ -24,8 +25,7 @@ def source (x : Memory) (base atByte : Nat) : Memory :=
 def replace (s : State) (d : Nat) (value : Memory) :=
   {s with v := fun r => if r = d then value else s.v r}
 
-def write (out : Memory) (start width : Nat) (v : Memory) : Memory :=
-  fun j => if start ≤ j ∧ j < start + width then v (j-start) else out j
+export ByteBank (write)
 
 def advance (x : Memory) (s : State) : Insn → State
   | .init count => {s with left := count}

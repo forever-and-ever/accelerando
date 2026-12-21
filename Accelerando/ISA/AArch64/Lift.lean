@@ -1,3 +1,4 @@
+import Accelerando.Specs.Widening
 import Accelerando.ISA.AArch64.Extend
 
 namespace Accelerando.AArch64.Extend
@@ -13,8 +14,7 @@ def index (s : File) (i : Option Nat) :=
   | none => 0
   | some r => s.num r
 
-def load (m : Mode) (mem : Memory) (base lanes : Nat) : Memory :=
-  fun i => if i < lanes*m.dst then m.extend (fun j => mem (base+j)) i else 0
+export Widen (load)
 
 def eval (s : State) : Insn → State
   | .core i => {s with reg := Stencil.step s.mem s.reg i}
