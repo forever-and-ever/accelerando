@@ -29,12 +29,8 @@ theorem honored (r : Request) : Rail.Honored rail r.ticket :=
   fun a => (checked r.fit a).paid.cash
 
 theorem placedAt (r : Request) (a : Nat) :
-    placed .single (tickets r.path) (r.ticket.place a) := by
-  have ok := checked r.fit a
-  have fit := (ok.order.weaken (s:=Scoreboard.empty 0)
-    ⟨Nat.zero_le _,fun _ => Nat.zero_le _⟩).placed
-  rw [ok.path] at fit
-  exact fit
+    placed .single (tickets r.path) (r.ticket.place a) :=
+  (checked r.fit a).seats
 
 theorem valid : line.Valid where
   positive := by decide

@@ -4788,3 +4788,54 @@ The two-instruction epilogue clears the upper halves and returns.
 No masked operations, padding, peels or overreads. Text and input
 layout are independent. For timing, vector memory operands and their
 displacements are charged by actual size.
+
+## Zen 2 / lathe-v1
+
+One core; warm code and L1 data, hot translations, conflict-free
+aligned accesses, no fences, correct control predictions. Ticks are
+model cycles. A call runs from release to completion of all jobs,
+including the RET stack load and control transfer. The releasing
+caller and consumption of buffered writes by another core are outside
+the clock. Independent calls have separate state and may overlap.
+Jobs are scheduled jointly. Never identify this deadline with a
+serial call/return latency measured by a timer.
+
+* Rename in order, at most five instructions, four vector instructions
+  and 32 encoded bytes per tick. One tick, may issue the same tick.
+  No extra fetch boundary, flag fusion or register move discounts.
+* Issue out of order with producer completion edges, three integer
+  operations, one branch, three addresses, two loads, one store and
+  one expansion lane per tick. Vector-memory accesses pay per aligned
+  32-byte sector touched. Even a partial store pays. Relative resource
+  reservations are indivisible. A duration of h at t completes at t+h.
+* VPMOV reserves a load and address at issue, then the expansion
+  lane four ticks later. Its renamed result is usable after five
+  ticks. VMOVDQA needs the result and pointer, reserves one store
+  and address, and takes one tick. Arithmetic writes the named
+  register and ZF in one tick. JNZ reads ZF. VZEROUPPER takes one
+  vector rename and one clear operation on a separate lane, no wait
+  on dead halves. RET consumes the stack pointer, load, address
+  and branch, and takes five ticks.
+* Jobs in other implementations may have arbitrary dependencies,
+  alternatives and additional reservations. The exclusion proof
+  permits arbitrary other computation including steering, alias
+  checks, self-generated constants, saved registers and scratch
+  space. A projection has to pay for every changed destination
+  sector, not just the stores in a selected main loop. No conclusion
+  about an instruction or device that can change two such sectors in
+  one tick for one store fee.
+
+Per turn at origin a, dispatch groups of 4, 4, 3 and 1 (3 on exit).
+Start the four loads at a through a+3. Issue the arithmetic at a+2
+and the branch at a+3. Issue stores at a+5 through a+8. On exit
+issue VZEROUPPER at a+3 and RET at a+4. Start the next turn or
+ready call at a+4. Each group independently purchases a segment
+of a common reservation calendar. At the seam carry register
+availability, not a fresh machine. This bounds dispatch-to-finish
+age by eight and makes the five ticks of overhang explicit.
+
+The rate certificate uses **only** the one-store rule on the
+competing side. Visibility and steering assumptions in the
+finite-deadline certificate below are additional. Neither
+certificate asserts that every instruction takes this long on
+silicon.

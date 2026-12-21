@@ -47,7 +47,7 @@ theorem occupancy : Reclaims c 11 10 (schedule c rs) := by
   have age : Dwell 11 (schedule c rs) := by
     intro b mem
     obtain ⟨q,_,m⟩ := List.mem_flatMap.mp mem
-    exact (Rhythm.checked q.2.fit _).age b m
+    exact (Rhythm.checked q.2.fit _).dwell b m
   have stamped : Scoreboard.Stamped .decode (schedule c rs) := by
     intro b mem
     obtain ⟨q,_,m⟩ := List.mem_flatMap.mp mem
