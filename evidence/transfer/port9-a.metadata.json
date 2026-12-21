@@ -1,0 +1,10 @@
+{
+  "when": "2026-12-21T03:37:28.640179+00:00",
+  "cpu": "0x41,0xd84,1, 6.18.65-135.196.amzn2023.aarch64 16",
+  "instance": "c9g.medium",
+  "region": "us-east-1",
+  "sha256": "9fdc369ae60744cfcb7b53ddb6802d82006c205e8c6e2c678b81b36b916a1e3e",
+  "name": "al2023-ami-2023.12.20261219.0-kernel-6.18-arm64",
+  "rows": 7561,
+  "samples_sha256": "55b7db17e8f6344c783339ff899596ed0e0405b7a4b3ea685c69e39736fea531"
+}
