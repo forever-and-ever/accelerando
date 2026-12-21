@@ -71,14 +71,16 @@ def straight : Insn → Bool
   | .core i => Stencil.straight i
   | _ => true
 
-theorem walk {img ops : List Insn} {r : Region} {pc : Nat} {s : State}
-    (row : ISA.Cursor.Linear straight img pc ops) (ok : (cpu r).Safe s ops) :
-    (cpu r).Path img pc s ops (pc+ops.length) (ops.foldl eval s) := by
-  refine ISA.Cursor.Linear.run ?_ row ok
-  intro i h a j
+theorem regular {r : Region} (i : Insn) (h : straight i) (a : State) (j : Nat) :
+    i ≠ (cpu r).ret ∧ (cpu r).next a j i = j+1 := by
   cases i <;> try (simp [ret,cpu,next])
   rename_i i
   cases i <;> simp [straight,Stencil.straight,Stencil.Insn.next] at h ⊢
+
+theorem walk {img ops : List Insn} {r : Region} {pc : Nat} {s : State}
+    (row : ISA.Cursor.Linear straight img pc ops) (ok : (cpu r).Safe s ops) :
+    (cpu r).Path img pc s ops (pc+ops.length) (ops.foldl eval s) :=
+  ISA.Cursor.Linear.run regular row ok
 
 theorem keeps {i : Insn} (ok : i.scratch) (s : State) : Stencil.Keeps s.reg (eval s i).reg := by
   cases i with
