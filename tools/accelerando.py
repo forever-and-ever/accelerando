@@ -17,6 +17,7 @@ import cascadestudy
 import ceiling
 import census
 import clockwork
+import column
 import crucible
 import cycles
 import dense
@@ -266,7 +267,7 @@ def arguments() -> argparse.Namespace:
             or getattr(args, "op", None)
         ):
             parser.error(
-                "utf8 uses Zen 2 functions and optional OTLP or memory controls"
+                "utf8 uses Zen 2 functions and optional OTLP, Arrow or memory controls"
             )
         return args
     if getattr(args, "export_query", None):
@@ -626,7 +627,7 @@ def main(tmp: Path) -> bool:
     if args.command == "list":
         print("Time · ABI functions · level 6 or higher")
         print(
-            "utf8  zen2/weir-v1  crates/utf8/src/avx2.S  hot ASCII and fresh arbitrary bytes"
+            "utf8  zen2/weir-v1 + sluice  crates/utf8/src/{avx2,dual}.S  hot ASCII and fresh bytes"
         )
         print(f"braid  {braidstudy.MODEL}  emit braid  AAPCS64  32-byte patterns")
         print(f"lathe  {lathe.MODEL}  crates/widen/src/lathe.S  ≥16 sectors, aligned")
@@ -678,7 +679,9 @@ def main(tmp: Path) -> bool:
         if args.command == "probe":
             utf8study.locked()
             binary = tmp / "worker"
-            if args.cohort == "escort":
+            if args.cohort == "column":
+                column.build(tmp, binary, code)
+            elif args.cohort == "escort":
                 escort.build(tmp, binary, code)
             elif args.cohort == "tide":
                 tide.build(tmp, binary, code)
@@ -696,6 +699,8 @@ def main(tmp: Path) -> bool:
                 utf8bench.build(tmp, binary, code)
             copy_probe(binary, args.output)
         elif args.command == "validate":
+            if args.cohort == "column":
+                return utf8study.columns(args.samples, table=args.table)
             if args.cohort == "escort":
                 utf8study.transfer(args.samples, table=args.table)
                 return True

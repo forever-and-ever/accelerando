@@ -7,6 +7,7 @@ from hashlib import sha256
 from pathlib import Path
 from statistics import median
 
+import column
 import escort
 import telemetry
 import tide
@@ -23,7 +24,7 @@ LOGS = {
     "matched-generic": "x86-64",
     "matched-native": "znver2",
 }
-COHORTS = (*LOGS, "wharf", "tide", "escort")
+COHORTS = (*LOGS, "wharf", "tide", "escort", "column")
 PAGES = ("ordinary", "huge")
 CHAINS = (1, 2, 4, 8, 12, 16, 20, 24, 28, 32, 40, 48, 64)
 BURSTS = (0, 1, 2, 4, 8, 12, 15, 16, 17, 20, 24, 28, 31, 32, 33, 40, 48, 49, 56, 64)
@@ -235,6 +236,13 @@ def locked() -> None:
         raise ValueError("offset panel changed after freeze")
     if json.loads((DATA / "escort.json").read_text())["inputs"] != escort.inputs():
         raise ValueError("matched calibration changed after freeze")
+    arrow = json.loads((DATA / "column.json").read_text())
+    if (
+        arrow["inputs"] != column.inputs()
+        or arrow["libraries"] != column.ARCHIVES
+        or arrow["cases"] != sha256(column.panel().encode()).hexdigest()
+    ):
+        raise ValueError("Arrow experiment changed after freeze")
     source = "crates/utf8/src/lib.rs"
     old = sha256((DATA / "dispatch.v1.rs").read_bytes()).hexdigest()
     if json.loads((DATA / "wharf.json").read_text())["inputs"] != wharf.inputs():
@@ -286,7 +294,7 @@ def compare(tmp: Path, path: Path | None = None, *, table: bool = False) -> bool
         logs(tmp, table)
         pier(table=table)
         offsets(table=table)
-        transfer(table=table)
+        columns(table=table)
     return not misses
 
 
@@ -626,3 +634,136 @@ def transfer(
             f"{p} · one-front {row['pad']:.3f}, two-front {row['pad2']:.3f}, best plain XOR {best} {row[best]:.3f} cycles/line"
         )
     return pooled
+
+
+def column_trials(text: str) -> dict[tuple[column.Cell, str], Trial]:
+    header, *rows = text.splitlines()
+    if (
+        header
+        != "cpu\tfamily\tbytes\twidth\toffset\tpages\trows\thuge_kib\ttask\tarm\tround\tcalls\tcycles\tinstructions\tns"
+    ):
+        raise ValueError("unexpected Arrow worker header")
+    result = {}
+    layout = {}
+    groups = {
+        (cell, task): set(column.CALLS)
+        for cell in column.cases()
+        for task in ("array", "span")
+    }
+    groups.update(
+        {
+            (cell, "sensor"): set(column.READERS)
+            for cell in column.cases()
+            if cell.streaming
+        }
+    )
+    cpus = set()
+    for row in rows:
+        (
+            cpu,
+            family,
+            n,
+            width,
+            offset,
+            pages,
+            size,
+            kib,
+            task,
+            arm,
+            rd,
+            count,
+            c,
+            i,
+            t,
+        ) = row.split("\t")
+        cpus.add(cpu)
+        backing(cpu, pages, kib)
+        cell = column.Cell(family, int(n), int(width), int(offset), pages)
+        key = cell, task
+        if (
+            key not in groups
+            or arm not in groups[key]
+            or int(count) != max(1, 2097152 // cell.size)
+            or min(int(size), int(c), int(i), int(t)) <= 0
+            or layout.setdefault(cell, (size, kib)) != (size, kib)
+        ):
+            raise ValueError(f"unexpected or empty Arrow measurement: {row}")
+        case = Case(task, family, cell.size, cell.offset, pages)
+        group = result.setdefault(key, Trial(case, int(count), {})).data.setdefault(
+            arm, {}
+        )
+        if int(rd) in group:
+            raise ValueError("duplicate column reading")
+        group[int(rd)] = Reading(int(c), int(i), int(t))
+    if (
+        len(cpus) != 1
+        or result.keys() != groups.keys()
+        or any(
+            trial.data.keys() != groups[k]
+            or any(series.keys() != set(range(15)) for series in trial.data.values())
+            for k, trial in result.items()
+        )
+    ):
+        raise ValueError("incomplete Arrow matrix")
+    return result
+
+
+def columns(path: Path | None = None, *, table: bool = False) -> bool:
+    prices = transfer()
+    panels = ("supplied",) if path else ("column1", "column2")
+    passed = True
+    for label in panels:
+        data = column_trials(path.read_text() if path else frozen(label))
+        errors: dict[str, list[float]] = {"one": [], "two": [], "paired": []}
+        beaten = 0
+        for cell in column.cases():
+            if not cell.streaming:
+                continue
+            q = cell.size // 64
+            cost = data[cell, "span"].cost
+            probe = data[cell, "sensor"].cost
+            price = prices[cell.pages]
+            errors["one"].append(factor(cost("single"), q * price["pad"]))
+            errors["two"].append(factor(cost("dense"), (q + 52) * price["pad2"]))
+            errors["paired"].append(factor(cost("dense"), (1 + 52 / q) * probe("pad2")))
+            beaten += cost("dense") < q * price["best"]
+        print(
+            f"{label} · two-front below estimated rival price: {beaten}/{len(errors['two'])}"
+        )
+        for name, values in errors.items():
+            misses = sum(x > LIMIT for x in values)
+            print(
+                f"  {name}: {misses}/{len(values)} beyond {LIMIT}×, worst {max(values):.3f}×"
+            )
+            passed &= not misses
+        print(
+            "  Arrow construction · median paired wall time / dense · stock basic compat cpp single auto"
+        )
+        for policy in ("reuse", *PAGES):
+            for family in (*column.TEXT, "early", "late"):
+                ts = [
+                    t
+                    for (c, k), t in data.items()
+                    if k == "array" and c.pages == policy and c.family == family
+                ]
+                if ts:
+                    scores = [
+                        median(t.ratio(a, "dense") for t in ts)
+                        for a in column.CALLS
+                        if a != "dense"
+                    ]
+                    print(" ", policy, family, *(f"{r:.3f}" for r in scores))
+        if table:
+            print(
+                "family bytes width offset pages task arm cycles/call ns/call wall/dense"
+            )
+            for (cell, task), trial in data.items():
+                for arm, series in trial.data.items():
+                    ns = median(x.ns for x in series.values()) / trial.calls
+                    speed = (
+                        "-" if task == "sensor" else f"{trial.ratio(arm, 'dense'):.3f}"
+                    )
+                    print(
+                        cell.row(), task, arm, f"{trial.cost(arm):.3f} {ns:.3f}", speed
+                    )
+    return passed
