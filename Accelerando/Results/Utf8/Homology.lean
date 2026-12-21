@@ -79,7 +79,7 @@ theorem shiftHint (b i : Nat) : tape b (fire ((b+i)*64)) =
     List.flatMap_map,project,relabel,Weir.observe,Probe.rekey,m]
   rfl
 
-def target (q i : Nat) := if i+64 < q then i+64 else i
+def target (q i : Nat) := if i+24 < q then i+24 else i
 
 theorem shiftTurn (b q i : Nat) (pos : 1 ≤ i) :
     tape b (roundLog ((b+i)*64) (q*64-i*64)) =

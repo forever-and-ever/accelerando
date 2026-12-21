@@ -16,14 +16,14 @@ def copy : List Op :=
    .store {base := 7,disp := 64} 0,.store {base := 7,disp := 96} 0,
    .movsb,.lea 7 ⟨4,-128,none⟩,.imm 6 128]
 
-def size : Op := .cmpImm 6 4160
+def size : Op := .cmpImm 6 1600
 def skip := Op.branch .below 22
-def seed : List Op := [.mov 1 7,.lea 8 {base := 7,disp := 4160}]
+def seed : List Op := [.mov 1 7,.lea 8 {base := 7,disp := 1600}]
 def warm : List Op := [.hint {base := 1},.add 1 64,.cmp 1 8]
 def advance := Op.branch .below 18
 
 def setup : List Op :=
-  [.imm 2 4096,.literal 9 0,.literal 10 1,.literal 11 2,.literal 12 3,
+  [.imm 2 1536,.literal 9 0,.literal 10 1,.literal 11 2,.literal 12 3,
    .literal 13 4,.literal 14 5,.literal 15 6,.lea 8 ⟨7,-64,some 6⟩]
 
 def bridge : List Op :=

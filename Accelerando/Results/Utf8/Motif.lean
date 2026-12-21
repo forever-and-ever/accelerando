@@ -81,7 +81,7 @@ private def seam : Board :=
   ⟨0,fun r => if (17 ≤ r.val ∧ r.val ≤ 24) ∨ r.val = 33 then 12 else 0⟩
 
 theorem turnPaid :
-    Station.Receipt turn turnTile (next 1 65) ∧
+    Station.Receipt turn turnTile (next 1 25) ∧
     Pattern supply 15 8 12 seam turnTile :=
   inspect (by decide +kernel)
 
@@ -97,22 +97,22 @@ theorem exitPaid :
   inspect (by decide +kernel)
 
 def run (q : Nat) :=
-  reel entryTile 4 0 1 ++ reel hintTile 1 4 65 ++ reel openingTile 24 80 1 ++
-    reel turnTile 8 104 (q-1) ++ reel exitTile 16 (108+q*8) 1
+  reel entryTile 4 0 1 ++ reel hintTile 1 4 25 ++ reel openingTile 24 32 1 ++
+    reel turnTile 8 56 (q-1) ++ reel exitTile 16 (60+q*8) 1
 
 theorem packed (q : Nat) (large : 1 ≤ q) :
-    Strip supply 15 0 (128+q*8) (run q) := by
+    Strip supply 15 0 (80+q*8) (run q) := by
   have extend {a b c : Nat} {z : Weir.Tile} (ok : Strip supply 15 a b z) (le : b ≤ c) :
       Strip supply 15 a c z :=
     {ok with
       order := ok.order.loosen ⟨le,fun _ => le⟩
       drain := fun v mem => Nat.le_trans (ok.drain v mem) le}
   have initial := entryPaid.2.wind 0 1
-  have warm := extend (hintPaid.2.wind 4 65) (c:=80) (by decide)
-  have head := openingPaid.2.wind 80 1
-  have body := turnPaid.2.wind 104 (q-1)
-  rw [show 104+(q-1)*8+12 = 108+q*8 by omega] at body
-  have last := extend (exitPaid.2.wind (108+q*8) 1) (c:=128+q*8) (by omega)
+  have warm := extend (hintPaid.2.wind 4 25) (c:=32) (by decide)
+  have head := openingPaid.2.wind 32 1
+  have body := turnPaid.2.wind 56 (q-1)
+  rw [show 56+(q-1)*8+12 = 60+q*8 by omega] at body
+  have last := extend (exitPaid.2.wind (60+q*8) 1) (c:=80+q*8) (by omega)
   exact ((((initial.append warm (by decide)).append head (by decide)).append body (by omega)).append
     last (by omega))
 

@@ -76,10 +76,10 @@ accelerando_utf8:
     mov esi, 128
 
 .Lready:
-    cmp rsi, 4160
+    cmp rsi, 1600
     jb .Ltables
     mov rcx, rdi
-    lea r8, [rdi + 4160]
+    lea r8, [rdi + 1600]
 .Lwarm:
     prefetcht0 [rcx]
     add rcx, 64
@@ -87,7 +87,7 @@ accelerando_utf8:
     jb .Lwarm
 
 .Ltables:
-    mov edx, 4096
+    mov edx, 1536
     vmovdqu ymm9, [rip + .Lhigh]
     vmovdqu ymm10, [rip + .Llow]
     vmovdqu ymm11, [rip + .Lcurrent]
@@ -116,7 +116,7 @@ accelerando_utf8:
 
 .Lnext:
     window 0
-    cmp rsi, 4160
+    cmp rsi, 1600
     vpand ymm3, ymm12, [rdi - 1]
     mix 1
     add rdi, 64

@@ -13,7 +13,7 @@ structure Scanning (d : Buffer e) (s : Vex.State) (k : Nat) : Prop extends d.Fix
   more : k < d.n
   ptr : gpr s.cpu 7 = d.ptr + d.atCut k
   remaining : gpr s.cpu 6 = d.n-k
-  aim : 4160 ≤ d.n-k → gpr s.cpu 2 = 4096
+  aim : 1600 ≤ d.n-k → gpr s.cpu 2 = 1536
   passed : Clear (s.cpu.v 0) ↔ Seen d.bytes k
 
 private theorem frontKeeps : Frozen [0,2,6,7,8] constantRegs Text.front := by decide +kernel
@@ -63,7 +63,7 @@ private theorem firstFacts (s : Vex.State) :
     Text.pack,step,registers,Block.put,Block.vector,Block.arithmetic,gpr]
 
 private theorem firstState (law : LaneLaw) (r : d.Ready s) (f : d.Fixed s)
-    (lead : gpr s.cpu 2 = 4096) : d.Scanning (act s Text.first) 64 := by
+    (lead : gpr s.cpu 2 = 1536) : d.Scanning (act s Text.first) 64 := by
   have big := d.long
   have fits := d.fits
   obtain ⟨pos,len,far⟩ := firstFacts s

@@ -11,7 +11,7 @@ def group (base distance : Nat) (ops : List Op) : List Event :=
     | .hint _ => .fetch (base+distance)
     | _ => .none⟩
 
-def lead (n : Nat) := if n < 4160 then 0 else 4096
+def lead (n : Nat) := if n < 1600 then 0 else 1536
 
 def header (p : Nat) := code Text.setup ++ group p 0 Text.first
 
@@ -84,7 +84,7 @@ theorem Loaded.safeWindow {i : Nat} {δ : Int} (x : d.Loaded s i δ) :
   exact ⟨here,x.safe 1 (by decide),x.safe 2 (by decide),x.safe 3 (by decide),trivial⟩
 
 theorem install (ready : d.Ready s) :
-    ∃ t, Path e 22 s (code Text.setup) 31 t ∧ d.Ready t ∧ d.Fixed t ∧ gpr t.cpu 2 = 4096 := by
+    ∃ t, Path e 22 s (code Text.setup) 31 t ∧ d.Ready t ∧ d.Fixed t ∧ gpr t.cpu 2 = 1536 := by
   have big := d.long
   have fits := d.fits
   have range : Addr.Live ⟨7,-64,some 6⟩ s.cpu := by

@@ -11,7 +11,7 @@ def Layout (b q : Nat) (e : Slice.Entry) :=
 /-- No conditions on contents. This class concerns the time claim,
     not the all-length calling contract of the validator. -/
 def Large (b w : Nat → Nat) (n : Nat) :=
-  ∀ i, i < n → 128 ≤ w i ∧ ∃ e, Layout (b i) (w i) e
+  ∀ i, i < n → 80 ≤ w i ∧ ∃ e, Layout (b i) (w i) e
 
 abbrev Traces := Nat → List Vex.Event
 
@@ -48,7 +48,7 @@ theorem Large.inhabited (h : Large b w n)
     exact ⟨[],fun lt => (hi lt).elim⟩
   exact ⟨fun i => (each i).choose,fun i => (each i).choose_spec⟩
 
-theorem admitTrace (proof : mismatch.Closed) (s : p.Scale 9) (h : p.channels ≤ 32)
+theorem admitTrace (proof : mismatch.Closed) (s : p.Scale 9) (h : p.channels ≤ 16)
     (size : Large b w n) {tr : Traces} (actual : Actual b w n tr) (i : Nat) (hi : i < n) :
     (route s h).Admitted supply (w i) (lower b tr i) (sheet (w i)) := by
   obtain ⟨e,t,⟨ok,ptr,len⟩,ran⟩ := actual i hi
@@ -58,7 +58,7 @@ theorem admitTrace (proof : mismatch.Closed) (s : p.Scale 9) (h : p.channels ≤
   rw [lower,path]
   exact admit s h _ _ big
 
-theorem achieve (proof : mismatch.Closed) (s : p.Scale 9) (h : p.channels ≤ 32)
+theorem achieve (proof : mismatch.Closed) (s : p.Scale 9) (h : p.channels ≤ 16)
     (size : Large b w n) (r : Nat → Nat) :
     Witness p r b w n ((route s h).deadline r w n) := by
   have ok := implements proof
@@ -83,10 +83,10 @@ theorem limit (sorted : ∀ i j, i ≤ j → r i ≤ r j) (rival : Rivals p r b 
 
 /-- A mixed batch against the best offline competitor. The additive
     error in channel-ticks is independent of the horizon and shapes. -/
-theorem competitive (proof : mismatch.Closed) (s : p.Scale 9) (h : p.channels ≤ 32)
+theorem competitive (proof : mismatch.Closed) (s : p.Scale 9) (h : p.channels ≤ 16)
     (size : Large b w n) (sorted : ∀ i j, i ≤ j → r i ≤ r j) :
     ∃ t, Witness p r b w n t ∧ ∀ d, Rivals p r b w n d →
-      t*p.channels ≤ d*p.channels + (45*p.latency + 400*p.latency/9) := by
+      t*p.channels ≤ d*p.channels + (23*p.latency + 200*p.latency/9) := by
   refine ⟨_,achieve proof s h size r,fun d rival => ?_⟩
   exact Nat.le_trans ((route s h).regret r w n) (Nat.add_le_add_right (limit sorted rival) _)
 
@@ -95,10 +95,10 @@ abbrev uniform (q : Nat) : Nat → Nat := fun _ => q
 
 /-- Sharp sustained interval, not rounded per call. Even one schedule
     per arbitrarily large winning batch would contradict this bound. -/
-theorem optimum (proof : mismatch.Closed) (s : p.Scale 9) (h : p.channels ≤ 32)
-    (big : 128 ≤ q) (host : ∀ i, ∃ e, Layout (b i) q e) :
+theorem optimum (proof : mismatch.Closed) (s : p.Scale 9) (h : p.channels ≤ 16)
+    (big : 80 ≤ q) (host : ∀ i, ∃ e, Layout (b i) q e) :
     Slope (Witness p ready b (uniform q)) (Rivals p ready b (uniform q))
-      (q*p.latency) p.channels (400*p.latency/9) 0 := by
+      (q*p.latency) p.channels (200*p.latency/9) 0 := by
   refine ⟨p.openLane,?_,Witness.included,?_⟩
   · intro n
     have size : Large b (uniform q) n := fun i _ => ⟨big,host i⟩

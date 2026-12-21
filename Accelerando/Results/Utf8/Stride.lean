@@ -9,7 +9,7 @@ variable {e : Slice.Entry} {d : Buffer e} {s : Vex.State} {k : Nat}
     Only after those reads may the pointer be clamped for the next trip. -/
 private def reach (s : Vex.State) :=
   let r := s.cpu
-  (if Cond.below.holds (test r (gpr r 6) 4160) then r.g 0 else r.g 2).toNat
+  (if Cond.below.holds (test r (gpr r 6) 1600) then r.g 0 else r.g 2).toNat
 
 private theorem Scanning.range (h : d.Scanning s k) :
     64 ≤ d.atCut k ∧ d.atCut k ≤ k ∧ k ≤ d.atCut k+64 ∧ d.atCut k+64 ≤ d.n := by

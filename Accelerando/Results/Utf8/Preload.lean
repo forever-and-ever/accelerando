@@ -11,7 +11,7 @@ def prefetch (a : Nat) : Nat → List Event
   | n+1 => fire a ++ prefetch (a+64) n
 
 def prelude (p n : Nat) := code [Text.size,Text.skip] ++
-  if n < 4160 then [] else code Text.seed ++ prefetch p 65
+  if n < 1600 then [] else code Text.seed ++ prefetch p 25
 
 namespace Buffer
 variable {e : Slice.Entry} {d : Buffer e} {s : Vex.State}
@@ -59,12 +59,12 @@ private theorem loop {n : Nat} (count : 0 < n)
 theorem prime (ready : d.Ready s) :
     ∃ t, Path e 14 s (prelude d.ptr d.n) 22 t ∧ d.Ready t := by
   let r := act s [Text.size]
-  have test : Path e 14 s (code [Text.size,Text.skip]) (if d.n < 4160 then 22 else 16) r := by
+  have test : Path e 14 s (code [Text.size,Text.skip]) (if d.n < 1600 then 22 else 16) r := by
     have p := line (pc:=14) (ops:=[Text.size]) (s:=s) (e:=e) (by decide)
       ⟨trivial,trivial⟩
     refine p.link (jumpTo (pc:=15) (cc:=.below) (wide:=false)
       (dst:=22) (by decide) (s:=r) rfl ?_)
-    change (if (some (decide (gpr s.cpu 6 < 4160))).getD false then 22 else 16) = _
+    change (if (some (decide (gpr s.cpu 6 < 1600))).getD false then 22 else 16) = _
     simp [ready.count]
   unfold prelude
   split
@@ -75,15 +75,15 @@ theorem prime (ready : d.Ready s) :
   next large =>
     rw [if_neg large] at test
     let t := act r Text.seed
-    have endAt : gpr t.cpu 8 = d.ptr+4160 := by
-      change (BitVec.ofNat 64 (gpr s.cpu 7 + 4160)).toNat = _
+    have endAt : gpr t.cpu 8 = d.ptr+1600 := by
+      change (BitVec.ofNat 64 (gpr s.cpu 7 + 1600)).toNat = _
       rw [ready.origin,exactWord (by have := d.fits; omega)]
     have start : Safe e r Text.seed := by
       refine ⟨trivial,⟨Nat.zero_le _,?_⟩,trivial⟩
-      change gpr s.cpu 7 + 4160 < 2^64
+      change gpr s.cpu 7 + 1600 < 2^64
       have := d.fits; rw [ready.origin]; omega
     have keep : d.Ready t := ⟨ready.same,ready.origin,ready.count,ready.zero,ready.clean⟩
-    obtain ⟨u,walk,out⟩ := loop (n:=65) (by decide) keep
+    obtain ⟨u,walk,out⟩ := loop (n:=25) (by decide) keep
       (Nat.le_refl _) ready.origin endAt rfl (by omega)
     have setup : Path e 16 r (code Text.seed) 18 t := line (pc:=16) (by decide) start
     exact ⟨u,test.link (setup.link walk),out⟩

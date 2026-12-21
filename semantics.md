@@ -5557,8 +5557,8 @@ the symbol and the symbol through RET. Align the data to 64 bytes.
 Resolve RIP-relative operands from the end of the instruction.
 PREFETCHT0 hints name in-bounds input or private bytes; architecturally
 they do not return bytes or alter the answer. For effective lengths
-at least 4160 issue hints at offsets 0 through 4096 in steps of 64.
-In the main loop hint 4096 bytes ahead while a full region remains
+at least 1600 issue hints at offsets 0 through 1536 in steps of 64.
+In the main loop hint 1536 bytes ahead while a full region remains
 there, then at the current region. Hints need not succeed.
 
 Use 64-bit addresses without wrap. REP MOVSB with DF clear copies
@@ -5730,22 +5730,22 @@ of the final reservation boundary.
 
 ### AVX2 UTF-8 saturation
 
-Use whole-line calls of q ≥ 128 lines (8 KiB), H ≤ 32 channels and
-L ≥ 9H. Book 9 base ticks per line, with 400 ticks of final lag and
-a restart drain of 45 indices. The first fill starts at offset 16.
+Use whole-line calls of q ≥ 80 lines (5 KiB), H ≤ 16 channels and
+L ≥ 9H. Book 9 base ticks per line, with 200 ticks of final lag and
+a restart drain of 23 indices. The first fill starts at offset 8.
 
 The strip begins with the opening checks, then issues the first
-65 requests one per tick from tick 4. Begin the first data block at
-80. The recurring block for line i ≥ 1 begins at 96+8i, with the
+25 requests one per tick from tick 4. Begin the first data block at
+32. The recurring block for line i ≥ 1 begins at 48+8i, with the
 last execution completing by 12 ticks after the final period. The
-return sequence starts at 108+8q. End by strip tick 128+8q. The
+return sequence starts at 60+8q. End by strip tick 80+8q. The
 strip's maximum age is 15. Map strip tick t to this base offset:
 
-    t                                             if t < 80
-    t+320 + min((t−96) div 8, q−128)
-          + 80·[t ≥ 96+8(q−36)]                   otherwise
+    t                                             if t < 32
+    t+168 + min((t−48) div 8, q−80)
+          + 32·[t ≥ 48+8(q−17)]                   otherwise
 
-Subtraction saturates at zero. This leaves [9q,9q+80) for the
+Subtraction saturates at zero. This leaves [9q,9q+32) for the
 following prologue. No prologue or drain vanishes from the work.
 
 ### First hardware test: weir-v1
@@ -5807,7 +5807,8 @@ At each arrival assign its launch interval by the restart rule and
 commit the resulting calendar. At each tick start exactly the core
 jobs and channel fills due, including their selected routes and lanes.
 This is a timed policy, not a demand-driven wakeup approximation.
-Earlier commitments never change. Resource conflicts remain illegal across contexts. Finish after all reservations and jobs complete;
+Earlier commitments never change. Resource conflicts remain illegal across
+contexts. Finish after all reservations and jobs complete;
 there is no fee for ticks after completion.
 
 For the read-only AVX2 path the entire instruction sequence, relative
@@ -5821,12 +5822,12 @@ register values or repair wrong schedules.
 
 For n equal-length calls ready at zero, the AVX2 policy satisfies
 
-    n·q·L ≤ H·D ≤ n·q·L + floor(400·L/9).
+    n·q·L ≤ H·D ≤ n·q·L + floor(200·L/9).
 
-Thus a single eligible call of at least 445 lines has at most 1.10
+Thus a single eligible call of at least 223 lines has at most 1.10
 times the optimal deadline under this clock, and no alternative can
 improve its *modeled* throughput by more than a factor of 1.10.
-Use at least 128 lines per call for the sustained equality. These
+Use at least 80 lines per call for the sustained equality. These
 claims range over arbitrary byte contents in worst case. On a valid
 batch alone the same lower bound holds without taking the worst case.
 
