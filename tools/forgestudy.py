@@ -9,6 +9,7 @@ import crucible
 import cycles
 import forge
 import pendulum
+from gate import check_axioms, lean
 from paired import Time
 from series import contents
 from widen import PAIRS, Pair
@@ -214,7 +215,34 @@ def compare(seal: crucible.Seal, path: Path | None = None) -> list[Host]:
     return [read(k, forge.DATA / (k + ".tsv.gz"), recorded=True) for k in HOSTS]
 
 
-def replay(seal: crucible.Seal) -> list[Host]:
+def margin(tmp: Path, hosts: list[Host]) -> None:
+    """Instantiate the conditional bandwidth bound with every selected sample."""
+    proof = [
+        "import Accelerando.Results.Crucible.Hammer",
+        "namespace Accelerando.Crucible.Hammer",
+    ]
+    names = []
+    for index, host in enumerate(hosts):
+        for p in PAIRS:
+            ticks = host.times[f"strip_p8_{p.tag}"].cycles * (
+                forge.CALLS * forge.TOURS * 2
+            )
+            if ticks.denominator != 1:
+                raise ValueError("nonintegral measured cycle count")
+            name = f"sample_{index}_{p.tag}"
+            proof += [
+                f"theorem {name} (runs : List Trial) (fields : Protocol runs) (d : Nat)",
+                "    (rate : Streak.Envelope Stroke.work runs d 52 25 (6*256)) :",
+                f"    10*{ticks.numerator} ≤ 11*d := tenth fields (by decide +kernel) rate",
+                f"#print axioms {name}",
+            ]
+            names.append(f"Crucible.Hammer.{name}")
+    source = tmp / "Hammer.lean"
+    source.write_text("\n".join(proof) + "\nend Accelerando.Crucible.Hammer\n")
+    check_axioms(lean(source).splitlines(), tuple(names))
+
+
+def replay(tmp: Path, seal: crucible.Seal) -> list[Host]:
     hosts = compare(seal)
     for h, counts in zip(
         hosts,
@@ -234,4 +262,5 @@ def replay(seal: crucible.Seal) -> list[Host]:
             or h.slowest_selected() > 268
         ):
             raise ValueError(f"{h.name}: changed widening time or phase evidence")
+    margin(tmp, hosts)
     return hosts

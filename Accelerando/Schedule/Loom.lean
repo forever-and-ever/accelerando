@@ -1,61 +1,9 @@
+import Accelerando.Core.Demand
 import Accelerando.Schedule.Slack
 
 namespace Accelerando.Joint
 
 variable {I J R : Type}
-
-theorem demand_append (f : I → Nat) (a b : List I) :
-    demand f (a ++ b) = demand f a + demand f b := by simp [demand]
-
-theorem demand_bind (f : J → Nat) (xs : List I) (g : I → List J) :
-    demand f (xs.flatMap g) = demand (fun x => demand f (g x)) xs := by
-  induction xs with
-  | nil => rfl
-  | cons i is ih =>
-    rw [List.flatMap_cons,demand_append,ih]
-    rfl
-
-theorem demand_mono {xs : List I} {f g : I → Nat} (le : ∀ i ∈ xs, f i ≤ g i) :
-    demand f xs ≤ demand g xs := by
-  induction xs with
-  | nil => exact Nat.le_refl _
-  | cons x xs ih =>
-    rw [List.forall_mem_cons] at le
-    exact Nat.add_le_add le.1 (ih le.2)
-
-/-- Only occurrences with a nonzero bill need distinct tickets. -/
-theorem demand_embed {xs : List I} {ys : List J} {f : I → Nat} {g : J → Nat}
-    (tag : I → J) (unique : xs.Nodup)
-    (paid : ∀ i ∈ xs, 0 < f i → tag i ∈ ys ∧ f i ≤ g (tag i))
-    (inj : ∀ i ∈ xs, 0 < f i → ∀ j ∈ xs, 0 < f j → tag i = tag j → i = j) :
-    demand f xs ≤ demand g ys := by
-  induction xs generalizing ys with
-  | nil => exact Nat.zero_le _
-  | cons i is ih =>
-    rw [List.nodup_cons] at unique
-    rw [List.forall_mem_cons] at paid inj
-    have step {zs : List J} (ok : ∀ j ∈ is, 0 < f j → tag j ∈ zs ∧ f j ≤ g (tag j)) :=
-      ih unique.2 ok (fun j hj z k hk w =>
-      inj.2 _ hj z _ (List.mem_cons_of_mem _ hk) w)
-    change f i + demand f is ≤ _
-    by_cases pos : 0 < f i
-    · obtain ⟨mem,le⟩ := paid.1 pos
-      obtain ⟨a,b,rfl⟩ := List.mem_iff_append.mp mem
-      have rest : demand f is ≤ demand g (a ++ b) := by
-        apply step
-        intro j hj w
-        obtain ⟨other,small⟩ := paid.2 j hj w
-        refine ⟨?_,small⟩
-        rw [List.mem_append,List.mem_cons] at other
-        rcases other with l | eq | r
-        · exact List.mem_append_left _ l
-        · exact False.elim (unique.1 ((inj.1 pos _ (List.mem_cons_of_mem _ hj) w eq.symm).symm ▸ hj))
-        exact List.mem_append_right _ r
-      rw [demand_append] at rest ⊢
-      change _ ≤ demand g a + (g (tag i) + demand g b)
-      omega
-    rw [Nat.eq_zero_of_not_pos pos,Nat.zero_add]
-    exact step paid.2
 
 /-- A calendar has names for its slots so placements can use them in
     any order. It knows nothing of the graph's producer constraints. -/

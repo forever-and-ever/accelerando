@@ -4597,3 +4597,44 @@ Those came from exploratory measurements.
   within 0.5%. Require at least 100 eligible blocks per comparison.
   Entirely independent of the time certificate. No attribution of
   a periodic signal to a particular hardware or hypervisor mechanism.
+
+## Effect margin
+
+Compare a measured duration against any way of effecting the
+required outputs. No matched refill or issue model is needed.
+This tests sensitivity to a bandwidth assumption.
+
+A receipt covers a transition when every changed byte whose final
+value is not exempt lies in some paid patch. Price the required
+positions so that each patch covers at most its cost in value.
+Then the sum of the position prices bounds every receipt below.
+Use common rescaling for fractions. Receipts compose by concatenation
+even for adaptive machines with intermediate writes.
+
+For Hammer, a unit patch can cover 16 contiguous bytes, starting
+anywhere. Allow overlaps and free zeroing. Patches need not agree
+with individual store instructions. Each call must produce its
+answer before the next call, even when that answer will be
+overwritten later. If the CPU combines work across the logical call
+boundaries, the throughput premise must still count the logical
+changes, or be weakened.
+
+At the first byte of output sector j (0 ≤ j < 512), one input gives
+(j+1) mod 256 and the other its bytewise complement. This is forced
+by the source labels in the panel, for both signs and every lane size.
+Adjacent calls switch every one of these bytes. Ignore the first call
+in every measured window and ignore zero answers. On each remaining
+call, 510 landmarks survive. No unit patch reaches two.
+
+Pool six windows of 131072 calls. Grant the rival 2.08 logical
+patches per user cycle instead of 2, 256 extra per window and all
+other work free. A duration k must then satisfy
+
+    25 × 510 × 6 × 131071 ≤ 52k + 25 × 6 × 256.
+
+If the reference is at most 268 cycles/call across those windows,
+its throughput cannot be beaten by more than 10% under that premise.
+Conversely, a faster observation puts a lower bound on required
+bandwidth or waivers. This is a margin calculation on existing
+measurements. Apply only to functions with these output obligations,
+not to fused callers free to eliminate intermediate results.

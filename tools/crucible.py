@@ -86,6 +86,14 @@ PROOFS = (
     "Crucible.Split.sustained",
     "Crucible.race",
     "Crucible.duet",
+    "Paint.Packing.cut",
+    "Paint.stride",
+    "Store.Machine.Returns.receipt",
+    "Streak.Envelope.margin",
+    "Crucible.Hammer.issued",
+    "Crucible.Hammer.effect",
+    "Crucible.Hammer.tenth",
+    "Crucible.Hammer.outlier",
     *(f"Crucible.linked_{k.name}" for k in STRIPS),
 )
 

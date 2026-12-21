@@ -19,6 +19,12 @@ hot, reusable buffer. No general-purpose writer, allocation,
 transcoding other than Latin-1 expansion or dispatch in these rows.
 None of the eight pacing variants won on both metrics.
 
+[What would it take to win by 10%?](../../semantics.md#effect-margin)
+Lean replays all 36 selected cycle totals against a separate **conditional**
+limit of 2.08 logical 16-byte patches per user cycle plus 256 per window.
+Any winning measurement would contradict at least one premise of that
+limit. Rival code need not share a refill, loop form or scheduling rule.
+
 All 576 forecasts met the factor-1.20 gate. **The stricter paired
 contrast failed**: 65/288 split-to-paired ratios outside a factor
 of 1.04 from 10/9. Every split was slower; the typical ratio was

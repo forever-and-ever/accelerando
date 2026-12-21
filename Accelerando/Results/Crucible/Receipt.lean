@@ -1,3 +1,4 @@
+import Accelerando.Results.Crucible.Hammer
 import Accelerando.Results.Crucible.Separation
 import Accelerando.Results.Crucible.Release
 import Lean.Data.Json

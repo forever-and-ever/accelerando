@@ -745,7 +745,7 @@ def main(tmp: Path) -> bool:
         selected = hotbench.certify(tmp)
         hotbench.worker(tmp, selected)
         hotstudy.replay(selected).report(table=False)
-        for host in forgestudy.replay(crucible.certify(tmp)):
+        for host in forgestudy.replay(tmp, crucible.certify(tmp)):
             host.report()
         widenstudy.replay(widen.certify(tmp)).report(table=False)
         sievestudy.replay(sieve.certify(tmp)).report(table=False)
