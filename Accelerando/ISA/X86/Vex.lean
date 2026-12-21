@@ -114,7 +114,7 @@ def Op.bytes (here : Nat) (loc : Nat → Nat) : Op → List Nat
   | .movsb => [0xf3,0xa4]
   | .load d a => vex 1 2 d 0 a.base (a.index.getD 0) ++ [0x6f] ++ a.rm d
   | .store a s => vex 1 2 s 0 a.base (a.index.getD 0) ++ [0x7f] ++ a.rm s
-  | .literal d slot => vex 1 1 d 0 0 ++ [0x6f,d%8*8+5] ++ little 4 (rip here slot)
+  | .literal d slot => vex 1 2 d 0 0 ++ [0x6f,d%8*8+5] ++ little 4 (rip here slot)
   | .subtract d a slot => vex 1 1 d a 0 ++ [0xd8,d%8*8+5] ++ little 4 (rip here slot)
   | .binary k d a b => rr (if k == .shuffle then 2 else 1) k.code d a b
   | .memory k d a b =>

@@ -1,3 +1,6 @@
+.pushsection .note.GNU-stack,"",@progbits
+.popsection
+
 // System V AMD64. RDI = bytes, RSI = length, RAX = validity.
 .pushsection .text.accelerando_utf8,"ax",@progbits
 .p2align 6
@@ -87,13 +90,13 @@ accelerando_utf8:
 
 .Ltables:
     mov edx, 4096
-    vmovdqa ymm9, [rip + .Lhigh]
-    vmovdqa ymm10, [rip + .Llow]
-    vmovdqa ymm11, [rip + .Lcurrent]
-    vmovdqa ymm12, [rip + .Lnibble]
-    vmovdqa ymm13, [rip + .Lthree]
-    vmovdqa ymm14, [rip + .Ltop]
-    vmovdqa ymm15, [rip + .Lsign]
+    vmovdqu ymm9, [rip + .Lhigh]
+    vmovdqu ymm10, [rip + .Llow]
+    vmovdqu ymm11, [rip + .Lcurrent]
+    vmovdqu ymm12, [rip + .Lnibble]
+    vmovdqu ymm13, [rip + .Lthree]
+    vmovdqu ymm14, [rip + .Ltop]
+    vmovdqu ymm15, [rip + .Lsign]
     lea r8, [rdi + rsi - 64]
 
     vmovdqu ymm2, [rdi]
