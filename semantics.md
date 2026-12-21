@@ -5632,3 +5632,20 @@ costs at most δ extra indices plus rounding **relative to the new
 release**, not an accumulating debt. A realization that finishes
 within a fixed lag of its last reservation has constant additive regret
 against F on every finite prefix.
+
+### Fresh UTF-8 batches
+
+Each release brings an independent System V slice call. The trace runs
+from entry through return. For the fresh clock, align inputs to 64
+bytes and measure lengths in whole 64-byte lines. At release only the
+input lines are fresh. Code, constants, address translations and links
+are hot. There is no input alias, external summary, value prediction
+channel or persistent input cache across calls.
+
+Use key (i,j) for offset j lines from the base of call i. A transfer
+reveals all 64 bytes; keys remain available within the call. Permit
+arbitrary valid and invalid inputs. On a batch of valid strings,
+altering one byte to FF leaves the releases, lengths, registers and
+all other input lines fixed. Every key is therefore essential even
+if the implementation fuses calls or reads them out of order. Never
+condition correctness on the strings being valid.
