@@ -131,16 +131,17 @@ def read(
         raise ValueError(f"{path}: incomplete anchor matrix")
     samples: dict[str, list[int]] = {k: [] for k in roster}
     residual = 0
-    for row in rows:
+    for i, row in enumerate(rows):
         trial, name, *fields = row.split("\t")
         if name not in samples or not all(x.isdecimal() for x in (trial, *fields)):
             raise ValueError(f"{path}: invalid sample")
         burst, calls, _, ns, ticks, insns, enabled, running = map(int, fields)
         if (
             int(trial) != len(samples[name])
+            or int(trial) != i // len(roster)
             or burst
             or calls != CALLS
-            or min(ticks, ns, running) <= 0
+            or min(ticks, ns, running, insns) <= 0
             or enabled != running
         ):
             raise ValueError(f"{path}: invalid timing at {name} round {trial}")

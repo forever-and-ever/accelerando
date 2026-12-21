@@ -72,6 +72,46 @@ theorem profile (x y : List Nat) :
   simp only [terrace]
   exact Bands.separates ..
 
+
+def pack (w : List Bool) :=
+  List.replicate (w.count true) true ++ List.replicate (w.count false) false
+
+theorem histogram (w : List Bool) : (pack w).Perm w := by
+  rw [List.perm_iff_count]
+  intro b
+  cases b <;> simp [pack,List.count_replicate]
+
+/-- Grouping cells is simultaneously optimal at *every* recovery
+    depth, among all orderings of the same multiset. -/
+theorem compact (H : Nat) {v w : List Bool} (mix : v.Perm w) :
+    price H (pack w) ≤ price H v := by
+  by_cases active : 0 < v.count true
+  · have lo := (range H _ _ (price H v-v.length) active).mp
+      ⟨v,rfl,rfl,by have := minimum H (lag H v) v;unfold price at *;omega⟩
+    obtain ⟨a,eq⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt active)
+    have high : price H (pack w) = (pack w).length + min (v.count false) H := by
+      rw [pack,← mix.count_eq true,← mix.count_eq false,eq,List.replicate_succ']
+      rw [List.append_assoc,rotate]
+      change price H (pulse _ ++ _) = _
+      rw [price,gap,pairs]
+      simp only [List.length_append,List.length_replicate,List.length_singleton]
+      omega
+    rw [high,(histogram w).length_eq,← mix.length_eq]
+    have : v.length ≤ price H v := minimum ..
+    omega
+  have plain : ∀ u : List Bool, u.count true = 0 → u = List.replicate (u.count false) false := by
+    intro u
+    induction u with
+    | nil => intro _;rfl
+    | cons b u ih =>
+      cases b <;> simp
+      intro none
+      rw [List.replicate_succ,← ih none]
+  have eq : pack w = v := by
+    rw [pack,← mix.count_eq true,← mix.count_eq false,show v.count true = 0 by omega]
+    exact (plain v (by omega)).symm
+  rw [eq];exact Nat.le_refl _
+
 end Accelerando.Afterglow
 
 namespace Accelerando.Inventory.Order

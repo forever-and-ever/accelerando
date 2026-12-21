@@ -1,7 +1,8 @@
 """Generate whole HVA fill functions, including matched local-window collisions."""
 
+import re
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
@@ -30,18 +31,20 @@ class Pattern:
     word: str
 
     def __post_init__(self) -> None:
-        if len(self.word) != CELLS or set(self.word) - {"p", "s"}:
+        if not (1 <= len(self.word) <= 4096 and re.fullmatch(r"[ps]+", self.word)):
+            raise ValueError("expected 1 to 4096 cells: p (paired) or s (split)")
+        if not re.fullmatch(r"[a-zA-Z_][a-zA-Z0-9_]*", self.name):
             raise ValueError(self.name)
 
     def retired(self, _: int) -> int:
-        return 2 * CELLS + self.word.count("s") + 1 + 4
+        return 2 * len(self.word) + self.word.count("s") + 1 + 4
 
     def price(self, depth: int) -> int:
         i = self.word.find("p")
         if i < 0:
-            return CELLS
+            return len(self.word)
         cyclic = self.word[i + 1 :] + self.word[:i]
-        return CELLS + sum(min(depth, len(gap)) for gap in cyclic.split("p"))
+        return len(self.word) + sum(min(depth, len(gap)) for gap in cyclic.split("p"))
 
     def body(self) -> str:
         lines = [
@@ -81,8 +84,8 @@ def twins(count: int, run: int) -> tuple[Pattern, Pattern]:
 def arms() -> Iterator[Pattern]:
     yield Pattern("pairs", "p" * CELLS)
     yield Pattern("singles", "s" * CELLS)
-    for count in (8, 10, 11, 12, 16, 24):
-        for history in (1, 2, 3, 4, 5, 6, 7, 8, 9):
+    for count in COUNTS:
+        for history in GAPS:
             yield from twins(count, history)
     for seed in ("A", "B", "C"):
         by_hash = sorted(
@@ -96,18 +99,24 @@ def arms() -> Iterator[Pattern]:
             )
 
 
+COUNTS = (8, 10, 11, 12, 16, 24)
+GAPS = range(1, 10)
 CASES = tuple(arms())
 ROSTER = {p.name: p.retired for p in CASES}
+
+
+def assembly(cases: tuple[Pattern, ...]) -> str:
+    return (
+        ".text\n"
+        + "\n".join(case.body() for case in cases)
+        + '\n.section .note.GNU-stack,"",%progbits\n'
+    )
 
 
 def build(tmp: Path, target: Path) -> dict[str, bytes]:
     (tmp / "arms.h").write_text("".join(f"RUN({case.name})\n" for case in CASES))
     source = tmp / "arms.S"
-    source.write_text(
-        ".text\n"
-        + "\n".join(case.body() for case in CASES)
-        + '\n.section .note.GNU-stack,"",%progbits\n'
-    )
+    source.write_text(assembly(CASES))
     run(
         [
             *BULK,
@@ -133,17 +142,22 @@ def windows(code: bytes, n: int) -> Counter[bytes]:
     return Counter(code[i : i + 4 * n] for i in range(0, len(code) - 4 * n + 1, 4))
 
 
-def manifest(tmp: Path, target: Path) -> dict[str, object]:
-    bodies = build(tmp, target)
+def limit(x: bytes, y: bytes, bound: int) -> int:
+    """Largest guaranteed window width in 0..bound (monotone over all lengths)."""
+    for j in range(1, bound + 1):
+        if windows(x, j) != windows(y, j):
+            return j - 1
+    return bound
+
+
+def forecast(bodies: Mapping[str, bytes], worker: str) -> dict[str, object]:
     for k, h in KEYS.values():
         a, b = twins(k, h)
-        x, y = bodies[a.name], bodies[b.name]
-        for j in range(1, 3 * h + 2):
-            if windows(x, j) != windows(y, j):
-                raise ValueError("gram count differs")
+        if limit(bodies[a.name], bodies[b.name], 3 * h + 1) != 3 * h + 1:
+            raise ValueError(f"{a.name}: instruction-window mismatch")
     return {
         "inputs": {str(p.relative_to(ROOT)): digest(p.read_bytes()) for p in SOURCES},
-        "sha256": digest(target.read_bytes()),
+        "sha256": worker,
         "depths": {host.instance: host.depth for host in transfer.HOSTS},
         "cells": {
             p.name: {
@@ -154,3 +168,8 @@ def manifest(tmp: Path, target: Path) -> dict[str, object]:
             for p in CASES
         },
     }
+
+
+def manifest(tmp: Path, target: Path) -> dict[str, object]:
+    bodies = build(tmp, target)
+    return forecast(bodies, digest(target.read_bytes()))

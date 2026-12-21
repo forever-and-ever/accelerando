@@ -33,7 +33,11 @@ def clauses(source: str, title: str, required: tuple[str, ...]) -> list[dict[str
 def rules(title: str, abi: str) -> dict[str, list[dict[str, str]]]:
     source = (Path(__file__).resolve().parents[1] / "semantics.md").read_text()
     result = {
-        "function": clauses(source, title, ("Inputs", "Result", "Charge")),
+        "function": clauses(
+            source,
+            title,
+            ("Entry" if title == "Pattern function" else "Inputs", "Result", "Charge"),
+        ),
         "common": clauses(
             source,
             "Common rules",
@@ -45,6 +49,8 @@ def rules(title: str, abi: str) -> dict[str, list[dict[str, str]]]:
             f"{title} on {abi}",
             ("Arguments", "Placement", "Projection")
             if title == "Wide bitmap function"
+            else ("Arguments", "Projection", "Stores")
+            if title == "Pattern function"
             else ("Arguments", "Projection"),
         ),
     }

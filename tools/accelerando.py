@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 
 import arbitration
 import arm
+import braidstudy
 import calls
 import cascade
 import cascadestudy
@@ -45,6 +46,7 @@ import sievestudy
 import sonar
 import surface
 import tandem
+import transfer
 import turn
 import turnbench
 import turnstudy
@@ -77,6 +79,16 @@ def arguments() -> argparse.Namespace:
     output = commands.add_parser(
         "emit", help="generate, assemble and certify A64 functions"
     ).add_subparsers(dest="result", required=True)
+    patterns = output.add_parser("braid", help="generate 32-byte pattern fills")
+    specs = patterns.add_mutually_exclusive_group(required=True)
+    specs.add_argument("--cells", type=int, metavar="N", help="1…4096 pairs of vectors")
+    specs.add_argument(
+        "--word",
+        metavar="PS…",
+        help="also verify this order and the best order of the same mix",
+    )
+    patterns.add_argument("--json", action="store_true")
+    patterns.add_argument("output", type=Path, metavar="NEW.S")
     emit = output.add_parser("mask")
     folds = output.add_parser("cascade", help="one word fold, or the complete set")
     folds.add_argument("--words", type=int, choices=cascade.LENGTHS, metavar="1..16")
@@ -130,6 +142,7 @@ def arguments() -> argparse.Namespace:
                     "widen",
                     "crucible",
                     "lathe",
+                    "braid",
                 )
             )
         if proof:
@@ -143,7 +156,9 @@ def arguments() -> argparse.Namespace:
                 "--target", choices=["zen2", *nv.CORES, "aarch64", "x86_64"]
             )
         elif name in {"validate", "distinguish"}:
-            cmd.add_argument("--target", choices=["zen2", *nv.CORES])
+            cmd.add_argument(
+                "--target", choices=["zen2", *nv.CORES, *braidstudy.DEPTHS]
+            )
         if name in {"bounds", "certify", "validate"}:
             cmd.add_argument("--model", type=Model, choices=list(Model))
             cmd.add_argument(
@@ -158,11 +173,17 @@ def arguments() -> argparse.Namespace:
                 help="inline region (RAID default) or full ABI function, through return",
             )
         if name == "probe":
-            cmd.add_argument("--target", choices=[*nv.CORES, "zen2"], required=True)
+            cmd.add_argument(
+                "--target",
+                choices=[*nv.CORES, "zen2", *braidstudy.DEPTHS],
+                required=True,
+            )
             cmd.add_argument(
                 "--cohort",
                 choices=[
                     graviton.PILOT,
+                    "anchor",
+                    "lapse",
                     *nv.SUITES,
                     *cycles.CALIBRATION,
                     *arbitration.EXPERIMENTS,
@@ -182,7 +203,7 @@ def arguments() -> argparse.Namespace:
             cmd.add_argument(
                 "--panel",
                 metavar="SYMBOL",
-                help="check an independent mask loop or selector in --elf",
+                help="check a mask loop, selector or pattern fill in --elf",
             )
             cmd.add_argument(
                 "--op", choices=tuple(dense.OPS), help="operation required of --panel"
@@ -216,12 +237,36 @@ def arguments() -> argparse.Namespace:
         if args.result == "cascade" and args.profile and not args.words:
             parser.error("--profile selects one --op and --words combination")
         return args
+    cohort = getattr(args, "cohort", None)
+    if getattr(args, "result", None) == "braid":
+        if (
+            args.target not in (None, "aarch64", *braidstudy.DEPTHS)
+            or getattr(args, "bytes", None) is not None
+            or getattr(args, "clock", None)
+            or getattr(args, "model", None)
+            or getattr(args, "scope", None) == "region"
+            or getattr(args, "op", None)
+            or (getattr(args, "panel", None) is not None and not args.elf)
+            or (
+                cohort
+                and (args.command != "probe" or cohort not in ("anchor", "lapse"))
+            )
+            or (getattr(args, "samples", None) and args.target not in braidstudy.DEPTHS)
+        ):
+            parser.error(
+                "braid uses AAPCS64; for probe or --samples set --target c7g.medium, c8g.medium or c9g.medium"
+            )
+        return args
+    if getattr(args, "target", None) in braidstudy.DEPTHS or cohort in (
+        "anchor",
+        "lapse",
+    ):
+        parser.error("this target or cohort selects braid")
     if (
         getattr(args, "panel", None) is not None
         or getattr(args, "op", None) is not None
     ) and (args.result != "mask" or not (args.panel and args.op and args.elf)):
         parser.error("use certify mask --panel SYMBOL --op OP --elf FILE")
-    cohort = getattr(args, "cohort", None)
     if getattr(args, "result", None) == "lathe":
         if (
             args.target not in (None, "zen2")
@@ -546,7 +591,8 @@ def bitmap(tmp: Path, args: argparse.Namespace) -> bool:
 def main(tmp: Path) -> bool:
     args = arguments()
     if args.command == "list":
-        print("Time · AAPCS64 functions · level 6 or higher")
+        print("Time · ABI functions · level 6 or higher")
+        print(f"braid  {braidstudy.MODEL}  emit braid  AAPCS64  32-byte patterns")
         print(f"lathe  {lathe.MODEL}  crates/widen/src/lathe.S  ≥16 sectors, aligned")
         print(f"crucible  {crucible.MODEL}  crates/widen/src/strip.S  32…65528 sectors")
         print(f"widen  {widen.MODEL}  crates/widen/src/widen.S  ≥26 sectors")
@@ -591,6 +637,38 @@ def main(tmp: Path) -> bool:
         rust.gate("verify")
     targets = ("Historical",) if args.command == "check" else ()
     build(*targets)
+    if getattr(args, "result", None) == "braid":
+        if args.command == "emit":
+            if args.cells is not None and not 1 <= args.cells <= 4096:
+                raise ValueError("expected 1 to 4096 cells")
+            order = args.word.lower() if args.word is not None else "p" * args.cells
+            braid = braidstudy.emit(tmp, order, args.output)
+        elif args.command == "probe" and args.cohort:
+            calibration = tmp / "transfer"
+            if args.cohort == "anchor":
+                transfer.anchor(tmp, calibration)
+            else:
+                transfer.lapse(tmp, calibration)
+            copy_probe(calibration, args.output)
+            return True
+        else:
+            braid = braidstudy.certify(
+                tmp, getattr(args, "elf", None), getattr(args, "panel", None)
+            )
+        if args.command == "probe":
+            if braid.worker is None:
+                raise ValueError("missing pattern worker")
+            copy_probe(braid.worker, args.output)
+        elif args.command == "validate":
+            results = braidstudy.compare(args.target, args.samples)
+            for audit in results:
+                audit.report(table=args.table)
+            return all(t.passed() for t in results)
+        elif getattr(args, "json", False):
+            print(json.dumps(braid.result, indent=2))
+        else:
+            braid.report()
+        return True
     if getattr(args, "result", None) == "cascade":
         return waves(tmp, args)
     if args.command == "emit":
@@ -800,6 +878,8 @@ def main(tmp: Path) -> bool:
         selected = hotbench.certify(tmp)
         hotbench.worker(tmp, selected)
         hotstudy.replay(selected).report(table=False)
+        for audit in braidstudy.replay(tmp):
+            audit.report()
         for run_x86 in indexstudy.replay(lathe.certify(tmp)):
             run_x86.report()
         proof = crucible.certify(tmp)

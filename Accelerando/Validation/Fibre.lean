@@ -35,7 +35,7 @@ theorem Predictable.gap (ok : Predictable same cost p q B) {x y : X} (h : same x
 
 /-- The lower envelope exists even if an observation has an infinite
     fibre, no known size bound, and no computable optimiser. -/
-theorem envelope (observable : Equivalence same) (cost : X → Nat) :
+theorem fibreMin (observable : Equivalence same) (cost : X → Nat) :
     ∃ best : X → X, (∀ x, same x (best x)) ∧
       (∀ x y, same x y → cost (best x) ≤ cost y) ∧
       (∀ x y, same x y → cost (best x) = cost (best y)) := by
@@ -65,7 +65,7 @@ theorem fibre (observable : Equivalence same) (positive : 0 < q) :
       ∀ x y, same x y → cost x*(q*q) ≤ cost y*(p*p) + B*(p+q) := by
   refine ⟨fun ok _ _ => ok.gap,?_⟩
   intro bound
-  obtain ⟨best,hit,least,key⟩ := envelope observable cost
+  obtain ⟨best,hit,least,key⟩ := fibreMin observable cost
   refine ⟨fun x => ⟨cost (best x)*p+B,q,positive⟩,fun {x y} eq => by dsimp;rw [key x y eq],?_⟩
   intro x
   constructor
