@@ -12,6 +12,7 @@ import escort
 import telemetry
 import tide
 import utf8bench as bench
+import utf8proof
 import wharf
 from gate import EVIDENCE, check_axioms, lean
 from utf8bench import MIB, PLAIN, Case
@@ -24,7 +25,7 @@ LOGS = {
     "matched-generic": "x86-64",
     "matched-native": "znver2",
 }
-COHORTS = (*LOGS, "wharf", "tide", "escort", "column", "brake")
+COHORTS = (*LOGS, "wharf", "tide", "escort", "column", "brake", "faults")
 PAGES = ("ordinary", "huge")
 CHAINS = (1, 2, 4, 8, 12, 16, 20, 24, 28, 32, 40, 48, 64)
 BURSTS = (0, 1, 2, 4, 8, 12, 15, 16, 17, 20, 24, 28, 31, 32, 33, 40, 48, 49, 56, 64)
@@ -324,6 +325,8 @@ def compare(tmp: Path, path: Path | None = None, *, table: bool = False) -> bool
         offsets(table=table)
         columns(table=table)
         columns(table=table, brake=True)
+        if not faults(table=table):
+            raise ValueError("archived fault retirements changed")
     return not misses
 
 
@@ -805,3 +808,52 @@ def columns(
                         cell.row(), task, arm, f"{trial.cost(arm):.3f} {ns:.3f}", speed
                     )
     return passed
+
+
+def fault_plan() -> dict[str, object]:
+    src = utf8proof.HERE
+    files = (src / "faults.c", src / "meter.h", src / "Faults.lean")
+    return {
+        "image": utf8proof.IMAGE,
+        "inputs": {p.name: sha256(p.read_bytes()).hexdigest() for p in files},
+        "predictions": json.loads(lean(src / "Faults.lean")),
+    }
+
+
+def faults(path: Path | None = None, *, table: bool = False) -> bool:
+    plan = json.loads((DATA / "faults.json").read_text())
+    if plan != fault_plan():
+        raise ValueError("fault probe or formal predictions changed")
+    rows = plan["predictions"]
+    panel = readings(
+        path.read_text() if path else frozen("faults"),
+        {("ordinary", q, str(j)) for q, j, _, _ in rows},
+        21,
+    )
+    misses = 0
+    worst = 0.0
+    if table:
+        print("lines fault_line pairs predicted measured cycles ns")
+    for q, j, k, expected in rows:
+        samples = panel["ordinary", q, str(j)]
+        start = panel["ordinary", q, "0"]
+        observed = median(x.instructions for x in samples.values()) / 8
+        zero = median(x.instructions for x in start.values()) / 8
+        delta = expected - 117
+        error = abs(observed - zero - delta)
+        misses += error > max(8, delta / 10000)
+        worst = max(worst, error)
+        if table:
+            ns = median(x.ns for x in samples.values()) / 8
+            cycles = median(x.cycles for x in samples.values()) / 8
+            print(
+                q,
+                j if j < q else "valid",
+                k,
+                expected,
+                f"{observed - zero + 117:.2f} {cycles:.1f} {ns:.1f}",
+            )
+    print(
+        f"Checkpoint exits · {misses}/{len(rows)} instruction deltas outside tolerance · maximum residual {worst:.3f}"
+    )
+    return not misses

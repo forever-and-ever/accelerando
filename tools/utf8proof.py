@@ -116,6 +116,9 @@ PURE = (
     "Utf8.Brake.saturation",
     "Utf8.Brake.peak",
     "Utf8.Brake.ceiling",
+    "Utf8.Brake.isolated",
+    "Utf8.Brake.Local.stops",
+    "Utf8.Brake.retiredCount",
     "Utf8.Brake.profile",
     "Utf8.Brake.uniformRisk",
     "Utf8.Brake.prior",
@@ -147,6 +150,7 @@ def audit(tmp: Path) -> bytes:
                 "import Accelerando.Core.Underwrite",
                 "import Accelerando.Schedule.Meter",
                 "import Accelerando.Results.Utf8.Brake.Prior",
+                "import Accelerando.Results.Utf8.Brake.Count",
                 "import Accelerando.Results.Utf8.Switch",
                 "import Accelerando.Results.Utf8.Planes",
                 "import Accelerando.Bounds.Exposure",
@@ -212,6 +216,37 @@ def linked(binary: Path, code: bytes) -> Image:
             raise ValueError("linked checkpointed UTF-8 function differs")
     elif sha256(data).hexdigest() != (LEGACY if DUAL in image.symbols else PREFIX):
         raise ValueError("linked UTF-8 tables or legacy function differs")
+    return image
+
+
+def assemble(
+    tmp: Path, out: Path, code: bytes, source: str, extra: tuple[Path, ...] = ()
+) -> Image:
+    unit = tmp / "checkpoint.S"
+    unit.write_text(
+        ".intel_syntax noprefix\n"
+        + (CURRENT / "avx2.S").read_text()
+        + (CURRENT / "brake.S").read_text()
+    )
+    run(
+        [
+            *BULK,
+            "gcc",
+            "-mavx2",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-O3",
+            HERE / source,
+            unit,
+            *extra,
+            "-o",
+            out,
+        ],
+        check=True,
+    )
+    image = linked(out, code)
+    image.function(BRAKE)
     return image
 
 

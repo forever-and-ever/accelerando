@@ -6630,3 +6630,35 @@ two failure positions separately; neither pays for an idealized
 immediate stop. Count all valid streaming losses, compare whole-call
 and span time, and keep the distinction between SIMD validation and
 the caller's slow diagnostic scan.
+
+### Failure position and executed length
+
+For a large whole-line call let q be the line count,
+a = ⌊(q−56)/2⌋ and z = q−56−a. If every bad stencil lies
+in line j, with at least one bad stencil there, the number of
+completed pairs is exactly
+
+    k = min(a, j if j < z else j−z+1).
+
+A zero-filled input with FF at the start of line j satisfies
+this hypothesis (the failing successor check is inside the line).
+The dynamic instruction counts from entry through RET are
+
+    113 + 73k + (4 if k < a else 2139).
+
+The control on valid data uses k = a. This is a trace count,
+not the number of rename groups, micro-ops or cycles. Count both
+sides of the split: line z−1 arrives early as a halo, but its
+first byte is not validated until late.
+
+For the fault experiment call the linked checkpointed function
+directly. Compare the median retired-instruction differences from
+the line-zero failure on identical lengths with the predicted
+differences. Allow 0.01% of that difference or 8 instructions,
+whichever is larger, for sampling noise. Measure cycles and wall
+time too; do not require that time be proportional to instructions.
+Use all-zero, line zero, line one, first quarter, both sides of the
+split, third quarter, first tail and last line. Use 256 KiB, 256 KiB
+plus 64, 80 MiB and 80 MiB plus 64, ordinary pages, 21 shuffled
+rounds. Report the full path fraction reached by each exit; physical
+cache state after early exits is not assumed fresh.

@@ -679,7 +679,9 @@ def main(tmp: Path) -> bool:
         if args.command == "probe":
             utf8study.locked()
             binary = tmp / "worker"
-            if args.cohort in ("column", "brake"):
+            if args.cohort == "faults":
+                utf8proof.assemble(tmp, binary, code, "faults.c")
+            elif args.cohort in ("column", "brake"):
                 column.build(tmp, binary, code, brake=args.cohort == "brake")
             elif args.cohort == "escort":
                 escort.build(tmp, binary, code)
@@ -699,6 +701,8 @@ def main(tmp: Path) -> bool:
                 utf8bench.build(tmp, binary, code)
             copy_probe(binary, args.output)
         elif args.command == "validate":
+            if args.cohort == "faults":
+                return utf8study.faults(args.samples, table=args.table)
             if args.cohort in ("column", "brake"):
                 return utf8study.columns(
                     args.samples, table=args.table, brake=args.cohort == "brake"
