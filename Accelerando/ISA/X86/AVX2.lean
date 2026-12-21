@@ -7,6 +7,10 @@ open SysV Widen
 inductive Insn where
   | read (m : Mode) (v off : Nat)
   | write (v off : Nat)
+  | indexedRead (m : Mode) (v scale off : Nat)
+  | indexedWrite (v scale off : Nat)
+  | clear | pad
+  | cmp (n : Nat)
   | add (r n : Nat)
   | sub (n : Nat)
   | jne | vzu | ret
@@ -29,25 +33,36 @@ def op (n : Nat) : Option Mode := do
 
 def operand (load : Option Mode) (modrm : Nat) (xs : List Nat) :
     Option (Insn × List Nat) := do
-  guard (modrm < 128 && modrm%8 = if load.isSome then 7 else 2)
+  guard (modrm < 128)
+  let base := if load.isSome then 7 else 2
+  let (index,xs) ← if modrm%8 = 4 then do
+    let sib::tail := xs | none
+    guard (sib < 256 && sib%64 = base)
+    pure (some (2^(sib/64)),tail)
+  else if modrm%8 = base then some (none,xs) else none
   let v := modrm/8%8
   let (n,tail) ← if modrm < 64 then some (0,xs) else do
     let n::tail := xs | none
     guard (0 < n && n < 128)
     pure (n,tail)
-  return (match load with
-    | some m => .read m v n
-    | none => .write v n,tail)
+  return (match load,index with
+    | some m,some k => .indexedRead m v k n
+    | some m,none => .read m v n
+    | none,some k => .indexedWrite v k n
+    | none,none => .write v n,tail)
 
 def decode : List Nat → Option (Insn × List Nat)
   | 0xc4::0xe2::0x7d::n::r::xs => do operand (some (← op n)) r xs
   | 0xc5::0xfd::0x7f::r::xs => operand none r xs
+  | 0x48::0x83::0xc0::n::xs => if 0 < n ∧ n < 128 then some (.add 0 n,xs) else none
+  | 0x48::0x3d::a::b::0::0::xs =>
+    if a < 256 ∧ b < 256 then some (.cmp (a+256*b),xs) else none
   | 0x48::0x83::0xc7::n::xs => if 0 < n ∧ n < 128 then some (.add 7 n,xs) else none
   | 0x48::0x81::0xc2::128::0::0::0::xs => some (.add 2 128,xs)
   | 0x48::0x83::0xee::n::xs => if 0 < n ∧ n < 128 then some (.sub n,xs) else none
   | _ => none
 
-/-- Decode one backwards branch to byte zero and an exact epilogue.
+/-- Decode one backwards branch to the loop header and an exact epilogue.
     The PC counts bytes rather than instructions. -/
 def parse (pc : Nat) (xs : List Nat) : Nat → Option Image
   | 0 => none
@@ -73,6 +88,13 @@ def step (s : Entry) : Insn → Entry
     let y := Widen.load m s.data (num s 7+k) (2*m.lanes)
     {s with regs := {s.regs with ymm := fun i => if i = v then y else s.regs.ymm i}}
   | .write v k => {s with data := ByteBank.write s.data (num s 2 + k) 32 (s.regs.ymm v)}
+  | .indexedRead m v scale k =>
+    let y := Widen.load m s.data (num s 7+num s 0*scale+k) (2*m.lanes)
+    {s with regs := {s.regs with ymm := fun i => if i = v then y else s.regs.ymm i}}
+  | .indexedWrite v scale k =>
+    {s with data := ByteBank.write s.data (num s 2+num s 0*scale+k) 32 (s.regs.ymm v)}
+  | .clear => {s with regs := set s.regs 0 0}
+  | .cmp n => {s with regs := {s.regs with zero := num s 0 == n}}
   | .add r n => {s with regs := set s.regs r (num s r+n)}
   | .sub n => {s with regs := set s.regs 6 (num s 6+2^64-n)}
   | _ => s
@@ -80,6 +102,12 @@ def step (s : Entry) : Insn → Entry
 def permits (x : Slice) (s : Entry) : Insn → Prop
   | .read m _ k => x.p ≤ num s 7+k ∧ num s 7+k+2*m.stride ≤ x.input x.n
   | .write _ k => x.d ≤ num s 2+k ∧ num s 2+k+32 ≤ x.output x.n ∧ (num s 2+k)%32 = 0
+  | .indexedRead m _ scale k =>
+    let a := num s 7+num s 0*scale+k
+    x.p ≤ a ∧ a+2*m.stride ≤ x.input x.n
+  | .indexedWrite _ scale k =>
+    let a := num s 2+num s 0*scale+k
+    x.d ≤ a ∧ a+32 ≤ x.output x.n ∧ a%32 = 0
   | _ => True
 
 def safe (x : Slice) (s : Entry) : Image → Prop
@@ -96,5 +124,17 @@ def trace (xs : Image) (t : Nat) := (List.replicate t xs).flatten ++ ending
 def cpu (x : Slice) (code : List Nat) : Behavior Entry Image :=
   .graph fun s t ops => ∃ xs n u, body code = some xs ∧ loop x xs s n u ∧
     t = {u with regs := resume u.regs} ∧ ops = trace xs n
+
+def startBytes : List Nat :=
+  [0x31,0xc0,0x66,0x66,0x66,0x66,0x66,0x2e,0x0f,0x1f,0x84,0,0,0,0,0]
+
+def start : Image := [.clear,.pad]
+
+def indexed (x : Slice) (code : List Nat) : Behavior Entry Image :=
+  .graph fun s t ops =>
+    code.take startBytes.length = startBytes ∧
+    ∃ xs n u, body (code.drop startBytes.length) = some xs ∧
+      loop x xs (lap start s) n u ∧ t = {u with regs := resume u.regs} ∧
+      ops = start ++ trace xs n
 
 end Accelerando.X86.AVX2

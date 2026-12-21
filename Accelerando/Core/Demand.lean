@@ -6,6 +6,13 @@ variable {I J : Type}
 theorem demand_append (f : I → Nat) (a b : List I) :
     demand f (a ++ b) = demand f a + demand f b := by simp [demand]
 
+theorem demand_repeat (f : I → Nat) (n : Nat) (xs : List I) :
+    demand f (List.replicate n xs).flatten = n*demand f xs := by
+  induction n with
+  | zero => simp [demand]
+  | succ n ih =>
+    rw [List.replicate_succ,List.flatten_cons,demand_append,ih,Nat.succ_mul,Nat.add_comm]
+
 theorem demand_bind (f : J → Nat) (xs : List I) (g : I → List J) :
     demand f (xs.flatMap g) = demand (fun x => demand f (g x)) xs := by
   induction xs with

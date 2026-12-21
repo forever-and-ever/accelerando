@@ -23,6 +23,16 @@ theorem join (u : Voucher row a n r s x) (v : Voucher row (a+n) m s t y) :
   simp only [Rail.split,footprint,List.flatMap_append,load_append] at u v ⊢
   omega
 
+/-- Borrow unused capacity from a later block. A negative balance
+    at a seam has to be funded before the final calendar can close. -/
+theorem borrow (u : Voucher row a n s r x) (v : Voucher row (a+n) m t s y) :
+    Voucher row a (n+m) t r (x++y) := by
+  intro unit tick
+  specialize u unit tick
+  specialize v unit tick
+  simp only [Rail.split,footprint,List.flatMap_append,load_append] at u v ⊢
+  omega
+
 theorem cash (u : Voucher row a n [] s x) : Under x (row.segment a n) :=
   (Under.thin (List.sublist_append_left _ _)).trans u
 

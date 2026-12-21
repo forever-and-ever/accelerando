@@ -4751,7 +4751,20 @@ distributional assumption.
 
 # Lathe
 
-## Aligned widening function on System V AMD64
+### AVX2 widening function
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Inputs | Disjoint little-endian slices. Output 128t bytes, t ≥ 4, aligned to 32. Source aligned to its bytes per 32 output bytes. No padding or wrap. | Four sectors per lap. Aligned vector stores and no split loads. |
+| Result | Write exact sign or zero extensions, from 8, 16 or 32 to strictly wider 16, 32 or 64 bits. Preserve the frame. | Same native integer promotions as on AAPCS64. |
+| Charge | Minimize worst independent-call interval. Separately minimize worst prefix completion on fresh calls with bounded early advice. | Timing of a single call is not the reciprocal of a rate. |
+
+### AVX2 widening function on System V AMD64
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Arguments | RDI = source, RSI = count, RDX = destination. No return value. Keep both arrays disjoint from stack and return slot. | System V argument order. |
+| Projection | Every changed 32-byte sector needs a store fee. For response times, early effects also obey the forecast rule. | Independent calls cannot share transfers; early information is a separate resource. |
 
 The Widen result bytes, twelve conversions and permission rules
 apply unchanged. Source starts on a multiple of the source bytes
@@ -4917,3 +4930,43 @@ deadline under a bound on advice, and the small fraction that can
 beat the deadline even with advice. Only the first is free of
 information-arrival premises. None gives an empirical latency
 guarantee.
+
+## An independently generated rival
+
+Hold the destination extent at 8192 bytes. Keep the exact caller
+contract, including both pointers, their alignment and permissions.
+Allow specialization to the public count. The twelve fixed-size
+Clang 23 Zen 2 functions start by clearing EAX (zeroing RAX and
+setting ZF), then a 14-byte NOP. The loop begins at byte 16. Its
+four extending reads and four aligned writes use RAX as index
+(SIB scale in elements, RDI or RDX base). REX.W ADD imm8 advances
+RAX and CMP imm32 sets ZF by equality against the fixed element
+count. JNZ rel8 targets byte 16. Include VZEROUPPER and RET. Bind
+this entire symbol, not the source text or a compiler version.
+
+Extend the clock to these forms. A memory operand with SIB
+takes one more encoded byte. Indexed stores take a load-capable
+address port as well as a store slot (still only one address).
+Count the NOP as one dispatch with 14 bytes and one tick of
+execution. XOR EAX,EAX takes one arithmetic tick and is independent
+of old RAX; CMP reads RAX and writes ZF in one arithmetic tick.
+These prices do not assert that Clang's indexed store, NOP or
+zero idiom necessarily take these resources on the processor.
+
+For this code alone 256 expansions, 256 indexed stores and the
+return consume 513 load-capable issues. At width two this costs
+at least 256½ ticks **per call**, not 257. A two-call train can
+attain this with one empty expansion slot and one empty indexed
+store slot. Begin the calls 256 ticks apart, delaying the second
+call's stores one extra tick. Schedule the first return in the
+gap in the stores, and the second return in the gap in the
+expansions. The two calls have different response times.
+The extra work of handling the indexed address and return cannot
+be inferred from the dynamic instruction count.
+
+As a sensitivity test, erase just the indexed store's load-port
+reservation. No other address, arithmetic, byte or order cost
+changes. Reuse the first copy with its RET at last-turn tick 5.
+Clang then attains the same interval as the general witness, and
+wins the pairwise instruction tie-break. This counterfactual is a
+different model. It does not assert a global instruction minimum.
