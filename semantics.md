@@ -4544,3 +4544,56 @@ beats every solo completion k in the sense
 16d + nQ ≤ 16k + 179. Thus nQ > 179 suffices for strict separation.
 The solo trace retires 10 + (17g + 3)Q/(8g) instructions. Both counts
 exclude the caller's BL or BLR.
+
+## Crucible protocol
+
+Fix the price before drawing three more c9g.medium instances.
+Target the worst factor across the host × function matrix. Hold
+out the exact bodies, sign and width combinations, deployment,
+and traces, not the existence of store fission or a 340 µs rhythm.
+Those came from exploratory measurements.
+
+* Twelve conversions, both forms, each g=1…8. Use the nearest
+  multiple of 8g to 512 sectors. Alternate two aligned inputs with
+  complementary bytes into one hot destination. Each answer has
+  distinct sectors. Check both full answers and the destination guard
+  before measurement. One warm-in of 81920 calls followed by 131072
+  timed calls per window. Three shuffles of the matrix; each cell is
+  a doublet visited ABBA or BAAB per shuffle. No syscalls inside a
+  window. Pool all six windows per function per instance. No clipping
+  or best-window selection. Keep the call loop: five instructions per
+  call above the proved body, plus fixed entry and measurement costs.
+* Require complete unmultiplexed cycle and instruction groups. Report
+  instruction discrepancies above 0.02 per call, including harness
+  reconciliation. Forecast gross user cycles per call with 9Q/16
+  and 10Q/16. Gate at a worst two-sided factor of 1.20. A separate
+  test predicts the split/paired ratio 10/9 to within a factor of
+  1.04. Compare against parity and the exact ratio of dynamic
+  instruction counts. Each ratio is a ratio of pooled cycle counts.
+* For g=8 compare against the fastest Clang V3 of an ordinary and
+  fixed-length aligned cast, include explicit NEON and SVE for
+  Latin-1. Require 1.05× **both** cycles and wall per type per
+  instance. Contrast general Widen and an adversarial pacing ladder.
+  A pace wins if it beats full speed in both metrics. Probe scattering
+  stores and non-temporal pairs as well.
+* After the gross trials, measure alternating blocks of 32 calls to
+  the Latin-1 pair, with a scalar chain every fourth pair. Four
+  quarters: g=1,8,8,1. Reverse order in the second half. Separate
+  halves by at least 50 ms of scalar work. Read the 1 GHz virtual
+  counter between blocks; do not issue syscalls. Express durations
+  relative to 8192 cycles at 3.3 GHz. For split, <1.09 is fast and
+  ≥1.30 is slow. Ignore intermediate states in these classifications.
+  A release edge has two slow blocks followed by two fast, engagement
+  the reverse. Use the first new block start; reject four-row spans
+  above 40 µs. Test concentration of release times modulo 340 µs by
+  mean unit-vector length R ≥ 0.90, ≥100 edges. Compare to a fixed
+  seed random selection of the same number of timestamps. Report
+  the peak over ±250 ns, the phase shift across the gap and the
+  fraction of engagements within 5 µs of +85 or +212.5 µs.
+* Use split neighbors on both sides, excluding the measured block,
+  to compare simultaneous store forms in the strong slow state and
+  compare scalar markers across states. Forecast median split/paired
+  elapsed ratios within a factor 1.04 of 10/9 and scalar medians
+  within 0.5%. Require at least 100 eligible blocks per comparison.
+  Entirely independent of the time certificate. No attribution of
+  a periodic signal to a particular hardware or hypervisor mechanism.
