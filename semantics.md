@@ -5649,3 +5649,51 @@ altering one byte to FF leaves the releases, lengths, registers and
 all other input lines fixed. Every key is therefore essential even
 if the implementation fuses calls or reads them out of order. Never
 condition correctness on the strings being valid.
+
+## Weir: joint core and fill clock
+
+Use optimistic out-of-order issue with perfect control prediction,
+register renaming and no speculative replays. Each context has its
+own register state, including flags. They share all capacities.
+A tick is a model cycle. A job starting at t with duration d completes
+at t+d. Reservations below occupy the issue tick. Complete *all* jobs,
+including return, by the deadline.
+
+The core accepts finite job graphs with ordered rename and true
+producer-completion edges. An input load has a dependency on each
+line it touches, not merely the start address. Wait for the entire
+fill before L1 issue. Count a line once for fresh service; pay for
+every operand at the core. A request issued at t may initiate a
+transfer from t+1. Queue requests, merge duplicates, and retain fills
+through last use. A certificate with explicit requests must exhibit
+one for every transfer. Free prefetch in the rival relaxation can
+only help an opponent. No implicit requirement that other programs
+decode through the witness adapter.
+
+### Zen 2 / weir-v1
+
+* Rename in program order, up to five instructions, four vector
+  instructions and 32 encoded bytes per tick. Rename takes one tick;
+  issue can start in the same tick. No alignment, fusion, elimination
+  or zero-idiom discounts.
+* Three integer operations, one branch, three addresses and two loads
+  per tick. Integer operations take one tick. A conditional move
+  reads both data alternatives and flags. A conditional branch reads
+  flags and takes one tick. A hint uses one address for one tick.
+  RET reads the stack pointer, takes one load, address and branch
+  and completes after five ticks.
+* A 32-byte load takes one address and load per 64-byte line touched,
+  simultaneously. Five ticks to data, plus two if split. A memory
+  ALU operation decomposes into that load followed by a dependent
+  register operation. Charge rename once. RIP literals are hot aligned
+  loads. This VEX adapter covers the read-only path only.
+* Four vector executions per tick. Of these at most two are shifts,
+  shuffles, aligns, cross-lane permutes, averages or saturated subtracts
+  combined. Vector arithmetic takes one tick except VPERM2I128 and
+  VPTEST (three). VZEROUPPER uses a separate clear slot and takes
+  one tick. Preserve SETE's dependency on the old register. Use one
+  renamed condition name for CF and ZF.
+
+These are idealized constraints for a scheduling problem. In particular,
+a simultaneous split, clustered vector issue and the acquisition
+channels are modeling choices, not CPU specifications.

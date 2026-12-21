@@ -89,7 +89,7 @@ def Fits (cap : Supply R) (ds : List (Draw R)) := ∀ r t, load ds r t ≤ cap r
 def check (cap : Supply R) (ds : List (Draw R)) : Bool :=
   ds.all fun u => decide (load ds u.unit u.tick ≤ cap u.unit u.tick)
 
-private theorem zero {ds : List (Draw R)} {r : R} {t : Nat}
+theorem load_zero {ds : List (Draw R)} {r : R} {t : Nat}
     (absent : ∀ u ∈ ds, ¬(u.unit = r ∧ u.tick = t)) : load ds r t = 0 := by
   induction ds with
   | nil => rfl
@@ -106,7 +106,7 @@ theorem check_iff {cap : Supply R} {ds : List (Draw R)} :
     by_cases found : ∃ u ∈ ds, u.unit = r ∧ u.tick = t
     · obtain ⟨u,mem,rfl,rfl⟩ := found
       exact h u mem
-    rw [zero (fun u mem eq => found ⟨u,mem,eq⟩)]
+    rw [load_zero (fun u mem eq => found ⟨u,mem,eq⟩)]
     exact Nat.zero_le _
   exact fun fits u _ => fits _ _
 
