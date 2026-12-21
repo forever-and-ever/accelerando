@@ -6165,3 +6165,30 @@ a calendar launching at floor((a+i·g)·P/(g·Q)) with integer g > 0
 and distinct indices i satisfies every hold. Delivery at launch+P
 is then conservative. This use of a virtual pool makes no physical
 claim that Q concurrent, identical latency channels exist.
+
+## Matched memory experiment
+
+Challenge the service premise separately from the core proof. For
+a candidate sequential cut take τ = 320 user cycles (one ordinary
+flushed line less the empty control), 32 reservations held for τ
+and one for seven cycles (rounded down from the 20-line slope).
+The choice of 32 is an occupancy hypothesis from the chase knee,
+not a measured queue size. The implied long-run price is ten cycles
+per 64 bytes. Also predict T0 and no-hint validators by transferring
+the corresponding lead-24 and one-stream XOR reader medians from
+the first panel, separately by page policy. An alternative is to
+use the fastest full-line rate in that panel. No rescaling by the
+speed of the validator.
+
+Put the proofs' dense entry and the reductions on the same 128 MiB
+allocation, then repeat at 96 and 192 MiB. For ablation replace
+both T0 instructions with same-length NOPs, or adjust the warm-up,
+offset and clamps together to leads 8 and 40. Compare ordinary XOR,
+1/4/16 interleaved streams, per-line T0 with lead 24, and bursts
+of 1/2/4/8/24 hints for the first lines of the next 4 KiB region.
+Check reductions and validators. Run all arms in shuffled order,
+15 passes per arm, both page policies, same pinned CPU. Report
+cycles and wall time per line. A reader median below 9.5 cycles
+per line is a specific red flag for the ten-cycle floor. Test the
+1.20× symmetric error target per validator, length and page policy.
+Distinguish hints in a trace from actual service on a processor.

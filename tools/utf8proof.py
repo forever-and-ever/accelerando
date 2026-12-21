@@ -23,6 +23,12 @@ PURE = (
     "Margin.weighted",
     "Margin.compete",
     "Joint.Pool.basin",
+    "Joint.Sluice.Fits.window",
+    "Joint.Sluice.meets",
+    "Joint.Sluice.causal",
+    "Joint.Sluice.Rival.floor",
+    "Joint.Sluice.slope",
+    "Joint.Sluice.Rate.lift",
     "Store.Port.rival",
     "Joint.Overhang.exact_iff",
     "Joint.Overhang.Safe.least",
@@ -69,6 +75,7 @@ def audit(tmp: Path) -> bytes:
         "\n".join(
             [
                 "import Accelerando.Core.Underwrite",
+                "import Accelerando.Schedule.Meter",
                 "import Accelerando.Results.Utf8.Basin",
                 "import Accelerando.Results.Utf8.Planes",
                 "import Accelerando.Bounds.Exposure",
