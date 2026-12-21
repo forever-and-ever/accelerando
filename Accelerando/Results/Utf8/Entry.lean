@@ -95,18 +95,21 @@ private theorem stage (s : Vex.State) (ok : Legal e)
     (eq : Stencil.block 128 (fun i => s.mem (scratch e+i)) =
       Stencil.block 128 (Stencil.pad 0 (Slice.size e) (fun i => e.data (Slice.base e+i))))
     (lt : Slice.size e < 128) :
-    ∃ d : Buffer e, d.Ready s ∧ d.Sound := by
+    ∃ d : Buffer e, d.Ready s ∧ d.Sound ∧ d.ptr = scratch e ∧ d.n = 128 := by
   have space := room ok
   have top := (sp e.regs).isLt
   let d : Buffer e :=
     ⟨scratch e,128,s.mem,Nat.le_refl _,by omega,Or.inr ⟨Nat.le_refl _,by omega⟩⟩
   exact ⟨d,⟨rfl,origin,len,zero,clear⟩,
-    (iff_of_eq (congrArg Valid eq)).trans (extend (Nat.le_of_lt lt))⟩
+    (iff_of_eq (congrArg Valid eq)).trans (extend (Nat.le_of_lt lt)),rfl,rfl⟩
+
+def origin (e : Slice.Entry) := if 128 ≤ Slice.size e then Slice.base e else scratch e
+def extent (e : Slice.Entry) := max 128 (Slice.size e)
 
 theorem openPath (ok : Legal e) :
     ∃ (d : Buffer e) (s : Vex.State), Path e 0 (enter e) (opening e) 14 s ∧
       d.Ready s ∧ d.Sound ∧
-      (128 ≤ Slice.size e → d.ptr = Slice.base e ∧ d.n = Slice.size e) := by
+      d.ptr = origin e ∧ d.n = extent e := by
   have go : Path e 0 (enter e) (code (Text.entry ++ [Text.direct]))
       (if 128 ≤ Slice.size e then 14 else 4) (entered e) := by
     have p := line (pc:=0) (ops:=Text.entry) (s:=enter e)
@@ -122,13 +125,15 @@ theorem openPath (ok : Legal e) :
     rw [List.append_nil]
     let d : Buffer e :=
       ⟨Slice.base e,Slice.size e,e.data,large,ok.2.2.1,Or.inl ⟨Nat.le_refl _,Nat.le_refl _⟩⟩
-    exact ⟨d,_,go,⟨rfl,rfl,rfl,rfl,clean e⟩,Iff.rfl,fun _ => ⟨rfl,rfl⟩⟩
+    exact ⟨d,_,go,⟨rfl,rfl,rfl,rfl,clean e⟩,Iff.rfl,
+      (if_pos large).symm,(Nat.max_eq_right large).symm⟩
   next small =>
     rw [if_neg small] at go
     have lt := Nat.lt_of_not_ge small
     have step := line (pc:=4) (by decide) (copySafe ok lt)
-    obtain ⟨d,ready,sound⟩ := stage (act (entered e) Text.copy) ok (exactWord (room ok).2)
+    obtain ⟨d,ready,sound,ptr,len⟩ := stage (act (entered e) Text.copy) ok (exactWord (room ok).2)
       rfl rfl (clean e) (copied ok lt) lt
-    exact ⟨d,_,go.link step,ready,sound,fun h => (small h).elim⟩
+    exact ⟨d,_,go.link step,ready,sound,ptr.trans (if_neg small).symm,
+      len.trans (Nat.max_eq_left (Nat.le_of_lt lt)).symm⟩
 
 end Accelerando.Utf8
