@@ -6836,3 +6836,25 @@ cell in both sweeps. Among qualifying replacements take the smallest
 worse-sweep score. Otherwise retain H = 28. Report the controls
 separately. The weights price a deployment choice; they are not a
 claim about workload prevalence.
+
+### Common-service obstruction
+
+Fix any sluice, even outside saturation. A machine with no larger
+gap and no shorter reach accepts the other machine's opportunity
+stream. Its earliest j-th opportunity can only advance. In a guard
+of reach R, a tight rule has at most R channels: a hold is at most
+the guarded transit, which costs at most R line prices. Hence
+phase advance costs at most R−1 line prices, including bursty supply.
+
+On a valid call of q lines, all three leads pay for q launches.
+Their budgets drain R+12 opportunities. If the short machine has
+deadline S and the longer machine uses its earliest calendar with
+deadline L, then
+
+    (q+13)L ≤ (q+R_long+12)S.
+
+This compares the actual model deadlines, not just two upper
+bounds. The clock may depend on the workload and co-readers, but
+not on which lead is chosen. A reproducible larger inversion on
+silicon cannot be fitted exactly by changing that common clock.
+This test does not exclude a model with bounded prediction error.
