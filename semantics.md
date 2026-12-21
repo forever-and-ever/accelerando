@@ -5783,6 +5783,16 @@ no scale correction. Use it unchanged for a later validator test on
 other allocations. Do not call this an independent validation of
 a physical speed limit. Preserve both the random and sequential cuts.
 
+For the short test, use the same fitted H and L and compare the fill-only
+minimum ceil(q/H)·L with a full XOR on q flushed lines. Test consecutive
+lines in a single page and scattered lines as separate populations.
+Addresses are known, translations primed. Shuffle shapes and counts in
+101 rounds per page policy. Include the reader, reduction, user-side
+counter and clock overhead in the measured median. Record the zero-line
+control but do not subtract it. A faster median than the charge is a
+counterexample to the fitted floor; a slower one need not indicate a
+violation. This is a probe of the service premise alone.
+
 ### Integral service law
 
 Order an arbitrary finite list of unit requests by release time.
