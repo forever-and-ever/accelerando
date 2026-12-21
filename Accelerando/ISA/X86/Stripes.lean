@@ -5,7 +5,7 @@ namespace Accelerando.X86
 open ISA Scan
 
 theorem Block.signs_zero (x : Memory) :
-    ((signs x).setWidth 64).toNat = 0 ↔ Scan.clear 32 x := by
+    ((signs x).setWidth 64).toNat = 0 ↔ Scan.NoSign 32 x := by
   rw [BitVec.toNat_setWidth,Nat.mod_eq_of_lt (by have := (signs x).isLt; omega),
     show 0 = (0 : BitVec 32).toNat by rfl,← BitVec.toNat_eq]
   have bit (i : Nat) (h : i < 32) : (signs x).getLsbD i = (x i).msb := by
@@ -30,12 +30,12 @@ abbrev stripe := strand .bor
 def folded (m : Memory) (a n : Nat) := union (stripe m a 0 n) (stripe m a 32 n)
 
 theorem both (m : Memory) (a n : Nat) :
-    Scan.clear 32 (folded m a n) ↔ Seven m a ((n+1)*64) := by
-  have one (i : Nat) : Scan.clear 32 (Block.read32 m i) ↔ Seven m i 32 := by
+    Scan.NoSign 32 (folded m a n) ↔ Seven m a ((n+1)*64) := by
+  have one (i : Nat) : Scan.NoSign 32 (Block.read32 m i) ↔ Seven m i 32 := by
     refine ⟨fun h j hj => ?_,fun h j hj => ?_⟩ <;>
       simpa only [Block.read32,Block.readBytes,if_pos hj] using h j hj
   have glue (x y : Memory) :
-      Scan.clear 32 (union x y) ↔ Scan.clear 32 x ∧ Scan.clear 32 y := merge x y
+      Scan.NoSign 32 (union x y) ↔ Scan.NoSign 32 x ∧ Scan.NoSign 32 y := merge x y
   unfold folded stripe
   induction n with
   | zero =>

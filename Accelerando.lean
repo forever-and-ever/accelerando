@@ -1,4 +1,5 @@
 import Accelerando.Bounds.Circuit
+import Accelerando.Bounds.Exposure
 import Accelerando.Bounds.FaceValue
 import Accelerando.Bounds.Service
 import Accelerando.Core.LexCost
@@ -27,6 +28,9 @@ import Accelerando.Results.Raid5.Spill
 import Accelerando.Results.Salvo.Receipt
 import Accelerando.Results.Sieve.Receipt
 import Accelerando.Results.Turn.Receipt
+import Accelerando.Results.Utf8.Hot
+import Accelerando.Results.Utf8.Planes
+import Accelerando.Results.Utf8.Serial
 import Accelerando.Results.Widen.Receipt
 import Accelerando.Results.Scan
 import Accelerando.Results.SadKernel

@@ -106,7 +106,7 @@ theorem optimal (absent : first hit base n x = n) (fires : ∃ c, hit c = true)
   intro t tr ran
   have le := (e.replay_iff (basis (by decide : 0 < 1) absent fires report separates) ok).mp
     allowed t tr ran
-  simp only [basis,sectors,List.length_range',Nat.div_one] at le
+  simp only [basis,Basis.sensitive,sectors,List.length_range',Nat.div_one] at le
   split at le <;> omega
 
 theorem jsonOptimal (base n : Nat) :

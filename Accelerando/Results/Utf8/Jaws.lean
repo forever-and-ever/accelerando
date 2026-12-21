@@ -52,13 +52,13 @@ structure Jaws (e : Slice.Entry) (s : Vex.State) (p n l r : Nat) : Prop extends 
   hi : gpr s.cpu 1 = r
   first : p+32 ≤ l
   last : r+32 ≤ p+n
-  covered : Scan.clear 32 (s.cpu.v 0) → Rim (fun i => (e.data i).toNat < 128) p (p+n) l r
+  covered : Scan.NoSign 32 (s.cpu.v 0) → Rim (fun i => (e.data i).toNat < 128) p (p+n) l r
 
 theorem Jaws.full (h : Jaws e s p n l r) (met : r ≤ l)
-    (mask : Scan.clear 32 (s.cpu.v 0)) : Seven e.data p n := by
+    (mask : Scan.NoSign 32 (s.cpu.v 0)) : Seven e.data p n := by
   simpa only [Nat.add_sub_cancel_left,Band,Seven] using (h.covered mask).close met
 
-private theorem bits {m : X86.Memory} {a : Nat} (ok : Scan.clear 32 (Block.read32 m a)) :
+private theorem bits {m : X86.Memory} {a : Nat} (ok : Scan.NoSign 32 (Block.read32 m a)) :
     Band (fun i => (m i).toNat < 128) a 32 := by
   intro i hi
   simpa only [Block.read32,Block.readBytes,if_pos hi] using ok i hi
@@ -91,7 +91,7 @@ theorem Jaws.next (ok : Legal e) (h : Jaws e s p n l r) (room : l < r) :
     simp [left,right]
   refine ⟨_,_,head.link jump,⟨h.ptr,h.count,h.stack,h.pred,h.same,h.inside⟩,
     left,right,by omega,by omega,?_⟩
-  change Scan.clear 32 (fun i => s.cpu.v 0 i ||| Block.read32 s.mem (gpr s.cpu 2) i |||
+  change Scan.NoSign 32 (fun i => s.cpu.v 0 i ||| Block.read32 s.mem (gpr s.cpu 2) i |||
     Block.read32 s.mem (gpr s.cpu 1 - 32) i) → _
   rw [Scan.merge,Scan.merge,h.lo,h.hi,h.same]
   exact fun ⟨⟨old,a⟩,b⟩ => (h.covered old).advance (bits a) (bits b)
@@ -125,7 +125,7 @@ termination_by r-l
 
 private theorem initial (ok : Legal e) (rest : Rest e s p n) (big : 32 ≤ n) :
     ∃ t tr, Leg e 148 s tr 154 t ∧ Jaws e t p n (p+32) (p+n-32) ∧ t.cpu.carry.isSome ∧
-      (Cond.above.holds t.cpu = false → Scan.clear 32 (t.cpu.v 0)) := by
+      (Cond.above.holds t.cpu = false → Scan.NoSign 32 (t.cpu.v 0)) := by
   obtain ⟨start,stop⟩ := rest.inside
   have := ok.2.2.1
   let a := (step Text.constants s (.lea 1 ⟨7,-32,some 6⟩)).cpu
@@ -154,7 +154,7 @@ private theorem initial (ok : Legal e) (rest : Rest e s p n) (big : 32 ≤ n) :
   refine ⟨t,_,straightAt (pc:=148) (by decide +kernel) go,
     ⟨⟨rest.ptr,rest.count,rest.stack,rest.pred,rest.same,rest.inside⟩,left,right,
       Nat.le_refl _,by omega,?_⟩,rfl,?_⟩
-  · change Scan.clear 32 (fun i => Block.read32 s.mem (gpr s.cpu 7) i |||
+  · change Scan.NoSign 32 (fun i => Block.read32 s.mem (gpr s.cpu 7) i |||
       Block.read32 s.mem (gpr a 1) i) → _
     rw [Scan.merge,rest.ptr,right,rest.same]
     have zero : Rim (fun i => (e.data i).toNat < 128) p (p+n) p (p+n) :=

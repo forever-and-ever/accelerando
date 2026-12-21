@@ -22,10 +22,10 @@ theorem Seven.within (ok : Seven m a n) (lo : a ≤ i) (hi : i+k ≤ a+n) : Seve
 theorem byte (x : Byte) : x.toNat < 128 ↔ x.msb = false := by
   rw [BitVec.msb_eq_decide,decide_eq_false_iff_not,Nat.not_le]
 
-def clear (n : Nat) (v : Memory) := ∀ i < n, (v i).toNat < 128
+def NoSign (n : Nat) (v : Memory) := ∀ i < n, (v i).toNat < 128
 
 theorem merge (x y : Memory) :
-    clear n (fun i => x i ||| y i) ↔ clear n x ∧ clear n y := by
-  simp only [clear,byte,BitVec.msb_or,Bool.or_eq_false_iff,forall_and]
+    NoSign n (fun i => x i ||| y i) ↔ NoSign n x ∧ NoSign n y := by
+  simp only [NoSign,byte,BitVec.msb_or,Bool.or_eq_false_iff,forall_and]
 
 end Accelerando.Scan
