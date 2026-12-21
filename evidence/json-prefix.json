@@ -18,7 +18,7 @@
   "transfer": "Accelerando.X86.SysV.Slice.localReads",
   "proof": "Accelerando/Results/Json/Optimal.lean",
   "contract": "JSON prefix function",
-  "contract_sha256": "f4d0f83287317070852dabcd5667d6342afe68931101d45e60f454ca61073723",
+  "contract_sha256": "b9ac48a8ffdd19eccfef82e5b6918707ce41b740133886a916bdea6c35fe303a",
   "rules": {
     "function": [
       {

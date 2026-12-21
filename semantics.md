@@ -5544,3 +5544,27 @@ VPTEST v,v reports zero iff all 256 bits are clear. For completion,
 subtract FF in lanes 0–28 and EF, DF, BF in lanes 29–31 from the
 last vector with unsigned saturation. Include these differences in
 the error reduction.
+
+## AVX2 witness: accelerando_utf8
+
+The image comprises 256 bytes of read-only data immediately preceding
+the symbol and the symbol through RET. Align the data to 64 bytes.
+Resolve RIP-relative operands from the end of the instruction.
+PREFETCHT0 hints name in-bounds input or private bytes; architecturally
+they do not return bytes or alter the answer. For effective lengths
+at least 3136 issue hints at offsets 0 through 3072 in steps of 64.
+In the main loop hint 3072 bytes ahead while a full region remains
+there, then at the current region. Hints need not succeed.
+
+Use 64-bit addresses without wrap. REP MOVSB with DF clear copies
+exactly RCX bytes in order from RSI to RDI, advances both by the
+count and clears RCX; require disjoint ranges. A zero count accesses
+nothing. Model carry and zero only where used. CMP and SUB set them
+from the unsigned operands (below, equal). A is neither below nor
+equal, B is below, AE is not below. CMOV keeps the old destination
+if false. SETE replaces only the low byte. VZEROUPPER clears the high
+128 bits of YMM0–15. Include ordinary return and link consumption.
+
+The encoding and semantics of the instruction forms used here must
+correspond to the target; neither the proof nor an independent
+disassembly constitutes a formalization of the entire ISA.

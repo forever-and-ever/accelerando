@@ -32,6 +32,10 @@ instance (x : Vector) : Decidable (Clear x) :=
   decidable_of_iff (∀ i : Fin 32, x i.val = 0)
     ⟨fun all i lt => all ⟨i,lt⟩,fun all i => all i.val i.isLt⟩
 
+theorem mask_flip (x y : Vector) : mask x y = mask y x := by
+  funext
+  apply BitVec.and_comm
+
 theorem clear : Clear (union x y) ↔ Clear x ∧ Clear y := by
   have zero (a b : Byte) : a ||| b = 0 ↔ a = 0 ∧ b = 0 := BitVec.or_eq_zero_iff
   simp only [Clear,union,zero,forall_and]
