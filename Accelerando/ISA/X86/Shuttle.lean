@@ -59,6 +59,13 @@ def registers (literals : Bank) (m : Memory) (s : CPU) : Op → CPU
   | .lea d a => put s d (BitVec.ofNat 64 (a.value s))
   | .add d n => Block.arithmetic s d false (BitVec.ofNat 64 n)
   | .sub d n => Block.arithmetic s d true (BitVec.ofNat 64 n)
+  | .diff d a => Block.arithmetic s d true (s.g a)
+  | .shl d n =>
+    let z := BitVec.ofNat 64 (gpr s d * 2^n)
+    {put s d z with zero := z == 0, carry := some ((s.g d).getLsbD (64-n))}
+  | .shr d n =>
+    let z := BitVec.ofNat 64 (gpr s d / 2^n)
+    {put s d z with zero := z == 0, carry := some ((s.g d).getLsbD (n-1))}
   | .cmp a b => test s (gpr s a) (gpr s b)
   | .cmpImm a n => test s (gpr s a) n
   | .cmov c d a => put s d (if c.holds s then s.g a else s.g d)

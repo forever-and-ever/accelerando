@@ -26,6 +26,9 @@ inductive Op where
   | lea (dst : Nat) (address : Addr)
   | add (dst n : Nat)
   | sub (dst n : Nat)
+  | diff (dst src : Nat)
+  | shl (dst count : Nat)
+  | shr (dst count : Nat)
   | cmp (lhs rhs : Nat)
   | cmpImm (r n : Nat)
   | cmov (cc : Cond) (dst src : Nat)
@@ -109,13 +112,18 @@ def Op.bytes (here : Nat) (loc : Nat → Nat) : Op → List Nat
   | .lea d a => [rex d (a.index.getD 0) a.base,0x8d] ++ a.rm d
   | .add d n => group 0 d n
   | .sub d n => group 5 d n
+  | .diff d a => [rex a 0 d,0x29,mr a d]
+  | .shl d n => [rex 0 0 d,0xc1,mr 4 d,n]
+  | .shr d n => [rex 0 0 d,0xc1,mr 5 d,n]
   | .cmp a b => [rex b 0 a,0x39,mr b a]
   | .cmpImm a n => group 7 a n
   | .cmov c d a => [rex d 0 a,0x0f,0x40+c.code,mr d a]
   | .branch cc dst wide =>
     if wide then [0x0f,0x80+cc.code] ++ little 4 (Int.ofNat (loc dst) - (here+6))
     else (0x70+cc.code) :: little 1 (Int.ofNat (loc dst) - (here+2))
-  | .hint a => [0x0f,0x18] ++ a.rm 1
+  | .hint a =>
+    let prefixBits := ext 0 (a.index.getD 0) a.base
+    (if prefixBits = 0 then [] else [0x40+prefixBits]) ++ [0x0f,0x18] ++ a.rm 1
   | .movsb => [0xf3,0xa4]
   | .load d a => vex 1 2 d 0 a.base (a.index.getD 0) ++ [0x6f] ++ a.rm d
   | .store a s => vex 1 2 s 0 a.base (a.index.getD 0) ++ [0x7f] ++ a.rm s
@@ -138,13 +146,14 @@ def Op.width (op : Op) := (op.bytes 0 fun _ => 0).length
 def Op.valid (here : Nat) (loc : Nat → Nat) (slots instructions : Nat) : Op → Bool
   | .zero r => r < 8
   | .imm d n => d < 8 && n < 2^32
-  | .signs d a | .mov d a | .cmp d a | .cmov _ d a => d < 16 && a < 16
+  | .shl d n | .shr d n => d < 16 && 0 < n && n < 64
+  | .signs d a | .mov d a | .diff d a | .cmp d a | .cmov _ d a => d < 16 && a < 16
   | .lea d a | .load d a | .store a d => d < 16 && a.valid
   | .add d n | .sub d n | .cmpImm d n => d < 16 && n < 2^31
   | .branch _ dst wide =>
     dst < instructions && signed (if wide then 4 else 1)
       (Int.ofNat (loc dst) - (here + if wide then 6 else 2))
-  | .hint a => a.valid && a.base < 8 && a.index.all (· < 8)
+  | .hint a => a.valid
   | .literal d s => d < 16 && s < slots && signed 4 (rip here s)
   | .subtract d a s => d < 16 && a < 16 && s < slots && signed 4 (rip here s)
   | .memory _ d a b => d < 16 && a < 16 && b.valid

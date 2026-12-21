@@ -6192,3 +6192,34 @@ cycles and wall time per line. A reader median below 9.5 cycles
 per line is a specific red flag for the ten-cycle floor. Test the
 1.20× symmetric error target per validator, length and page policy.
 Distinguish hints in a trace from actual service on a processor.
+
+## Two-front UTF-8 validator
+
+Use the same boolean function contract for every length. The
+accelerando_utf8_dual entry delegates lengths below 32768 to
+accelerando_utf8. At larger lengths n, let
+
+    a = floor((n − 3521)/128),   y = n − 3584 − 64a.
+
+Test [0,64) with the initial boundary. At iteration i < a, test
+[64+64i,128+64i) and [y+64i,y+64(i+1)), each with its three true
+predecessors from the same input. OR the error vectors into a common
+accumulator. The intervals cover [0,n−3584); they can overlap by
+0 to 127 bytes. Reenter the single-stream loop at offset n−3584.
+Apply the end condition only at the true end. Both pointers, the
+residual count and the accumulated errors must meet the loop's
+existing entry invariant. No intermediate string boundary is assumed.
+
+Before consuming data issue T0 for offsets 64i and y+64i−64,
+0 ≤ i ≤ 28. Each iteration looks 28 iterations ahead:
+if i+28 < a, hint both corresponding fronts. Otherwise, writing
+k = i+28−a, hint offsets n−3584+128k and n−3520+128k. Even the
+last two hints address the supplied slice. This gives an explicit
+authorization for every line without relying on adjacent-line fetches.
+
+The witness encoder additionally admits 64-bit register subtraction,
+logical immediate left and right shifts by 1 through 63, and extended
+address registers on T0. Subtraction sets carry on unsigned borrow.
+A shift zero-fills and copies the last bit shifted out to carry.
+Each sets ZF on a zero result. Charge the new arithmetic like integer
+addition under Weir, with both true inputs, result and flags.

@@ -19,8 +19,8 @@ def initialSignal (s : Vex.State) :=
   let y := permute x x 8
   signal s x (align x y 15) (align x y 14) (align x y 13)
 
-def signalAt (s : Vex.State) (δ : Int) :=
-  let fetch := fun j : Nat => Block.read32 s.mem (Addr.value {base := 7,disp := δ-j} s.cpu)
+def signalAt (s : Vex.State) (δ : Int) (reg : Nat := 7) :=
+  let fetch := fun j : Nat => Block.read32 s.mem (Addr.value {base := reg,disp := δ-j} s.cpu)
   signal s (fetch 0) (fetch 1) (fetch 2) (fetch 3)
 
 variable {s : Vex.State} {e : Slice.Entry} {minimum : Nat} {d : Buffer e minimum} {i : Nat} {δ : Int}
@@ -30,8 +30,8 @@ theorem Tables.eval (t : Tables s) (x a b c : Stream) : signal s x a b c = mix x
   simp only [t.hi,t.lo,t.cur,t.nib,t.ones,t.top,t.limit]
   rfl
 
-theorem Buffer.Loaded.eval (loaded : d.Loaded s i δ) (law : LaneLaw) (t : Tables s)
-    (lo : 3 ≤ i) : Clear (signalAt s δ) ↔ Band (good d.bytes) i 32 := by
+theorem Buffer.Loaded.eval {reg : Nat} (loaded : d.Loaded s i δ reg) (law : LaneLaw) (t : Tables s)
+    (lo : 3 ≤ i) : Clear (signalAt s δ reg) ↔ Band (good d.bytes) i 32 := by
   unfold signalAt
   simp only [loaded.value 0 (by decide),loaded.value 1 (by decide),loaded.value 2 (by decide),
     loaded.value 3 (by decide),Nat.sub_zero,t.eval]

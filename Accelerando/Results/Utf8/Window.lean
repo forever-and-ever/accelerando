@@ -57,16 +57,16 @@ theorem Fixed.through {ops : List Op} (h : d.Fixed s distance)
      (safe.v (by decide : 14 ∈ constantRegs)).trans h.tables.top,
      (safe.v (by decide : 15 ∈ constantRegs)).trans h.tables.limit⟩
 
-structure Loaded (d : Buffer e minimum) (s : Vex.State) (i : Nat) (δ : Int) : Prop where
-  safe : ∀ j : Nat, j ≤ 3 → Read e s.cpu {base := 7,disp := δ-j} 32
+structure Loaded (d : Buffer e minimum) (s : Vex.State) (i : Nat) (δ : Int) (reg : Nat := 7) : Prop where
+  safe : ∀ j : Nat, j ≤ 3 → Read e s.cpu {base := reg,disp := δ-j} 32
   value : ∀ j : Nat, j ≤ 3 →
-    Block.read32 s.mem (Addr.value {base := 7,disp := δ-j} s.cpu) = load d.bytes (i-j)
+    Block.read32 s.mem (Addr.value {base := reg,disp := δ-j} s.cpu) = load d.bytes (i-j)
 
-theorem loadAt (d : Buffer e minimum) (s : Vex.State) {p : Nat} (mem : s.mem = d.mem)
-    (loc : gpr s.cpu 7 = p) (i : Nat) (δ : Int) (whereAt : (p : Int) + δ = ↑(d.ptr+i))
-    (past : 3 ≤ i) (last : i+32 ≤ d.n) : d.Loaded s i δ := by
+theorem loadAt (d : Buffer e minimum) (s : Vex.State) {p reg : Nat} (mem : s.mem = d.mem)
+    (loc : gpr s.cpu reg = p) (i : Nat) (δ : Int) (whereAt : (p : Int) + δ = ↑(d.ptr+i))
+    (past : 3 ≤ i) (last : i+32 ≤ d.n) : d.Loaded s i δ reg := by
   have address (j : Nat) (short : j ≤ 3) :
-      Addr.value {base := 7,disp := δ-j} s.cpu = d.ptr+(i-j) := by
+      Addr.value {base := reg,disp := δ-j} s.cpu = d.ptr+(i-j) := by
     simp only [Addr.value,Addr.top,Option.map_none,Option.getD_none,Nat.add_zero,loc]
     omega
   constructor
@@ -79,8 +79,8 @@ theorem loadAt (d : Buffer e minimum) (s : Vex.State) {p : Nat} (mem : s.mem = d
   funext k
   simp only [Block.read32,Block.readBytes,bytes,load,Nat.add_assoc]
 
-theorem Loaded.safeWindow {i : Nat} {δ : Int} (x : d.Loaded s i δ) :
-    Safe e s (Text.window δ) := by
+theorem Loaded.safeWindow {i reg : Nat} {δ : Int} (x : d.Loaded s i δ reg) :
+    Safe e s (Text.window δ reg) := by
   have here := x.safe 0 (by decide)
   rw [Int.ofNat_zero,Int.sub_zero] at here
   exact ⟨here,x.safe 1 (by decide),x.safe 2 (by decide),x.safe 3 (by decide),trivial⟩

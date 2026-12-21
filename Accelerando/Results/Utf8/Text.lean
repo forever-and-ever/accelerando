@@ -31,11 +31,11 @@ def setup : List Op := .imm 2 1536 :: tables ++ [.lea 8 ⟨7,-64,some 6⟩]
 def bridge : List Op :=
   [.load 2 {base := 7},.permute 1 2 2 8,.align 3 2 1 15,.align 4 2 1 14,.align 5 2 1 13]
 
-def window (d : Int) : List Op :=
-  [.memory .band 6 14 {base := 7,disp := d},.memory .band 7 14 {base := 7,disp := d-1},
-   .memory .avg 4 13 {base := 7,disp := d-2},.memory .high 4 4 {base := 7,disp := d-3}]
+def window (d : Int) (reg : Nat := 7) : List Op :=
+  [.memory .band 6 14 {base := reg,disp := d},.memory .band 7 14 {base := reg,disp := d-1},
+   .memory .avg 4 13 {base := reg,disp := d-2},.memory .high 4 4 {base := reg,disp := d-3}]
 
-def lastNibble (d : Int) : Op := .memory .band 3 12 {base := 7,disp := d-1}
+def lastNibble (d : Int) (reg : Nat := 7) : Op := .memory .band 3 12 {base := reg,disp := d-1}
 
 def pack (u v : List Op) : List Op :=
   [.right 6 6 4,.right 7 7 4] ++ u ++

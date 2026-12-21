@@ -36,9 +36,9 @@ def vector : Op → Bool
 
 def sources : Op → List Reg
   | .zero .. | .imm .. | .literal .. => []
-  | .mov _ r | .cmpImm r _ | .add r _ | .sub r _ => [g r]
+  | .shr r _ | .shl r _ | .mov _ r | .cmpImm r _ | .add r _ | .sub r _ => [g r]
   | .lea _ a | .hint a | .load _ a => address a
-  | .cmp a b => [g a,g b]
+  | .diff a b | .cmp a b => [g a,g b]
   | .cmov _ d r => [cc,g d,g r]
   | .branch .. => [cc]
   | .store a r => v r :: address a
@@ -52,6 +52,7 @@ def sources : Op → List Reg
 
 def targets (o : Op) :=
   o.gOut.map g ++ o.vOut.map v ++ match o with
+    | .diff .. | .shr .. | .shl .. => [cc]
     | .zero .. | .add .. | .sub .. | .cmp .. | .cmpImm .. | .test .. => [cc]
     | .ret => [g 4]
     | _ => []
