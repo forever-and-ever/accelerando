@@ -5790,3 +5790,39 @@ A common release requires exactly ceil(n/H) whole latencies for n
 fills. The same causal list scheduler is optimal for every prefix:
 use channel i mod H at max(r[i], completion[i−H]), taking missing
 completions as zero. This law does not remove core constraints.
+
+## Causal reservation machine
+
+Start empty at tick zero. At the beginning of tick t reveal just the
+new call lengths in release order. Each release supplies an independent
+call context; the controller names lines by offset. Retain the history
+of (release tick, length) pairs with stable, consecutive indices.
+There is no end-of-stream marker, horizon, data observation or future
+arrival forecast. Treat scheduling logic and its storage as free.
+
+At each arrival assign its launch interval by the restart rule and
+commit the resulting calendar. At each tick start exactly the core
+jobs and channel fills due, including their selected routes and lanes.
+This is a timed policy, not a demand-driven wakeup approximation.
+Earlier commitments never change. Resource conflicts remain illegal across contexts. Finish after all reservations and jobs complete;
+there is no fee for ticks after completion.
+
+For the read-only AVX2 path the entire instruction sequence, relative
+line addresses and hint clamp decisions follow from the length.
+Use the verified strip indexed by that length. No observed byte selects
+a job, and the supplied base does not affect the timing for aligned
+slices. The proof must account for all executions on each legal layout.
+The clock assumes exact operation durations, reliable request retention
+and the stated branch predictions; the controller does not predict
+register values or repair wrong schedules.
+
+For n equal-length calls ready at zero, the AVX2 policy satisfies
+
+    n·q·L ≤ H·D ≤ n·q·L + floor(400·L/9).
+
+Thus a single eligible call of at least 445 lines has at most 1.10
+times the optimal deadline under this clock, and no alternative can
+improve its *modeled* throughput by more than a factor of 1.10.
+Use at least 128 lines per call for the sustained equality. These
+claims range over arbitrary byte contents in worst case. On a valid
+batch alone the same lower bound holds without taking the worst case.
