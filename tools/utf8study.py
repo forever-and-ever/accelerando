@@ -7,6 +7,7 @@ from hashlib import sha256
 from pathlib import Path
 from statistics import median
 
+import telemetry
 import utf8bench as bench
 from gate import EVIDENCE
 from utf8bench import MIB, PLAIN, Case
@@ -266,4 +267,67 @@ def compare(path: Path | None = None, *, table: bool = False) -> bool:
         print(
             f"  {task}: std {t.ratio('std'):.3f}×  simdutf8::basic {t.ratio('basic'):.3f}×"
         )
+    logs(table)
     return not misses
+
+
+def requests(target: str) -> dict[Case, Trial]:
+    header, *rows = frozen(f"otlp-{target}").splitlines()
+    if (
+        header
+        != "cpu\tbuild\ttask\tfamily\tn\tround\tarm\tcalls\tbytes\tcycles\tinstructions\tns"
+    ):
+        raise ValueError("wrong telemetry columns")
+    data: dict[Case, Trial] = {}
+    cpus = set()
+    sizes = {}
+    for row in rows:
+        cpu, arch, task, family, n, r, arm, calls, size, c, i, t = row.split("\t")
+        cpus.add(cpu)
+        case = Case(task, family, int(n))
+        group = (100 if family == "blend" else 12) * (8 if task == "read" else 1)
+        count = int(calls)
+        if count < 2 * group or count % group or arch != target or int(cpu) < 0:
+            raise ValueError("wrong telemetry packet group")
+        trial = data.setdefault(case, Trial(case, count, {}))
+        if trial.calls != count or sizes.setdefault(case, int(size)) != int(size):
+            raise ValueError(f"varying payload: {case}")
+        samples = trial.data.setdefault(arm, {})
+        if int(r) in samples or min(int(size), int(c), int(i), int(t)) <= 0:
+            raise ValueError(f"repeated or empty packet measurement: {row}")
+        samples[int(r)] = Reading(int(c), int(i), int(t))
+    expected = {Case(task, "blend", 0) for task in ("read", "decode")}
+    expected.update(
+        Case(task, family, n)
+        for task in ("read", "decode")
+        for family in (*PLAIN, "early", "late")
+        for n in (96, 384, 4096, 32768)
+    )
+    if data.keys() != expected or len(cpus) != 1:
+        raise ValueError("wrong telemetry cells or CPU mix")
+    for case, trial in data.items():
+        if trial.data.keys() != bench.CALLS.keys() or any(
+            v.keys() != set(range(15)) for v in trial.data.values()
+        ):
+            raise ValueError(f"incomplete telemetry cell: {case}")
+    return data
+
+
+def logs(table: bool = False) -> None:
+    lock = json.loads((DATA / "otlp.json").read_text())
+    if telemetry.inputs() != lock["inputs"] or telemetry.ARCHIVES != lock["archives"]:
+        raise ValueError("telemetry worker changed after freeze")
+    print("OTLP · paired wall time / Accelerando · std basic compat detail")
+    for target in telemetry.TARGETS:
+        for case, trial in requests(target).items():
+            if table or case.family == "blend":
+                print(
+                    target,
+                    case.task,
+                    case.family,
+                    case.n,
+                    *(
+                        f"{trial.ratio(tag):.3f}"
+                        for tag in ("std", "basic", "compat", "detail")
+                    ),
+                )
