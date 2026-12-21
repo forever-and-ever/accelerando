@@ -52,6 +52,19 @@ structure Acquisition (s : Sluice) (read : X → K → V) (answer : X → A) whe
     (∀ k ∈ keys x, start x k + s.transit ≤ t → read x k = read y k) →
     ∀ k ∈ keys x, start x k ≤ t → k ∈ keys y ∧ start x k = start y k
 
+theorem Acquisition.price {read : X → K → V} {answer : X → A} {p : Pool}
+    (a : Acquisition s read answer) (rate : s.Rate p) (x : X) :
+    (a.keys x).length*p.latency ≤ a.deadline x*p.channels := by
+  obtain ⟨b,hb,tight⟩ := rate.tight
+  obtain ⟨_,paid,_⟩ := (a.paid x).holds _ hb
+  have low := paid.window _ (a.unique x) (a:=0) (fun k hk => ⟨hk,Nat.zero_le _⟩)
+  rw [Nat.sub_zero] at low
+  apply Nat.le_of_mul_le_mul_right _ b.openLane
+  rw [Nat.mul_assoc,Nat.mul_right_comm (a.deadline x)]
+  have step := Nat.mul_le_mul_left (a.keys x).length tight
+  rw [← Nat.mul_assoc _ b.latency] at step
+  exact Nat.le_trans step (Nat.mul_le_mul_right _ low)
+
 structure Ambush (read : X → K → V) (answer : X → A) (base : X) (fault : K → X)
     (keys : List K) : Prop where
   unique : keys.Nodup
@@ -133,20 +146,17 @@ theorem volume :
   rw [triangle]
   exact Nat.mul_le_mul_left _ work.uniform
 
+theorem rankCost {p : Pool} (rate : s.Rate p) :
+    Quantile ks (fun j => a.deadline (fault j)*p.channels) (fun i => (i+1)*p.latency) := by
+  obtain ⟨order,perm,hit⟩ := h.profile a
+  exact ⟨order,perm,fun i hi =>
+    Nat.le_trans (Nat.mul_le_mul_right _ (hit i hi).1) (a.price rate _)⟩
+
 theorem volumeCost {p : Pool} (rate : s.Rate p) :
     ks.length * p.latency ≤ a.deadline base*p.channels ∧
     ks.length*(ks.length+1)*p.latency ≤
       2*demand (a.deadline ∘ fault) ks * p.channels := by
-  have unit (x : X) : (a.keys x).length*p.latency ≤ a.deadline x*p.channels := by
-    obtain ⟨b,hb,tight⟩ := rate.tight
-    obtain ⟨_,paid,_⟩ := (a.paid x).holds _ hb
-    have low := paid.window _ (a.unique x) (a:=0) (fun k hk => ⟨hk,Nat.zero_le _⟩)
-    rw [Nat.sub_zero] at low
-    apply Nat.le_of_mul_le_mul_right _ b.openLane
-    rw [Nat.mul_assoc,Nat.mul_right_comm (a.deadline x)]
-    have step := Nat.mul_le_mul_left (a.keys x).length tight
-    rw [← Nat.mul_assoc _ b.latency] at step
-    exact Nat.le_trans step (Nat.mul_le_mul_right _ low)
+  have unit := a.price rate
   constructor
   · exact Nat.le_trans (Nat.mul_le_mul_right _
       (h.unique.length_le_of_subset fun _ mem => h.sees a mem)) (unit _)

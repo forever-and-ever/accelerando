@@ -29,7 +29,7 @@ import Accelerando.Results.Raid5.Spill
 import Accelerando.Results.Salvo.Receipt
 import Accelerando.Results.Sieve.Receipt
 import Accelerando.Results.Turn.Receipt
-import Accelerando.Results.Utf8.Hidden
+import Accelerando.Results.Utf8.Brake.Prior
 import Accelerando.Results.Utf8.Planes
 import Accelerando.Results.Widen.Receipt
 import Accelerando.Results.Scan

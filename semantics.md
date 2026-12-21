@@ -6549,3 +6549,43 @@ the active set of launches up to any time is determined by the
 information then available. Also require the answer to be
 determined by the acquired keys. This is a single-call property of
 acquisitions, separate from causal selection of core jobs.
+
+### Hidden-location price guarantee
+
+Take any valid base and for each line choose any mutation confined
+to that line which changes the answer. Give each of these q trials
+equal mass. Against any causal acquisition competitor on the same
+sluice, compare the *entire* cost distributions. Use a common price
+P/Q in the saturation region. For every nondecreasing loss L:
+
+    sum over faults L(Q × checkpointed deadline)
+       ≤ sum over faults L(Q × rival deadline + 112P).
+
+This includes threshold exceedance counts. It compares distributions,
+not runs paired by physical line. It holds for a fresh independent
+random choice of competitor too, by averaging. A model deadline
+charges outstanding hints through delivery, not just the time at
+which the answer can first be known.
+
+Use exposure ranks 2j for j < z, 2(j−z)+1 for z ≤ j < 2z and j
+thereafter. These are distinct ranks below q. They track when a
+line's possible errors are exhausted, not when the line first
+arrives. A mutation can affect only tests at that line, the next
+three bytes and possibly the end condition. At exposure rank i the
+bill is at most i+61, plus 52 ranks of drain. The rival incurs at
+least i+1 acquisitions on the trial of rank i in its own order.
+In particular the mean-time factor is at most 1+224/(q+1).
+For q ≥ 2240 (140 KiB) even an arbitrary mixture of the valid base
+and its uniform-location failures admits the 1.10× comparison.
+
+For a nonuniform line prior with integer masses m_j, let H be
+the sum of the masses plus min(m_j,m_k) once per unordered pair.
+This charges the cheaper of two faults for the later observation.
+H is invariant under permutation and attained in the rank relaxation
+by probing in descending mass order. Equivalently, after sorting
+the masses, H is their dot product with 1,2,…,q. If n is the
+valid mass, the rival's cost in line units is at least nq+H.
+The corresponding upper budget is n(q+52) plus the weighted sum
+of min(q+52, exposure(j)+113). Compare the two sums without
+normalizing the masses. The two unit prices can differ. Sorting by
+mass gives a relaxation, not necessarily an implementable program.
