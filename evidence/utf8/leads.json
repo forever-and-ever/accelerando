@@ -1,0 +1,51 @@
+{
+  "binary": "11ba30ebfebabdc1e5a5125cca2d333162cafdd4987a9957f84bd3cd10ba1766",
+  "plan": {
+    "driver": "10d0210b9914a10d47e99d1cf39733bc53822b50a2191fa250570be5bf35681d",
+    "gear": {
+      "image": "e228bc4402e9cb983961be3f5a1f9312dfde4356165f36845b99ff1129b73f16",
+      "sources": {
+        "calibration/utf8/column.c": "d027a31c4d44b05916722d9195b954b3306e52719a3aeda8a780939aa6db2b3e",
+        "calibration/utf8/counter.c": "a2ed7917b1e3d3c628647a1c70e3e9a62692bad0c246e8df5bd82c120ba7cf93",
+        "calibration/utf8/gears.c": "bb20aaa7a2d055c8a24a58c3bd3bd1e287aca117d6eb2c86f6b90abd0518fb0a",
+        "calibration/utf8/meter.h": "c4e84b04bf13923c5fc2722178fa0979b4579ac7f0b89bf17cad6bd7f2b9e708",
+        "tools/column.py": "3bd0cf935d0c697e38d9155c938bdacc063b3c05600214cea180f99a29037f11",
+        "tools/escort.py": "bcf25d3015edcd4b2b0dbff8f3ea56e92f2510a05f7ba77d42485741ef3222db",
+        "tools/gears.py": "43e733205745ceacdb667d545725b5f4df321c93d48f9ed3cd547f2c5ec65907"
+      },
+      "test": [
+        [
+          1,
+          15
+        ],
+        [
+          1,
+          100
+        ],
+        [
+          2,
+          65
+        ],
+        [
+          2,
+          100
+        ]
+      ],
+      "train": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          60
+        ],
+        [
+          2,
+          90
+        ]
+      ]
+    },
+    "harness": "65d300e66fdcbf6bd7071252149c11584ed42bcbdc0d6dec74b515f6c6772dec"
+  }
+}

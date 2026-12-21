@@ -6732,3 +6732,27 @@ Test the following rule on the latter states without refitting:
   log error than each null at its corresponding resolution to
   call the transfer successful. Insufficient range is inconclusive.
   Separately score the sweep at 1.10×. Preserve all failures.
+
+### Hint-lead challenge
+
+Do not infer the winner of a validator contest from the reduction
+sweep. Test the checkpointed validity function itself. Change only
+the two initial hint addresses, their prologue count and the handoff
+comparison to realize leads of 8, 12, 16 and 20 pairs. Retain two
+linked copies of the original 28-pair lead and the exact single
+front. Include a 48-NOP intervention on the 28-pair validator as
+a separate timing control. The short pilot on each side of a paired
+call always has 28 pairs of lead. Reuse the gear protocol with all
+seven loads and repeat in reverse order. Also include 4 and 24 in
+the four held-out load states. All lead and padding interventions
+are experimental challengers, not yet certificates.
+
+The primary proposed break is H = 12 against H = 28. Compare
+median same-round wall ratios on identical valid 64 MiB columns,
+including the +3584 displacement. Count a replicated 10% break
+only if a contender beats **both** original copies by more than
+1.10× in **both** launches of the same cell. Report the worst
+slowdown too. Do not pool a deliberately contended machine with
+an otherwise idle one for a speed or economic claim. Freeze all
+inputs before measuring. Run malformed-seam controls separately
+from timings.
