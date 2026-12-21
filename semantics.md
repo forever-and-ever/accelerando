@@ -5601,6 +5601,20 @@ clamping the final region to end at the last byte. The clamped window
 starts at offset at least three, so its predecessors exist. Else use
 the general entry. Transfer there directly below 32 bytes.
 
+## Rust validation
+
+On Linux x86-64 with usable AVX2, test slices of at least 32 bytes
+with the automatic entry. The dense variant uses the general entry
+from 128 bytes. Both accept every slice and return exactly the same
+boolean. Else delegate to the standard library. Without the std
+feature use AVX2 only when it is a target feature.
+
+On success borrow the original bytes without changing them or their
+lifetime. On failure the basic interface reports a unit error. For
+detailed errors return the standard library result on the original
+bytes, including valid_up_to and error_len. Neither dispatch nor
+error recovery is part of the assembly time bound.
+
 # Fresh service with finite concurrency
 
 A pool has H > 0 channels. A fill occupies one channel continuously for

@@ -1,0 +1,18 @@
+[package]
+name = "accelerando-utf8"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Slice-safe UTF-8 validation with a verified AVX2 implementation"
+readme = "README.md"
+keywords = ["unicode", "utf-8", "x86-64", "avx2", "simd"]
+categories = ["encoding", "algorithms", "no-std"]
+publish = false
+
+[features]
+default = ["std"]
+std = []
+
+[lints]
+workspace = true

@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/sieve", "crates/widen"]
+members = ["crates/sieve", "crates/utf8", "crates/widen"]
 resolver = "3"
 
 [workspace.package]
