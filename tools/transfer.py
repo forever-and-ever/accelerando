@@ -116,10 +116,15 @@ class Calibration:
     length: int
     times: dict[str, Fraction]
     count_error: Fraction
+    wall: dict[str, Fraction]
+    instructions: dict[str, Fraction]
 
 
 def read(
-    path: Path, roster: Mapping[str, Callable[[int], int]] | None = None
+    path: Path,
+    roster: Mapping[str, Callable[[int], int | None]] | None = None,
+    *,
+    repeat: int = CALLS,
 ) -> Calibration:
     if roster is None:
         roster = {mix.name: mix.retired for mix in MIXES}
@@ -130,6 +135,8 @@ def read(
     if header != HEADER or len(rows) != ROUNDS * len(roster):
         raise ValueError(f"{path}: incomplete anchor matrix")
     samples: dict[str, list[int]] = {k: [] for k in roster}
+    elapsed: dict[str, list[int]] = {k: [] for k in roster}
+    retired: dict[str, list[int]] = {k: [] for k in roster}
     residual = 0
     for i, row in enumerate(rows):
         trial, name, *fields = row.split("\t")
@@ -140,20 +147,25 @@ def read(
             int(trial) != len(samples[name])
             or int(trial) != i // len(roster)
             or burst
-            or calls != CALLS
+            or calls != repeat
             or min(ticks, ns, running, insns) <= 0
             or enabled != running
         ):
             raise ValueError(f"{path}: invalid timing at {name} round {trial}")
-        residual = max(residual, abs(insns - calls * roster[name](int(vl))))
+        if (expect := roster[name](int(vl))) is not None:
+            residual = max(residual, abs(insns - calls * expect))
+        elapsed[name].append(ns)
+        retired[name].append(insns)
         samples[name].append(ticks)
     if any(len(v) != ROUNDS for v in samples.values()):
         raise ValueError(f"{path}: not all arms ran {ROUNDS} times")
     return Calibration(
         int(hz),
         int(vl),
-        {k: Fraction(median_low(v), CALLS) for k, v in samples.items()},
-        Fraction(residual, CALLS),
+        {k: Fraction(median_low(v), repeat) for k, v in samples.items()},
+        Fraction(residual, repeat),
+        {k: Fraction(median_low(v), repeat) for k, v in elapsed.items()},
+        {k: Fraction(median_low(v), repeat) for k, v in retired.items()},
     )
 
 

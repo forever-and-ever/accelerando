@@ -5346,3 +5346,79 @@ number of S cells beyond layer ⌊k/3⌋ of the diagram, zero for
 an all-S stream. Charge bits for any additional per-word
 summary needed to recover every price. This is a static
 description length, not the working memory of an encoder.
+
+## Falx
+
+### Full-vector widening function
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Inputs | Same integer slice as Widen. Fix the width V = VL/128 in 1…16 and group g in {1,2,4,8}. Require 16-byte destination alignment and a positive integer number of groups of 8gV output sectors. | One binary for every width. No partial vector. |
+| Result | Same bytewise extension and frame as Widen, any source and old output. | The same call with a restricted shape. |
+| Charge | Independent hot calls, entry through return, all output touched in the worst case. | Width changes the group size and available instructions, not the task. |
+
+### Full-vector widening function on AAPCS64
+
+| Rule | Obligation | Reason |
+|---|---|---|
+| Arguments | X0 source, X1 element count, X2 destination. SVE enabled and vector length fixed over a call. | Base PCS. All registers wider than their protected parts remain available. |
+| Projection | Every changed aligned 16-byte sector requires a charged write. A full contiguous vector store pays for V sectors. | Rivals may use arbitrary instructions and unbounded private names. |
+
+### Full vector vocabulary
+
+PTRUE P0 with all lanes, CNT{H,W,D} X3 counting all lanes times
+eight, LSL by log₂(g) when g > 1. Contiguous extending loads
+(zero or signed) into Z0…Z7 with P0/Z. Contiguous stores of
+Z0…Z7 at the result width using P0. An immediate i from 0 to 7
+advances by i times the **in-memory** size of the vector. ADDVL
+moves each pointer by a whole number of architectural vectors:
+8 × source bytes / result bytes for input, 8 for output. Repeat
+that row g times. SUBS X1,X1,X3 and B.NE test the remaining
+elements. RET via X30. Count all executions, not just taken branches.
+
+### AArch64 / falx-v1
+
+Use the cast-v1 port capacities. Factor V = D × U: one write
+slot carries U sectors. Dispatch each vector memory instruction
+once. Reserve its ordinary issue draw (wide load or vector spill)
+for D consecutive ticks. The first piece has the ordinary latency;
+finish D−1 ticks later. The whole register is then ready. Treat
+predicate setup as a predicate instruction, count and arithmetic
+as integer instructions, return as a branch. A ribbon is a
+reservation, not an assertion that a specific processor splits
+its registers. Rivals may use other routes subject to accounting
+for changed sectors. The lower bound imposes no instruction
+vocabulary. Compare the interval Q/(2U) for Q output sectors.
+Use U=1 for prediction on all three hosts. A larger U is a
+different machine, not a different score of these measurements.
+
+### Three-generation transfer
+
+Keep one executable throughout this experiment. Generate three
+fresh launches per host in the transfer panel. Use 27 shuffled
+rounds, 8192 warm calls and 16,384 measured calls per function,
+complementing sources and checking complete output plus guards.
+Use medians of cycles and wall time, with no subtraction.
+Check every forecast arm's instruction count within 2% per round.
+
+1. Transfer the frozen Crucible prices 9Q/16 paired and 10Q/16
+   split, all twelve conversions times g = 1…8, unchanged to
+   all three hosts. Also score Q/2 separately for Falx at each
+   of the four group sizes. Score each at 1.20×. Repeat the 1.04×
+   matched-ratio test on the Crucible pairs. These are attempted
+   transfers, not identities of different processors.
+2. Independently predict all 240 cells from the matched LD1D
+   calibration median in cycles, scaled by Q/512. Use z440, z404
+   and a404 for paired, split and full width. Pick nearest g in
+   {2,4,8}, preferring the larger in a tie. Report 1.20× misses
+   and the paired/split contrast at 1.04×. Do not fit to any
+   widening value in this test.
+3. For g=8 predict that full SVE beats the paired strip by
+   at least 10% on c7g, and the reverse on c8g and c9g, in cycles
+   and elapsed time. Check per type per launch. Contrast each with
+   Clang's generic and exact-size loops and the Widen kernel.
+   Store all losses. A choice among kernels after these results
+   requires a fresh caller test.
+
+The c9g low-width strips have earlier measurements.
+Only the c7g/c8g ports and all full-vector candidates are unseen.

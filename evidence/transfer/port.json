@@ -1,0 +1,4637 @@
+{
+  "inputs": {
+    "crates/widen/src/falx.S": "24163e5912d0a4f26929d59155e2bff519421be9ea1b94a58931909dd700e8c2",
+    "crates/widen/src/strip.S": "5d57290ead5f216489673682f4b194ce59814e051a17440c2f451efa2cf97561",
+    "crates/widen/src/widen.S": "8b87a9d5f9844ae8cc2c438aaee673d64dd8654b9568ea6c7aa02a130dd4c30b",
+    "calibration/crucible/relay.S": "3351f641408e2a2a8ecc2fc3d72dab05692c85b6bce2a21b2525b02487082f2a",
+    "calibration/widen/control.c": "f7befd9ca8f7717bd03664396c64745afb7f3b7740ccea77854dbd9c841d02a1",
+    "calibration/crucible/special.c": "712f3bc3b063d65dc5b72b974a3f01ff3f71628874adb55d8ccaa2182116b9dc",
+    "calibration/transfer/port.c": "95884e557ff9bed4078286eba92b49843a10cac17196825a27eae88bfecbb833",
+    "calibration/schedule/trials.h": "37d2bedd4535d0b0241b21ff90f3f3ce3c13fd4c8263fb89d4be4ea4de725d0d",
+    "calibration/schedule/counters.h": "d6c276d2ae603222299f0951b66b7f24560340bd9212a3cfc9c434c112ac23d6"
+  },
+  "matrix": "c55b761a53489f2f5db8be04ef10bcbede7879503ed18b775c79152c93f78b14",
+  "worker": "9fdc369ae60744cfcb7b53ddb6802d82006c205e8c6e2c678b81b36b916a1e3e",
+  "symbols": {
+    "strip_p1_u8_16": "dd5a8dc17995fab019c82566932d35e91d4408268cd9a3dcc3a469713c9fb455",
+    "strip_s1_u8_16": "120de90a0385eb125a8308aa535cd382b85e036eb1539d60ac6687c62b9c1252",
+    "strip_p2_u8_16": "64a0719fa505e7c94305c7cfbd536d745025de92f19c1bcd891ab730ecb45aec",
+    "strip_s2_u8_16": "206fabd117ac690663f2f8a154d2fc267b86a488f89129bbe48d972bd3d15488",
+    "strip_p3_u8_16": "b195064695e6bc20850a306b1a18916e39f053b99f9b29b0508464c894f4f44e",
+    "strip_s3_u8_16": "c2c4ed8fa90cd4a76e37cd3cc61600342dc3a7b8f68e1130ae61b4732a40cee6",
+    "strip_p4_u8_16": "c5ca28dded854e2386a2be9d73399c11ac61737af80b602dbb8852e10d8869d0",
+    "strip_s4_u8_16": "fd0e786a593de7537aba320c06f8fbfd7001f7e9b28046357d45b4e25981208b",
+    "strip_p5_u8_16": "7c6cfd56d702ae87d8cebfd64f7c86007a526354f244304a0c752e470c9819c0",
+    "strip_s5_u8_16": "9a93be2f3c976559d3d903d50bfa135049ce388bc884b7930c3848cb3c9baed4",
+    "strip_p6_u8_16": "556b2e5d2e01fd4ea8058ebdbab76a4640e63e16ce2748e59b20349942df99c8",
+    "strip_s6_u8_16": "a6d798babab8fe6c3328b25f565d3e168ce238b628f5b2ebad4023058546ee58",
+    "strip_p7_u8_16": "be7ade3015a6a87adabab81a217f8f5fefca2386c858c07657b4138e8b3424e0",
+    "strip_s7_u8_16": "bb6d18054105e44dcb2b620c20c66efc9599283015a4dd605303a44260d2acda",
+    "strip_p8_u8_16": "1bad030d639046c6558d5a55d89b9e794a559a7fbe44d1e02751f83e2ac2eba3",
+    "strip_s8_u8_16": "05687a9965f1ec6f660f8cade65bc5c325a9db898fae298fb0873ee3aae4f513",
+    "falx_0_u8_16": "d83ce7b0ae44a8f9ad6e3a59105979e986832f07af4b8e5b6074c4a3bb67168c",
+    "falx_1_u8_16": "9743f1cc4ea769d7c16be496f92a7420c1e2de863a1ac25a6a49542e16821690",
+    "falx_2_u8_16": "27656b7502c3d3783b16011e41182e49f9e1f5e866d36c5184ffb9b9b03f0e35",
+    "falx_3_u8_16": "0cbb2006b72709fab2ddf10b4b85afe8f01be27e39d494328ed9df5d2228539a",
+    "accelerando_u8_16": "89ddba14bb816c9d110c8c5c4f574a00b0deb60c7cd9b760afb3b043752a7a9e",
+    "clang_u8_16": "59d1905b8b66373e6a938d851d0d052dfb957baf7f270757350cd7a868fb48ee",
+    "fixed_u8_16": "4b36a26dfd8808e158d2c76048acb45b6839692b85ba3992e72c0b2fce2447bd",
+    "strip_p1_i8_16": "369c59de047107184ef617b781961310f14918481bdc0855c42e20f1d02be12f",
+    "strip_s1_i8_16": "dcea98c3254a4df7e8883acd4a7cebaf8dee73491f73d08f25455c6de5f785b7",
+    "strip_p2_i8_16": "375885afd9bacbdc27174d45adb67ef4d3c6b323905601446859be836b650e28",
+    "strip_s2_i8_16": "c87368ab913b4084651f11e78a0b1116506f7ed8fb5c2e8914abecd54a17dd86",
+    "strip_p3_i8_16": "3935bb6f55b7f59daeff97e012592795d7db9d4b28d716286920f20d54fa67a7",
+    "strip_s3_i8_16": "f39e093f8599e2a67f6b7bf2e37c68616980b005c78f258427fae315ec187247",
+    "strip_p4_i8_16": "ffcab281dd01d8ae44a1dd532784d2956f9d388175127cd06984bca65d578e7a",
+    "strip_s4_i8_16": "2c2262fe42615ed753d2b6dacee3b3218b15f663d33512c6c0d278381613ebeb",
+    "strip_p5_i8_16": "4fc6ec34cd61aae8e25d007c303a563ac68a502e736c32b89539c4aed42e54b5",
+    "strip_s5_i8_16": "7bb750e8f9f7595c6fa6e73a57b6c974158bbbb86805e43e2e8a8b1bfaedaaa9",
+    "strip_p6_i8_16": "61bf83b08e5b6735101757c99789d66e2e19754fa93c27db705fd20db1550eaf",
+    "strip_s6_i8_16": "c8599c756863425958833f31617a86702811ec23ce83d96bf831e666645ca99a",
+    "strip_p7_i8_16": "87d8c32de2b469344e77a714a161ee7d3bcdb67ebf67e51ce901507f8aba187c",
+    "strip_s7_i8_16": "b9df6a97da687930e619e1c244e69370c2a24bb1571d9d226c8c12dcc87b3671",
+    "strip_p8_i8_16": "a5764b15d6f6f475c800effa4a5ca091bc49922e6f6e4ed63562b7379f5c41d9",
+    "strip_s8_i8_16": "4c5142cb03b596a6bc327741ea59411192c2e6c649b7cf6470818b76fa37b3b2",
+    "falx_0_i8_16": "331c2ca9c1d3d2bfe1583062fdc13b8e1d6f5441cdd3165790ab476c12fe5e5f",
+    "falx_1_i8_16": "2aab87daf426c879361f4fe4a4f7e4187a8a56582cac669a04c1ad0145a63127",
+    "falx_2_i8_16": "0221fcd3de104035aff6740255002946ad75fe6967d1d0c65534eac9b281e87a",
+    "falx_3_i8_16": "90892fb50c0f5103c0cf644841be26ff5caa83bba5580d42ed0cd5828be517d7",
+    "accelerando_i8_16": "d0a795076395cbf3eb232af2f67eba4cd4d6eac12d0c11d87e735c0eeb5af482",
+    "clang_i8_16": "0847da02fb4c027a819ef3eb839e68408b54f61526897379cbe98229e7a57c19",
+    "fixed_i8_16": "4047560a08371e027f08c4c51db0c9123453b2310e0e06a1ebef47598615c218",
+    "strip_p1_u8_32": "89088a35e751864eaeae6b21cf7ed3e9d493c7a6a71791db2de94bfc43739bbd",
+    "strip_s1_u8_32": "17be8b9d513149dd0e97af8e102c2509c24ea2be7737809ee5c5f78be43226bc",
+    "strip_p2_u8_32": "ce01c3030b3dcf746a62cd68ea45e838a1a0833c6ff7c7bbdca1045744d2fe0a",
+    "strip_s2_u8_32": "af4530b4bff40783d3f56586be7891c8e50406631fabdd7b80e2825d93b0279e",
+    "strip_p3_u8_32": "58adb9f38bbd317c30b7b1061754478543e60392c0f446d7877649b43de5f9b4",
+    "strip_s3_u8_32": "6ba2e62eaedf32c999b40403da806a6b40f871d5de3f6277da5583ca619afd80",
+    "strip_p4_u8_32": "a62ae929026835c526281e4dd9851f35ddc0aa3ef2fcc591eb69a1b2ccd016a6",
+    "strip_s4_u8_32": "eeb7eba41a45288c00391fb1160214bfdc72a18045b5081c076458b28f1d7066",
+    "strip_p5_u8_32": "cd48222ed4176f91fd8c5b470d78ad0b1fcbdd4cb299659323391812d2b24750",
+    "strip_s5_u8_32": "00b01401424ca13f1a621003a210d3c578664e4520efef25370b1476059bc284",
+    "strip_p6_u8_32": "5a73902c5a09252b10850721d337b4856473064bfdb77862465a11789bad1148",
+    "strip_s6_u8_32": "bfde7b0ed4961a96d7920f1b732cdf39a552b7901d79f48baab52a3f7a7c9959",
+    "strip_p7_u8_32": "80f2174383e3e6ef7aa5cebb0050755d5a5420263c0b692ffb876f6b4255f202",
+    "strip_s7_u8_32": "bbd1c1faa747f4f312158e3e3ec6f566463b522e455983be309a8ea2184f4ab0",
+    "strip_p8_u8_32": "31bb4520e8986d0ac76441d9d9e379372ac7498f7f4387cdc1590290261a1e37",
+    "strip_s8_u8_32": "4b16b40a9da7d3cba9cca4f1089643e3487c1812f0df77b785876d6ce3cef9e8",
+    "falx_0_u8_32": "ebb8cb76efee1e689b59e0502b642ee830d874e7489645ef200c0d47cbda4f77",
+    "falx_1_u8_32": "a60341938fdd00ae5add9caf1b56c9ebe0b1f9eb14ec33090163ed4777e6dfa2",
+    "falx_2_u8_32": "dc67dc442fdfb611b7001a033e1d40939c4908d8f50aaf96c4bb1d056fd4a3b6",
+    "falx_3_u8_32": "aa62593194d695495a316679e1be38c4ec4705bb13ed6ac56e612d44c0c0fb23",
+    "accelerando_u8_32": "22dc2ce858c1771fd1fabfef06b85f9e5237df0485ed408bd81a816c49bfa378",
+    "clang_u8_32": "a9c3500c5c465a9b8c0fe9046d20a9b14a7eeb75759c0568998a5cae42d0f03d",
+    "fixed_u8_32": "46389b84598daae54ed21d036b67836afc0cdfb6165c69a185ee80b759dd4cd2",
+    "strip_p1_i8_32": "5a75a204a0e290413d85a02cc93e72e4825d3176df2c093849ab7e3f14b930d1",
+    "strip_s1_i8_32": "c87e607a0d6baad08585445a156f432330e33cd77f576ebd74ccc9b8e39e2681",
+    "strip_p2_i8_32": "fc3aa9edf1f1ed13465e281f63ed20031e804e5d73ec8b57a3006c0e147ef2fe",
+    "strip_s2_i8_32": "b459a1bebcb74850ac84c538db8e9cc8bdf3e295e500680344937180a92c0de1",
+    "strip_p3_i8_32": "64e35696ed568ff5f4e2895ac88d91a0a2d27e4513af36464c645284c2fc6140",
+    "strip_s3_i8_32": "fe42c9b9097aef2f804875b92da3d7baf980254de1f1d44548c9b31aebebe92e",
+    "strip_p4_i8_32": "b6bf8c8fca825152cbf48221dc27d6d6ed79fe925c3bdc90e3ff005022fab6be",
+    "strip_s4_i8_32": "5913c98dfe427cf9f4c4fb7cb65115f853a66f2de8b4abdab3586ffde0f97033",
+    "strip_p5_i8_32": "117499df8dd4739cb727bcdb26ddca8aaf3b31813b37576169c85966fcba587d",
+    "strip_s5_i8_32": "a70cc61fbb45e99f0db169eedceb9f84799bfb9a73539dc0f2a01e8160037e41",
+    "strip_p6_i8_32": "83ebe522523efab529f1e778d3cf33259e4394d7356457f0d43126a73962508b",
+    "strip_s6_i8_32": "4d96b00fc46b672d634de93c85441a3cf349db3695c46390408e9fe61628918b",
+    "strip_p7_i8_32": "3cbf4128f3b7763ec4c268e99f226178418df6cc6c33de62010211ea1f7c4864",
+    "strip_s7_i8_32": "708c66b42121a08a3c5553c511551e1adf56d41d24b9fe2b4b0ce45aa05a20a0",
+    "strip_p8_i8_32": "234302a7483e8a9ef192c4ca72fce18a5817211bf34478756db7b64714646ba5",
+    "strip_s8_i8_32": "08b40fce8ce46fd72024281858acbdbd2739fdc08053c8410645a81d4e5ca6e5",
+    "falx_0_i8_32": "d1276655ecc2e8de2d2cdcbbc8b0110a17ed56b1ab2329ff8c8e7bb15952538f",
+    "falx_1_i8_32": "9cc9bcdc2b25f350971520d2a1fd10ab90eb04630c781448019faed13ddf379b",
+    "falx_2_i8_32": "31241f36982bb784693fed047dafe42e32d1a498e3bb415576e09f83b5a6666d",
+    "falx_3_i8_32": "3da00263998a0987f141a8d8de53390477f74f5c02a553b5f1599f9c4620b756",
+    "accelerando_i8_32": "5c624d2784e30323d187b934d39276af18c7767a29d6dcb18186eccf5a240d2c",
+    "clang_i8_32": "077b2e3f7174b2fa12dbb9530791ccf45604811e0a7336f1a0cab477895e51dc",
+    "fixed_i8_32": "6a897827b27588a0358ed6789f8bfb6878544af14673e659340f0f87aad410a5",
+    "strip_p1_u16_32": "3e5e918d65a1172dacf4b36eba127b5c767172b6187280ddbc9774e52348e50a",
+    "strip_s1_u16_32": "ca726238c1ef0019409a53394a70bfeb8c9ddf42aa31b61e5cc495cb572b7dcf",
+    "strip_p2_u16_32": "bea522ca1f1a4d6e2cab88df6b4e0e2af8ab205f77a73a9bafca72f989463f72",
+    "strip_s2_u16_32": "64b7a583c9b04f30932b8c0ae541d8c4bfec715e39cf17a3986517577ea9b0e5",
+    "strip_p3_u16_32": "e94efb81ec70b5a12f25f78165dfe650575aa2a2e28839b20ddf9408ba5c02af",
+    "strip_s3_u16_32": "9e91b265cfa976855a0955bcb810a9cde31f44c40ae14acc3cac219f7e52ee4c",
+    "strip_p4_u16_32": "f202a3c8a3eee69bd123e01e3242d0b7882813922096b9a0740c8f33ca4823c4",
+    "strip_s4_u16_32": "2ebd68d4d429558681c006cb3ba96942798c7b04aa8d98f57883b3173b4ae6f4",
+    "strip_p5_u16_32": "1608878555e1e8e367284ef9d174efadc6c64289d6691375fa35327125d2556b",
+    "strip_s5_u16_32": "e30823674b76bf011b4bc19b37f69ab3c124deb621d6cc168896d15f6c9579bf",
+    "strip_p6_u16_32": "25bd411ee32faf768e89d4a64cb2bed3ff99d77fad786ed578975791f6c300fa",
+    "strip_s6_u16_32": "01e10dc038fa7da200d2174c4b35fa89f49b8a66c057c21589feb45500e0c9ae",
+    "strip_p7_u16_32": "e0d08aad19634a2b5f838082efcd7e1c02432220635d82b456df63b45f7de766",
+    "strip_s7_u16_32": "a3cc498d579891ac344df8cf342492300b6bcb14d3f9f93e6374f7e52a980a24",
+    "strip_p8_u16_32": "bd2080df9205ecf471444dcdc971d5537319ea723ae326b5c2d29da45f6adcef",
+    "strip_s8_u16_32": "7f544b8ae493f866d5548dca0e5ec0fde4b3695360f8075daa582a20561e2ae4",
+    "falx_0_u16_32": "0ef2c7e3550fe389d27e1af4e3a1e24336089f1ccc13b2a9dfada10efefe01fb",
+    "falx_1_u16_32": "13c16f4086f94494b30c5d2e51b6c3663250f394d50ee795463aee79db99c8b6",
+    "falx_2_u16_32": "a83ddf105fdfec14715dc5a4b8cb796601dc9922287a2f7c771b01497b307029",
+    "falx_3_u16_32": "66d7221d155eab38a4d0f594e123981fbc32ee76625620a9d4545e61cda80be1",
+    "accelerando_u16_32": "7769d21be82e55a1c2666c919582d40d18b43c216496c9debef1f57c93901484",
+    "clang_u16_32": "dd81c71b4c1e35da4304f19b21d51ff46f968e7edba575f07852436c642d2aad",
+    "fixed_u16_32": "455b2642e7048f24b9942ca832a1d55daeee732d9de814d71c0a788aba3626b5",
+    "strip_p1_i16_32": "e15199470ce7a618898665db337c989adf5ac8c71812a2c6e2b974d9ceb08168",
+    "strip_s1_i16_32": "30c74621c8bba740fa985928a478ab291dc17f8ec07471963aaf1342824fd9a4",
+    "strip_p2_i16_32": "e4446a370b58ab6e57de2297d21d64875643b07f17f52f74fe34849b32962127",
+    "strip_s2_i16_32": "0786bcf5f38c2d1d4bdc0f33738fbcd35fc790a195cb4eea806aeed2c985c0ae",
+    "strip_p3_i16_32": "068bbaed9916261af1fabf22e9168517c30462dccb085cd5fdc8b8d9e68cbc7f",
+    "strip_s3_i16_32": "4acb1df1e274b2dde2c08d15922691b5eb0f795a3f16b9948fbeea8761bed24b",
+    "strip_p4_i16_32": "da5448275b4280a63383cdec93e182b2dec44709269c0ccdc07f9f66ad0138e3",
+    "strip_s4_i16_32": "e15bf5bb9ab51253f5038ba280f84489e1ea537ca2261edc82c54b9d46d26736",
+    "strip_p5_i16_32": "3a3c80448577168598e0915054f937ff6a838cc486bf7e09be0dc5992328de37",
+    "strip_s5_i16_32": "dca46de91c335f4b79b27941a4024b0e5371ad7486fe5c01b8e3b918a634b200",
+    "strip_p6_i16_32": "f8310043fa6597548fd7bcd50e8421af4b59a7e902a440def7bc15d1d8948f7e",
+    "strip_s6_i16_32": "17a70fa51c862d11eabb5c144f4e8616d13b83ab98b96c467a8bf33da93cf3e1",
+    "strip_p7_i16_32": "372bc2ddc3c37690c2511771674365177df3298574ba8f5aed90f14f5ab6fc82",
+    "strip_s7_i16_32": "0f2136bab6ed8c018bfcdb8cd0b88c0332e93f88e782f80bc0a0f9d4f28a1352",
+    "strip_p8_i16_32": "2337c8215f5f836ca9ceaeec953e2dc0ebe1884e8b57edf0780b15be3e3c67cd",
+    "strip_s8_i16_32": "48d4b6a6501b23df24aa597bcbe577e4608850aa65e7ade7b895c550b7669f5c",
+    "falx_0_i16_32": "445bec09b63cb5d27739ec8d7defcb01676a685bd100175adc35fd84bbaf034a",
+    "falx_1_i16_32": "0bf271e92c4d7e00294541f6685a92d9b8c9d8c9bd97a78978b44a745661e219",
+    "falx_2_i16_32": "5ff555f818b0938b3a811a6c7bb85abfbe12938df7fbae8ba0eaa4471566b48f",
+    "falx_3_i16_32": "5332d67b493a868119ec0cb05dee426ab42996f7c5647d8c5466b2282424d1f3",
+    "accelerando_i16_32": "5d6143b6543270ccf4bab0ea98256060ee2a69a738796b7923bfee5a5ca51d5e",
+    "clang_i16_32": "49910fc9821021e82d556b2c456377601dd55f09da339736de3ff1a5ad8f9e7b",
+    "fixed_i16_32": "18ac5f4ee884a8805eb3a659ba0c2b495826bd4d6d3f16117a4668b27afe2b0f",
+    "strip_p1_u8_64": "c3d031b9ef9117d89f9bfce20b8b86dd9c935a85fca4ca288ea422f9044098f4",
+    "strip_s1_u8_64": "7f35afdeec1a6950a72030d064beb8119ec61093e88f86cc8c21fccdac802f8e",
+    "strip_p2_u8_64": "dd413492a537c6158727fb434042f0d4388996aadd3caca4e3eab3917744fcb0",
+    "strip_s2_u8_64": "a3d066328e3d8f0fabcd5f9c8d526785819a69de5a6604c66a4a1268a3e91cd5",
+    "strip_p3_u8_64": "455890205f79576c8eb7c037cb706b3474e6498b8909d3cc4ff670f9ac9d80ff",
+    "strip_s3_u8_64": "ae79e45c09874038bc13478456fd98d617d9ea0f32a7288fc1b6f375df2fe04d",
+    "strip_p4_u8_64": "16d0ffa064d9302615fd7649c25f4f27099543247f427bb0493d668ac2b1eccf",
+    "strip_s4_u8_64": "0d81f880291ee4f8aed3d65fbd661e70aa4d224c2ccace53a622da34352c9f97",
+    "strip_p5_u8_64": "11102d956e45930b7e2257c131cffa37eba559811ec9561952080d7807c2f3de",
+    "strip_s5_u8_64": "a2a35da6cadb0a7113244ce89317d20903140f71e20c038f2f8b4e27132fb8e4",
+    "strip_p6_u8_64": "e690cdbf4d00fe1fdc311126b1bdcb38e6249748c94c1e10448abc2ae5bec31f",
+    "strip_s6_u8_64": "bb97b18d5a1dd9c6a8ea8746058f7e509ea5861cd815505eeecb25c08aa6e120",
+    "strip_p7_u8_64": "f965aa4fa1aaf352c3637e7948d2f6b092bde288f1ef3df83f576aa66503662c",
+    "strip_s7_u8_64": "7aac5642ec9ac30d7e5d62926a59b32b256e5a3777894060da632014cd707dd8",
+    "strip_p8_u8_64": "6d2520103b34588f957e24b5afb907953117720614a7a315725a9453fc6d2852",
+    "strip_s8_u8_64": "f7812eb497bcb4aedfeef2ecadcaad82f74bc16b01545a845af30207557f7252",
+    "falx_0_u8_64": "bbf4e8b6a20a6545a471d21cd8bea2bd391eefed3ac9180a68b204d8b050c825",
+    "falx_1_u8_64": "e85bdd9e07ce756ce40b8b089d081b3e8e5e5af2389e1edd4885e904e3db69b2",
+    "falx_2_u8_64": "31b90722d3e961673de6eeeaec25bf5ae9ec89e19ada12072243bbd818c4ab5f",
+    "falx_3_u8_64": "f64f8541cc957450ad53c41291aa8f4c284b2e708fb13dbd502156de5ce0c08a",
+    "accelerando_u8_64": "f9fba14f83ab327013b3c7302a5907ec6db5b4cfa58e8525186c5709ed4a826a",
+    "clang_u8_64": "9b2b8ef108e792dc3b66d14249bfa6eacf8261bc8b134a77188977743e30c678",
+    "fixed_u8_64": "265fbc01411222f7c46c5052d0bce89a79c447a872b9e82493a652937d57ea45",
+    "strip_p1_i8_64": "5a75de310384641850b138f27cd0fc600fcbef8a00b19bde0d9639b9ec92d11f",
+    "strip_s1_i8_64": "469a084530262d16685ab10f0101e86d4ce4632416abbdea615f46a3625345d2",
+    "strip_p2_i8_64": "d235fe48d367e154175bdd8e66b6042d7b1870b90239377fd5e01da11505ab68",
+    "strip_s2_i8_64": "11ed66fe59a1ce1864855df2d352257533a99ba10afe02e848cf8793dca19239",
+    "strip_p3_i8_64": "cf9b63b59e9be6a28ea88f320c3efc5b0b2f2a7e5d3de29e6e2b8efcefdea4d2",
+    "strip_s3_i8_64": "d7f81f7a329fcbbf2b26065ad9d5a12d117faf17ffa244c920f74e055eaf1f46",
+    "strip_p4_i8_64": "25c366ac47220a0252eeadd919d1f5418130932c751c45453feb0039b6b4bdad",
+    "strip_s4_i8_64": "1417bf456f405a9384611dfe6776e241b43f7508d024e5d8a5f019b8db65f8b4",
+    "strip_p5_i8_64": "3bd33e5eeb07757a97dc1dec717dcad9e94a48122fb260491ff92a6e646d5635",
+    "strip_s5_i8_64": "27e06512fca9c802307848625f6555e79991c6ec22e3b82e0ecca1ac3f6a2d86",
+    "strip_p6_i8_64": "11a5e9f65c9817c2e3b65abc79d68945665ef1a9c1516e264e8135a32c547d73",
+    "strip_s6_i8_64": "ec37b690e6e1de89c6bbddccc42784448b775ae963618e93aeecaed4dc4ab72f",
+    "strip_p7_i8_64": "2a2368a007abfd52c4b3cc9e8fd46240ca22ce761a1ac447f2995b508b3d97bb",
+    "strip_s7_i8_64": "049422bcd4a36ff410da4f76cf57d8bc830b1173a36de8c2d923a7c2ae9cad47",
+    "strip_p8_i8_64": "0b70dbb6d124f8a63dcca597d401456d78879f299bb8ed594c6494370d30c81e",
+    "strip_s8_i8_64": "bc5e2131381c0dc912029471b6df5bcd2f7fc5d399db87eafb342173f3b9b9f2",
+    "falx_0_i8_64": "3bf368b4985b8cc574a460100f2fc47e538f53f4837ea46bab4bc9b3b37ed0a3",
+    "falx_1_i8_64": "0894599ca7e1ba2d53ae8653cfedbadca14aea384ae5b55042b70e8d3c71f071",
+    "falx_2_i8_64": "110918e12495e2398eec6113b7009c0efe0fc5ce1a71f6418668b820e2c9c0cd",
+    "falx_3_i8_64": "abd257a676cef48d6fed7ade13e18620cb5edd79bf18cdc8363b4ef652be6674",
+    "accelerando_i8_64": "45a75c2a17ba5e0fb3981731af0ee19bccac9dba8cd63a7fc392f8c4a93e0025",
+    "clang_i8_64": "ea7df23bd0b00a7bbce706b0f4a7660aad59e4ab88355f1c4d8c736005ffa484",
+    "fixed_i8_64": "6b637165f22b6bfd14802dca4a6e1a3dc5d2dc40bdb1182bef71845c6f9350c9",
+    "strip_p1_u16_64": "4933c8c31dafabb8bb6efb04be6a2be79b8dbe4a7ae1f1da472647419463c424",
+    "strip_s1_u16_64": "a658c64cf5b7b0f27337f050e46129ab5c306164fe92494cbbaf4e04c0b446b7",
+    "strip_p2_u16_64": "b965e56a998f02e43b80a145ae82f84d1d51856339b336b2feea5c980bc51897",
+    "strip_s2_u16_64": "5fdf0ecb9e9985e2e14cd10914f9b9f3ef5eaaceb4554bb47d7794de15744ff2",
+    "strip_p3_u16_64": "e0aa41f63aba87e59878f9ce10a09a8c532393302627b36a67bd8500fe89e23d",
+    "strip_s3_u16_64": "f1382d1eaf59029dc93c47eff1a0b0f0439ef439d7b9144eebd214b79655228d",
+    "strip_p4_u16_64": "0cb3d2885ebf4f196543f6e7c3c9f0de1c926a8bf4331d932a80cc1119525023",
+    "strip_s4_u16_64": "97bc70d7ea474406ee2039a68ee49c182289bfc6901bf512868615210a9ce59c",
+    "strip_p5_u16_64": "a575486060c6a11551643581975c6d0fd7ee867be4d87d72630bb3f06b68c366",
+    "strip_s5_u16_64": "9c36640e3e418196b8a319bf15380b5e919f26e5c3bb94c5c5629d4d7e08f655",
+    "strip_p6_u16_64": "eb9270e65f806013e2e847c88b8456eaf8849b06e9311675ed4b744fe7167d28",
+    "strip_s6_u16_64": "ddd9b155751a8af8f342a4c5fac9eb86d589565e6f750cc23336af4aade04b44",
+    "strip_p7_u16_64": "b64897dc750abc0ff54f5aae331a0c967c5797c6d12aced59f55459da7b63bb3",
+    "strip_s7_u16_64": "69ee5e5a468450d3b0ca5047fe5d6a4bafd230f0e052c60f12a1be356c12bedb",
+    "strip_p8_u16_64": "7ec3e871e252e467a89b61b19253282f5dcaed737016d57e0c248815d367cb22",
+    "strip_s8_u16_64": "4d8a965a43decd4c1ef7ef933f6521188a05b46e13409c4c51fda048ae80a82a",
+    "falx_0_u16_64": "52680f62e8720a979bcde28c49d63242d3234e2d8af8a04fbda21b45ecbbc3e0",
+    "falx_1_u16_64": "c9cd56f3b2f6362c4c54ceda58d3a60abc9c6ba1dde49c9ab3fb32661991e4d7",
+    "falx_2_u16_64": "4b6dc6526445f482e5301215e3f968834f6a613463a4fa4da1a494705777a112",
+    "falx_3_u16_64": "bd37c2139a1f429889a3226eb45b06b9fbc3b81aeffb7408a4a66faf0aa9fa5d",
+    "accelerando_u16_64": "a5d6140f4fc3e194941e4fbf2e0b31578d994aa4c90b1ee11651c52685c679ad",
+    "clang_u16_64": "61a1a0af1536d9b61f8815fc04c66c763810106f6d9f6ff7562a59e62e126425",
+    "fixed_u16_64": "db785b8ed23a602ddf108f731a441a334b3f26d38a87813a8344c643b89ce7c2",
+    "strip_p1_i16_64": "5b7bb75f3fedfe7095b5cdfafd1847f416d0c010a20e54dd43c0985e9bdcb2da",
+    "strip_s1_i16_64": "a17a4581b5feb3c774fefb46bb09701dee4779e622e4f16dda979646d5cbefb6",
+    "strip_p2_i16_64": "4d2ff052afb8795e6c7c4597a73e9883f44ff6447e85e94b819d5d0659c387f5",
+    "strip_s2_i16_64": "afa9c618dafd6cb0c68261c251e385ff38dee979ab6fee0de2c834f9c4962fcb",
+    "strip_p3_i16_64": "2ace49fcf884aece8d1351ae16ad680e4beccad06a539ff39abacd472b310072",
+    "strip_s3_i16_64": "6238e98a1748d30d518cbb2dee54a6c391e56d28dabfcfe8fe4b6d4dcbcead3d",
+    "strip_p4_i16_64": "df5ef4d5d9d6b5334383e4526f25b02b958d4967b37ceaed7e1ead094be3bf9a",
+    "strip_s4_i16_64": "9253f5d7188c64f1742bd92b38aab1f49d1b9f27710def170f97d6d749753ded",
+    "strip_p5_i16_64": "f8e5956bbc10e11142514e898c66986f88761813760def0b8966989776114b74",
+    "strip_s5_i16_64": "230db6ddf3fd57cfc3aae3aab0f7aea1734a921dd4e0c15be57632d61821d3ed",
+    "strip_p6_i16_64": "664e157d6e34e9bfb265cc493b8c9f226bb975a0ec731a49900953708c29e86d",
+    "strip_s6_i16_64": "00f26f6fc4f5603a20667c56282c0e18948e72db4b2b7d6209e17fd1a9314b19",
+    "strip_p7_i16_64": "27c7bf12a9fd59df458f9f0fb03ef8fe624147072330518dbc462ad6da19d87f",
+    "strip_s7_i16_64": "d84430671ced67c6ab8b3c2fc36b9be794d11c487ec115f3a6aa2d16878d372e",
+    "strip_p8_i16_64": "83ae245a0fbcfd30ed6a3d6e1d599e3232ec1f668f5c08c6b99030e6c92d3015",
+    "strip_s8_i16_64": "2904d7c1ee2f43fc0d6ab3cde3ecbff2fc4314d391de6d77f7e7cdfbea8cfbc3",
+    "falx_0_i16_64": "f8f6603e2ae7db450b12ab56ee06dfd61e1d6e601bb6891932377b65f588a4fb",
+    "falx_1_i16_64": "4f946feb90c335cbb2e18420ada7d861ceb65365cadc60d137ef37881533ef89",
+    "falx_2_i16_64": "b8441bd628944ad08825d2bdb4c25397fa63e1fa59b3d2c3ed597db4f9a84164",
+    "falx_3_i16_64": "594dde09f8a60b59a50bf97669b5feec5b9ddf70e51e2e2a85eca3175cc13286",
+    "accelerando_i16_64": "05422fb2adb64ef1531099c99de89d9a21215ae9b3f47c2f0a2808d7a528dd34",
+    "clang_i16_64": "b7470ce4892ed4c266f25283c0dec250e0e3182dd3babea8824d32d53d9ce8f1",
+    "fixed_i16_64": "058f092943bd89b279609193b8348c945a94efd6437bd29d6a2e2be1852688b3",
+    "strip_p1_u32_64": "a35114eb34d0daeeaa509e717013f1bca00e820108beb469a85fb56611d8809e",
+    "strip_s1_u32_64": "e2a221a40013bedf36e2592fe5420c9defcae516abb5a329dbed299dd6f9877a",
+    "strip_p2_u32_64": "12256ff152d4814dc40d3df5dc06a2465eeea1673aa28c97e80e139930a2641b",
+    "strip_s2_u32_64": "b98dd76255db6a2f7f425af2e99c63070d6adc7fb626168f8999a9e4c43a2300",
+    "strip_p3_u32_64": "50107a685bb2dc92041aab93c6531e8576c8b1ca41ccae5db36d96df9ffbb5ee",
+    "strip_s3_u32_64": "bd331b9594b69a621ce88aa597a90afb533f850d157c0b68ea795ac252611dfe",
+    "strip_p4_u32_64": "9094aa7fa5b59b7376a97bd9c32391f06a695fa9e683ab36fb48b924c259b6f7",
+    "strip_s4_u32_64": "81553ca80549098a17d882be22ab4baa6a4ed2f59e01ff7b0672121c1e1b337a",
+    "strip_p5_u32_64": "abf183d779df226833bee7f868c18cbeb53d28a6d4221f76e5cc5d7fded9f9e0",
+    "strip_s5_u32_64": "7e43877d05697254fcc1a8c7aa55976c1dce4ac81c165f93c0d3ef26c347674a",
+    "strip_p6_u32_64": "fc835ed9e4e1fcb9e07196b34a6d729b999c1f2c11317face276f4c6f8e5f388",
+    "strip_s6_u32_64": "a4fe65528f56c994dbf9c9133821b270fd49fb22cf6a8ac62a6ef011208ea819",
+    "strip_p7_u32_64": "c1046ac7f8d1d7379008a18994f449752a01092a18b53ce616290819803d829f",
+    "strip_s7_u32_64": "03a9966f97f737e86a9ebbbde8c3d2071bde9885bff9e6491471a13f71005db9",
+    "strip_p8_u32_64": "15679254acf0c17abd0a6edf59e7770287ae889ae67c3cfbaeccd7362a739353",
+    "strip_s8_u32_64": "920bbb1556db358424de41b15247b1550d6451fe2d9451d860c7bf3c27b24b02",
+    "falx_0_u32_64": "570cc88af4dee0fc699c6696865996c92d8da68f226283e30354fa5f57b9a082",
+    "falx_1_u32_64": "73eee61692bdb5053d64d7c5a00e7f8a7ba1e91df57ada4c94dfe9bc984d415c",
+    "falx_2_u32_64": "f11c978ee67f8ed18328ee07650af08eddd85bee70dcec0ec86f258a8cdd3b28",
+    "falx_3_u32_64": "fa5ffbb0f57db01d4fd04cd46148da44125be4559f6dbc305d4ea72e9ca8f6f8",
+    "accelerando_u32_64": "8aeae4489d078fd109d394dbed768957075b426cc396ef826e25b4f5a5f3613e",
+    "clang_u32_64": "729cd86a8ef680cb6b16713626304269673e32674ab29e8d656063a5ead14235",
+    "fixed_u32_64": "c75e193ebc2604c32d4c1bd8bb4691a940f67799eff13f1ea2493893cb44e0e3",
+    "strip_p1_i32_64": "b6fb1e7baba22a88b284f0e395dc929a32a2cb9311eab95d2ff09bdeba5e1820",
+    "strip_s1_i32_64": "b9dfc1a550f80d5b2e7c56e3b4d338b3a780f73158c73e4ebb8d1408de2bf3cf",
+    "strip_p2_i32_64": "a098ab21ca70f2b915d2bac53f101decb2b53becb71e6c86b70ade2b58332bc1",
+    "strip_s2_i32_64": "478ba5f720c208972595c260c341501511ec7091f26393727c63bf37230eed26",
+    "strip_p3_i32_64": "bdf5b96e3b33c060e625b392cc02a70f21db468f72649329d85c18a345cf2de3",
+    "strip_s3_i32_64": "7a823d585dd4449d3c1b243634e4dd173656a6839d3f36424e830d71d072ff9e",
+    "strip_p4_i32_64": "95f90784ba495f0b52e07e243955a9568718902ac91636f8ed52ae64f613e770",
+    "strip_s4_i32_64": "480cc6cc1e329944345d25750d8fa032b8029d05415f1956c04e57fe38baeb52",
+    "strip_p5_i32_64": "2ba3e31208ccc997dc11d011debc67eeb3d5e6ec7217118ce32b287735f65e3e",
+    "strip_s5_i32_64": "0a26e9f4e45015480176cd978e966c2d32baa22aec02495e7cb6ca80332b5740",
+    "strip_p6_i32_64": "2b00ffc1d13d114235a5a1cfc5b38bd3b3fc417ac491881f92ad3288cfb1b8e1",
+    "strip_s6_i32_64": "a6aff004ec85945614afdf4e038101409acf8ff8812ac6043cab8d0d8e020433",
+    "strip_p7_i32_64": "90444d05a625cf79c741283c9b1c162e4cc27316d005a131b8e972aae24273b7",
+    "strip_s7_i32_64": "12d31f26d1a47b79ad5ecc72b48e6642221025f0b08069f872f6fdac9d6df41b",
+    "strip_p8_i32_64": "d417d0b3913b0f0bbd9f98da7876f37133d911271b69a0d09fb9ca30639c5f1c",
+    "strip_s8_i32_64": "7f6f6888b02135824be7e8a3ac249847e1e0084dae3595b2f672aca7983dbecb",
+    "falx_0_i32_64": "5a4364a70cc50d61a9dd2dec603f1919b0e8dcebf512621bac69e817130a2634",
+    "falx_1_i32_64": "758613b456bde2afca5deb7ddd9fb6def50e63e9867b8f4733ae02baaebd5240",
+    "falx_2_i32_64": "407d2e505d6b80f147efeaca3ae9aca06bff9ac013a642530b4d892682527535",
+    "falx_3_i32_64": "c1f9546a99eb0130e0281c5c41007d23810bf544eee522f2389a5d0591de5ed3",
+    "accelerando_i32_64": "eb9f478d93e39dbcdc9f71bddac7f6044e633b857ea40e714c2c3fd61149a286",
+    "clang_i32_64": "095bef882c3218c491e10fdd01fef624e92d7a369bcd680541da9fff5813a2e3",
+    "fixed_i32_64": "915279934294d670b537651f45bf3582d832672f58187b5a5b90ed19a6411c98",
+    "neon": "9023098ea307c97482a8fe4a2fdb8ecb21ae5edf55406fd1c6c66a6117f78077",
+    "scalable": "6459d347a1d6bef5a03e8ac9a9c1f83bd95e3bcc1c580ce01350e790a956ed19",
+    "scatter": "2b9cc50b7e458100e708b3d5e3bd9916bcf51b989c10d2d51ccaceb52f32f7ac",
+    "weave": "cf52fad1bf34c48b04cc7b418b5b1002a43fcf8a531d41d391e793562e86ad9b",
+    "relay": "8667a0f16049a760eafbf7d0df898aebd129d848cfe5d885af2e694ef4b6ca3a"
+  },
+  "columns": [
+    "instructions",
+    "original",
+    "transfer_numerator",
+    "transfer_denominator"
+  ],
+  "predictions": {
+    "c7g.medium": {
+      "strip_p1_u8_16": [
+        1039,
+        288,
+        4206937,
+        8192
+      ],
+      "strip_s1_u8_16": [
+        1295,
+        320,
+        2631749,
+        4096
+      ],
+      "strip_p2_u8_16": [
+        943,
+        288,
+        4206937,
+        8192
+      ],
+      "strip_s2_u8_16": [
+        1199,
+        320,
+        2631749,
+        4096
+      ],
+      "strip_p3_u8_16": [
+        897,
+        283,
+        265026195,
+        524288
+      ],
+      "strip_s3_u8_16": [
+        1149,
+        315,
+        331600689,
+        524288
+      ],
+      "strip_p4_u8_16": [
+        895,
+        288,
+        4206765,
+        8192
+      ],
+      "strip_s4_u8_16": [
+        1151,
+        320,
+        5263503,
+        8192
+      ],
+      "strip_p5_u8_16": [
+        899,
+        292,
+        273439725,
+        524288
+      ],
+      "strip_s5_u8_16": [
+        1159,
+        325,
+        342127695,
+        524288
+      ],
+      "strip_p6_u8_16": [
+        906,
+        297,
+        138820671,
+        262144
+      ],
+      "strip_s6_u8_16": [
+        1170,
+        330,
+        5428005,
+        8192
+      ],
+      "strip_p7_u8_16": [
+        861,
+        283,
+        265021281,
+        524288
+      ],
+      "strip_s7_u8_16": [
+        1113,
+        315,
+        10362555,
+        16384
+      ],
+      "strip_p8_u8_16": [
+        871,
+        288,
+        4206687,
+        8192
+      ],
+      "strip_s8_u8_16": [
+        1127,
+        320,
+        164485,
+        256
+      ],
+      "falx_0_u8_16": [
+        648,
+        256,
+        266259,
+        1024
+      ],
+      "falx_1_u8_16": [
+        617,
+        256,
+        266259,
+        1024
+      ],
+      "falx_2_u8_16": [
+        601,
+        256,
+        1065073,
+        4096
+      ],
+      "falx_3_u8_16": [
+        593,
+        256,
+        1065097,
+        4096
+      ],
+      "strip_p1_i8_16": [
+        1039,
+        288,
+        4206937,
+        8192
+      ],
+      "strip_s1_i8_16": [
+        1295,
+        320,
+        2631749,
+        4096
+      ],
+      "strip_p2_i8_16": [
+        943,
+        288,
+        4206937,
+        8192
+      ],
+      "strip_s2_i8_16": [
+        1199,
+        320,
+        2631749,
+        4096
+      ],
+      "strip_p3_i8_16": [
+        897,
+        283,
+        265026195,
+        524288
+      ],
+      "strip_s3_i8_16": [
+        1149,
+        315,
+        331600689,
+        524288
+      ],
+      "strip_p4_i8_16": [
+        895,
+        288,
+        4206765,
+        8192
+      ],
+      "strip_s4_i8_16": [
+        1151,
+        320,
+        5263503,
+        8192
+      ],
+      "strip_p5_i8_16": [
+        899,
+        292,
+        273439725,
+        524288
+      ],
+      "strip_s5_i8_16": [
+        1159,
+        325,
+        342127695,
+        524288
+      ],
+      "strip_p6_i8_16": [
+        906,
+        297,
+        138820671,
+        262144
+      ],
+      "strip_s6_i8_16": [
+        1170,
+        330,
+        5428005,
+        8192
+      ],
+      "strip_p7_i8_16": [
+        861,
+        283,
+        265021281,
+        524288
+      ],
+      "strip_s7_i8_16": [
+        1113,
+        315,
+        10362555,
+        16384
+      ],
+      "strip_p8_i8_16": [
+        871,
+        288,
+        4206687,
+        8192
+      ],
+      "strip_s8_i8_16": [
+        1127,
+        320,
+        164485,
+        256
+      ],
+      "falx_0_i8_16": [
+        648,
+        256,
+        266259,
+        1024
+      ],
+      "falx_1_i8_16": [
+        617,
+        256,
+        266259,
+        1024
+      ],
+      "falx_2_i8_16": [
+        601,
+        256,
+        1065073,
+        4096
+      ],
+      "falx_3_i8_16": [
+        593,
+        256,
+        1065097,
+        4096
+      ],
+      "strip_p1_u8_32": [
+        1039,
+        288,
+        4206937,
+        8192
+      ],
+      "strip_s1_u8_32": [
+        1295,
+        320,
+        2631749,
+        4096
+      ],
+      "strip_p2_u8_32": [
+        943,
+        288,
+        4206937,
+        8192
+      ],
+      "strip_s2_u8_32": [
+        1199,
+        320,
+        2631749,
+        4096
+      ],
+      "strip_p3_u8_32": [
+        897,
+        283,
+        265026195,
+        524288
+      ],
+      "strip_s3_u8_32": [
+        1149,
+        315,
+        331600689,
+        524288
+      ],
+      "strip_p4_u8_32": [
+        895,
+        288,
+        4206765,
+        8192
+      ],
+      "strip_s4_u8_32": [
+        1151,
+        320,
+        5263503,
+        8192
+      ],
+      "strip_p5_u8_32": [
+        899,
+        292,
+        273439725,
+        524288
+      ],
+      "strip_s5_u8_32": [
+        1159,
+        325,
+        342127695,
+        524288
+      ],
+      "strip_p6_u8_32": [
+        906,
+        297,
+        138820671,
+        262144
+      ],
+      "strip_s6_u8_32": [
+        1170,
+        330,
+        5428005,
+        8192
+      ],
+      "strip_p7_u8_32": [
+        861,
+        283,
+        265021281,
+        524288
+      ],
+      "strip_s7_u8_32": [
+        1113,
+        315,
+        10362555,
+        16384
+      ],
+      "strip_p8_u8_32": [
+        871,
+        288,
+        4206687,
+        8192
+      ],
+      "strip_s8_u8_32": [
+        1127,
+        320,
+        164485,
+        256
+      ],
+      "falx_0_u8_32": [
+        648,
+        256,
+        266259,
+        1024
+      ],
+      "falx_1_u8_32": [
+        617,
+        256,
+        266259,
+        1024
+      ],
+      "falx_2_u8_32": [
+        601,
+        256,
+        1065073,
+        4096
+      ],
+      "falx_3_u8_32": [
+        593,
+        256,
+        1065097,
+        4096
+      ],
+      "strip_p1_i8_32": [
+        1039,
+        288,
+        4206937,
+        8192
+      ],
+      "strip_s1_i8_32": [
+        1295,
+        320,
+        2631749,
+        4096
+      ],
+      "strip_p2_i8_32": [
+        943,
+        288,
+        4206937,
+        8192
+      ],
+      "strip_s2_i8_32": [
+        1199,
+        320,
+        2631749,
+        4096
+      ],
+      "strip_p3_i8_32": [
+        897,
+        283,
+        265026195,
+        524288
+      ],
+      "strip_s3_i8_32": [
+        1149,
+        315,
+        331600689,
+        524288
+      ],
+      "strip_p4_i8_32": [
+        895,
+        288,
+        4206765,
+        8192
+      ],
+      "strip_s4_i8_32": [
+        1151,
+        320,
+        5263503,
+        8192
+      ],
+      "strip_p5_i8_32": [
+        899,
+        292,
+        273439725,
+        524288
+      ],
+      "strip_s5_i8_32": [
+        1159,
+        325,
+        342127695,
+        524288
+      ],
+      "strip_p6_i8_32": [
+        906,
+        297,
+        138820671,
+        262144
+      ],
+      "strip_s6_i8_32": [
+        1170,
+        330,
+        5428005,
+        8192
+      ],
+      "strip_p7_i8_32": [
+        861,
+        283,
+        265021281,
+        524288
+      ],
+      "strip_s7_i8_32": [
+        1113,
+        315,
+        10362555,
+        16384
+      ],
+      "strip_p8_i8_32": [
+        871,
+        288,
+        4206687,
+        8192
+      ],
+      "strip_s8_i8_32": [
+        1127,
+        320,
+        164485,
+        256
+      ],
+      "falx_0_i8_32": [
+        648,
+        256,
+        266259,
+        1024
+      ],
+      "falx_1_i8_32": [
+        617,
+        256,
+        266259,
+        1024
+      ],
+      "falx_2_i8_32": [
+        601,
+        256,
+        1065073,
+        4096
+      ],
+      "falx_3_i8_32": [
+        593,
+        256,
+        1065097,
+        4096
+      ],
+      "strip_p1_u16_32": [
+        1039,
+        288,
+        4206937,
+        8192
+      ],
+      "strip_s1_u16_32": [
+        1295,
+        320,
+        2631749,
+        4096
+      ],
+      "strip_p2_u16_32": [
+        943,
+        288,
+        4206937,
+        8192
+      ],
+      "strip_s2_u16_32": [
+        1199,
+        320,
+        2631749,
+        4096
+      ],
+      "strip_p3_u16_32": [
+        897,
+        283,
+        265026195,
+        524288
+      ],
+      "strip_s3_u16_32": [
+        1149,
+        315,
+        331600689,
+        524288
+      ],
+      "strip_p4_u16_32": [
+        895,
+        288,
+        4206765,
+        8192
+      ],
+      "strip_s4_u16_32": [
+        1151,
+        320,
+        5263503,
+        8192
+      ],
+      "strip_p5_u16_32": [
+        899,
+        292,
+        273439725,
+        524288
+      ],
+      "strip_s5_u16_32": [
+        1159,
+        325,
+        342127695,
+        524288
+      ],
+      "strip_p6_u16_32": [
+        906,
+        297,
+        138820671,
+        262144
+      ],
+      "strip_s6_u16_32": [
+        1170,
+        330,
+        5428005,
+        8192
+      ],
+      "strip_p7_u16_32": [
+        861,
+        283,
+        265021281,
+        524288
+      ],
+      "strip_s7_u16_32": [
+        1113,
+        315,
+        10362555,
+        16384
+      ],
+      "strip_p8_u16_32": [
+        871,
+        288,
+        4206687,
+        8192
+      ],
+      "strip_s8_u16_32": [
+        1127,
+        320,
+        164485,
+        256
+      ],
+      "falx_0_u16_32": [
+        648,
+        256,
+        266259,
+        1024
+      ],
+      "falx_1_u16_32": [
+        617,
+        256,
+        266259,
+        1024
+      ],
+      "falx_2_u16_32": [
+        601,
+        256,
+        1065073,
+        4096
+      ],
+      "falx_3_u16_32": [
+        593,
+        256,
+        1065097,
+        4096
+      ],
+      "strip_p1_i16_32": [
+        1039,
+        288,
+        4206937,
+        8192
+      ],
+      "strip_s1_i16_32": [
+        1295,
+        320,
+        2631749,
+        4096
+      ],
+      "strip_p2_i16_32": [
+        943,
+        288,
+        4206937,
+        8192
+      ],
+      "strip_s2_i16_32": [
+        1199,
+        320,
+        2631749,
+        4096
+      ],
+      "strip_p3_i16_32": [
+        897,
+        283,
+        265026195,
+        524288
+      ],
+      "strip_s3_i16_32": [
+        1149,
+        315,
+        331600689,
+        524288
+      ],
+      "strip_p4_i16_32": [
+        895,
+        288,
+        4206765,
+        8192
+      ],
+      "strip_s4_i16_32": [
+        1151,
+        320,
+        5263503,
+        8192
+      ],
+      "strip_p5_i16_32": [
+        899,
+        292,
+        273439725,
+        524288
+      ],
+      "strip_s5_i16_32": [
+        1159,
+        325,
+        342127695,
+        524288
+      ],
+      "strip_p6_i16_32": [
+        906,
+        297,
+        138820671,
+        262144
+      ],
+      "strip_s6_i16_32": [
+        1170,
+        330,
+        5428005,
+        8192
+      ],
+      "strip_p7_i16_32": [
+        861,
+        283,
+        265021281,
+        524288
+      ],
+      "strip_s7_i16_32": [
+        1113,
+        315,
+        10362555,
+        16384
+      ],
+      "strip_p8_i16_32": [
+        871,
+        288,
+        4206687,
+        8192
+      ],
+      "strip_s8_i16_32": [
+        1127,
+        320,
+        164485,
+        256
+      ],
+      "falx_0_i16_32": [
+        648,
+        256,
+        266259,
+        1024
+      ],
+      "falx_1_i16_32": [
+        617,
+        256,
+        266259,
+        1024
+      ],
+      "falx_2_i16_32": [
+        601,
+        256,
+        1065073,
+        4096
+      ],
+      "falx_3_i16_32": [
+        593,
+        256,
+        1065097,
+        4096
+      ],
+      "strip_p1_u8_64": [
+        1039,
+        288,
+        4206937,
+        8192
+      ],
+      "strip_s1_u8_64": [
+        1295,
+        320,
+        2631749,
+        4096
+      ],
+      "strip_p2_u8_64": [
+        943,
+        288,
+        4206937,
+        8192
+      ],
+      "strip_s2_u8_64": [
+        1199,
+        320,
+        2631749,
+        4096
+      ],
+      "strip_p3_u8_64": [
+        897,
+        283,
+        265026195,
+        524288
+      ],
+      "strip_s3_u8_64": [
+        1149,
+        315,
+        331600689,
+        524288
+      ],
+      "strip_p4_u8_64": [
+        895,
+        288,
+        4206765,
+        8192
+      ],
+      "strip_s4_u8_64": [
+        1151,
+        320,
+        5263503,
+        8192
+      ],
+      "strip_p5_u8_64": [
+        899,
+        292,
+        273439725,
+        524288
+      ],
+      "strip_s5_u8_64": [
+        1159,
+        325,
+        342127695,
+        524288
+      ],
+      "strip_p6_u8_64": [
+        906,
+        297,
+        138820671,
+        262144
+      ],
+      "strip_s6_u8_64": [
+        1170,
+        330,
+        5428005,
+        8192
+      ],
+      "strip_p7_u8_64": [
+        861,
+        283,
+        265021281,
+        524288
+      ],
+      "strip_s7_u8_64": [
+        1113,
+        315,
+        10362555,
+        16384
+      ],
+      "strip_p8_u8_64": [
+        871,
+        288,
+        4206687,
+        8192
+      ],
+      "strip_s8_u8_64": [
+        1127,
+        320,
+        164485,
+        256
+      ],
+      "falx_0_u8_64": [
+        648,
+        256,
+        266259,
+        1024
+      ],
+      "falx_1_u8_64": [
+        617,
+        256,
+        266259,
+        1024
+      ],
+      "falx_2_u8_64": [
+        601,
+        256,
+        1065073,
+        4096
+      ],
+      "falx_3_u8_64": [
+        593,
+        256,
+        1065097,
+        4096
+      ],
+      "strip_p1_i8_64": [
+        1039,
+        288,
+        4206937,
+        8192
+      ],
+      "strip_s1_i8_64": [
+        1295,
+        320,
+        2631749,
+        4096
+      ],
+      "strip_p2_i8_64": [
+        943,
+        288,
+        4206937,
+        8192
+      ],
+      "strip_s2_i8_64": [
+        1199,
+        320,
+        2631749,
+        4096
+      ],
+      "strip_p3_i8_64": [
+        897,
+        283,
+        265026195,
+        524288
+      ],
+      "strip_s3_i8_64": [
+        1149,
+        315,
+        331600689,
+        524288
+      ],
+      "strip_p4_i8_64": [
+        895,
+        288,
+        4206765,
+        8192
+      ],
+      "strip_s4_i8_64": [
+        1151,
+        320,
+        5263503,
+        8192
+      ],
+      "strip_p5_i8_64": [
+        899,
+        292,
+        273439725,
+        524288
+      ],
+      "strip_s5_i8_64": [
+        1159,
+        325,
+        342127695,
+        524288
+      ],
+      "strip_p6_i8_64": [
+        906,
+        297,
+        138820671,
+        262144
+      ],
+      "strip_s6_i8_64": [
+        1170,
+        330,
+        5428005,
+        8192
+      ],
+      "strip_p7_i8_64": [
+        861,
+        283,
+        265021281,
+        524288
+      ],
+      "strip_s7_i8_64": [
+        1113,
+        315,
+        10362555,
+        16384
+      ],
+      "strip_p8_i8_64": [
+        871,
+        288,
+        4206687,
+        8192
+      ],
+      "strip_s8_i8_64": [
+        1127,
+        320,
+        164485,
+        256
+      ],
+      "falx_0_i8_64": [
+        648,
+        256,
+        266259,
+        1024
+      ],
+      "falx_1_i8_64": [
+        617,
+        256,
+        266259,
+        1024
+      ],
+      "falx_2_i8_64": [
+        601,
+        256,
+        1065073,
+        4096
+      ],
+      "falx_3_i8_64": [
+        593,
+        256,
+        1065097,
+        4096
+      ],
+      "strip_p1_u16_64": [
+        1039,
+        288,
+        4206937,
+        8192
+      ],
+      "strip_s1_u16_64": [
+        1295,
+        320,
+        2631749,
+        4096
+      ],
+      "strip_p2_u16_64": [
+        943,
+        288,
+        4206937,
+        8192
+      ],
+      "strip_s2_u16_64": [
+        1199,
+        320,
+        2631749,
+        4096
+      ],
+      "strip_p3_u16_64": [
+        897,
+        283,
+        265026195,
+        524288
+      ],
+      "strip_s3_u16_64": [
+        1149,
+        315,
+        331600689,
+        524288
+      ],
+      "strip_p4_u16_64": [
+        895,
+        288,
+        4206765,
+        8192
+      ],
+      "strip_s4_u16_64": [
+        1151,
+        320,
+        5263503,
+        8192
+      ],
+      "strip_p5_u16_64": [
+        899,
+        292,
+        273439725,
+        524288
+      ],
+      "strip_s5_u16_64": [
+        1159,
+        325,
+        342127695,
+        524288
+      ],
+      "strip_p6_u16_64": [
+        906,
+        297,
+        138820671,
+        262144
+      ],
+      "strip_s6_u16_64": [
+        1170,
+        330,
+        5428005,
+        8192
+      ],
+      "strip_p7_u16_64": [
+        861,
+        283,
+        265021281,
+        524288
+      ],
+      "strip_s7_u16_64": [
+        1113,
+        315,
+        10362555,
+        16384
+      ],
+      "strip_p8_u16_64": [
+        871,
+        288,
+        4206687,
+        8192
+      ],
+      "strip_s8_u16_64": [
+        1127,
+        320,
+        164485,
+        256
+      ],
+      "falx_0_u16_64": [
+        648,
+        256,
+        266259,
+        1024
+      ],
+      "falx_1_u16_64": [
+        617,
+        256,
+        266259,
+        1024
+      ],
+      "falx_2_u16_64": [
+        601,
+        256,
+        1065073,
+        4096
+      ],
+      "falx_3_u16_64": [
+        593,
+        256,
+        1065097,
+        4096
+      ],
+      "strip_p1_i16_64": [
+        1039,
+        288,
+        4206937,
+        8192
+      ],
+      "strip_s1_i16_64": [
+        1295,
+        320,
+        2631749,
+        4096
+      ],
+      "strip_p2_i16_64": [
+        943,
+        288,
+        4206937,
+        8192
+      ],
+      "strip_s2_i16_64": [
+        1199,
+        320,
+        2631749,
+        4096
+      ],
+      "strip_p3_i16_64": [
+        897,
+        283,
+        265026195,
+        524288
+      ],
+      "strip_s3_i16_64": [
+        1149,
+        315,
+        331600689,
+        524288
+      ],
+      "strip_p4_i16_64": [
+        895,
+        288,
+        4206765,
+        8192
+      ],
+      "strip_s4_i16_64": [
+        1151,
+        320,
+        5263503,
+        8192
+      ],
+      "strip_p5_i16_64": [
+        899,
+        292,
+        273439725,
+        524288
+      ],
+      "strip_s5_i16_64": [
+        1159,
+        325,
+        342127695,
+        524288
+      ],
+      "strip_p6_i16_64": [
+        906,
+        297,
+        138820671,
+        262144
+      ],
+      "strip_s6_i16_64": [
+        1170,
+        330,
+        5428005,
+        8192
+      ],
+      "strip_p7_i16_64": [
+        861,
+        283,
+        265021281,
+        524288
+      ],
+      "strip_s7_i16_64": [
+        1113,
+        315,
+        10362555,
+        16384
+      ],
+      "strip_p8_i16_64": [
+        871,
+        288,
+        4206687,
+        8192
+      ],
+      "strip_s8_i16_64": [
+        1127,
+        320,
+        164485,
+        256
+      ],
+      "falx_0_i16_64": [
+        648,
+        256,
+        266259,
+        1024
+      ],
+      "falx_1_i16_64": [
+        617,
+        256,
+        266259,
+        1024
+      ],
+      "falx_2_i16_64": [
+        601,
+        256,
+        1065073,
+        4096
+      ],
+      "falx_3_i16_64": [
+        593,
+        256,
+        1065097,
+        4096
+      ],
+      "strip_p1_u32_64": [
+        1039,
+        288,
+        4206937,
+        8192
+      ],
+      "strip_s1_u32_64": [
+        1295,
+        320,
+        2631749,
+        4096
+      ],
+      "strip_p2_u32_64": [
+        943,
+        288,
+        4206937,
+        8192
+      ],
+      "strip_s2_u32_64": [
+        1199,
+        320,
+        2631749,
+        4096
+      ],
+      "strip_p3_u32_64": [
+        897,
+        283,
+        265026195,
+        524288
+      ],
+      "strip_s3_u32_64": [
+        1149,
+        315,
+        331600689,
+        524288
+      ],
+      "strip_p4_u32_64": [
+        895,
+        288,
+        4206765,
+        8192
+      ],
+      "strip_s4_u32_64": [
+        1151,
+        320,
+        5263503,
+        8192
+      ],
+      "strip_p5_u32_64": [
+        899,
+        292,
+        273439725,
+        524288
+      ],
+      "strip_s5_u32_64": [
+        1159,
+        325,
+        342127695,
+        524288
+      ],
+      "strip_p6_u32_64": [
+        906,
+        297,
+        138820671,
+        262144
+      ],
+      "strip_s6_u32_64": [
+        1170,
+        330,
+        5428005,
+        8192
+      ],
+      "strip_p7_u32_64": [
+        861,
+        283,
+        265021281,
+        524288
+      ],
+      "strip_s7_u32_64": [
+        1113,
+        315,
+        10362555,
+        16384
+      ],
+      "strip_p8_u32_64": [
+        871,
+        288,
+        4206687,
+        8192
+      ],
+      "strip_s8_u32_64": [
+        1127,
+        320,
+        164485,
+        256
+      ],
+      "falx_0_u32_64": [
+        648,
+        256,
+        266259,
+        1024
+      ],
+      "falx_1_u32_64": [
+        617,
+        256,
+        266259,
+        1024
+      ],
+      "falx_2_u32_64": [
+        601,
+        256,
+        1065073,
+        4096
+      ],
+      "falx_3_u32_64": [
+        593,
+        256,
+        1065097,
+        4096
+      ],
+      "strip_p1_i32_64": [
+        1039,
+        288,
+        4206937,
+        8192
+      ],
+      "strip_s1_i32_64": [
+        1295,
+        320,
+        2631749,
+        4096
+      ],
+      "strip_p2_i32_64": [
+        943,
+        288,
+        4206937,
+        8192
+      ],
+      "strip_s2_i32_64": [
+        1199,
+        320,
+        2631749,
+        4096
+      ],
+      "strip_p3_i32_64": [
+        897,
+        283,
+        265026195,
+        524288
+      ],
+      "strip_s3_i32_64": [
+        1149,
+        315,
+        331600689,
+        524288
+      ],
+      "strip_p4_i32_64": [
+        895,
+        288,
+        4206765,
+        8192
+      ],
+      "strip_s4_i32_64": [
+        1151,
+        320,
+        5263503,
+        8192
+      ],
+      "strip_p5_i32_64": [
+        899,
+        292,
+        273439725,
+        524288
+      ],
+      "strip_s5_i32_64": [
+        1159,
+        325,
+        342127695,
+        524288
+      ],
+      "strip_p6_i32_64": [
+        906,
+        297,
+        138820671,
+        262144
+      ],
+      "strip_s6_i32_64": [
+        1170,
+        330,
+        5428005,
+        8192
+      ],
+      "strip_p7_i32_64": [
+        861,
+        283,
+        265021281,
+        524288
+      ],
+      "strip_s7_i32_64": [
+        1113,
+        315,
+        10362555,
+        16384
+      ],
+      "strip_p8_i32_64": [
+        871,
+        288,
+        4206687,
+        8192
+      ],
+      "strip_s8_i32_64": [
+        1127,
+        320,
+        164485,
+        256
+      ],
+      "falx_0_i32_64": [
+        648,
+        256,
+        266259,
+        1024
+      ],
+      "falx_1_i32_64": [
+        617,
+        256,
+        266259,
+        1024
+      ],
+      "falx_2_i32_64": [
+        601,
+        256,
+        1065073,
+        4096
+      ],
+      "falx_3_i32_64": [
+        593,
+        256,
+        1065097,
+        4096
+      ]
+    },
+    "c8g.medium": {
+      "strip_p1_u8_16": [
+        1039,
+        288,
+        1365883,
+        4096
+      ],
+      "strip_s1_u8_16": [
+        1295,
+        320,
+        3368605,
+        8192
+      ],
+      "strip_p2_u8_16": [
+        943,
+        288,
+        1365883,
+        4096
+      ],
+      "strip_s2_u8_16": [
+        1199,
+        320,
+        3368605,
+        8192
+      ],
+      "strip_p3_u8_16": [
+        897,
+        283,
+        2578023,
+        8192
+      ],
+      "strip_s3_u8_16": [
+        1149,
+        315,
+        208804113,
+        524288
+      ],
+      "strip_p4_u8_16": [
+        895,
+        288,
+        40921,
+        128
+      ],
+      "strip_s4_u8_16": [
+        1151,
+        320,
+        3314351,
+        8192
+      ],
+      "strip_p5_u8_16": [
+        899,
+        292,
+        2659865,
+        8192
+      ],
+      "strip_s5_u8_16": [
+        1159,
+        325,
+        215432815,
+        524288
+      ],
+      "strip_p6_u8_16": [
+        906,
+        297,
+        21074559,
+        65536
+      ],
+      "strip_s6_u8_16": [
+        1170,
+        330,
+        108813375,
+        262144
+      ],
+      "strip_p7_u8_16": [
+        861,
+        283,
+        40233249,
+        131072
+      ],
+      "strip_s7_u8_16": [
+        1113,
+        315,
+        207734625,
+        524288
+      ],
+      "strip_p8_u8_16": [
+        871,
+        288,
+        638623,
+        2048
+      ],
+      "strip_s8_u8_16": [
+        1127,
+        320,
+        3297375,
+        8192
+      ],
+      "falx_0_u8_16": [
+        1288,
+        256,
+        3287247,
+        8192
+      ],
+      "falx_1_u8_16": [
+        1225,
+        256,
+        3287247,
+        8192
+      ],
+      "falx_2_u8_16": [
+        1193,
+        256,
+        1592849,
+        4096
+      ],
+      "falx_3_u8_16": [
+        1177,
+        256,
+        1591099,
+        4096
+      ],
+      "strip_p1_i8_16": [
+        1039,
+        288,
+        1365883,
+        4096
+      ],
+      "strip_s1_i8_16": [
+        1295,
+        320,
+        3368605,
+        8192
+      ],
+      "strip_p2_i8_16": [
+        943,
+        288,
+        1365883,
+        4096
+      ],
+      "strip_s2_i8_16": [
+        1199,
+        320,
+        3368605,
+        8192
+      ],
+      "strip_p3_i8_16": [
+        897,
+        283,
+        2578023,
+        8192
+      ],
+      "strip_s3_i8_16": [
+        1149,
+        315,
+        208804113,
+        524288
+      ],
+      "strip_p4_i8_16": [
+        895,
+        288,
+        40921,
+        128
+      ],
+      "strip_s4_i8_16": [
+        1151,
+        320,
+        3314351,
+        8192
+      ],
+      "strip_p5_i8_16": [
+        899,
+        292,
+        2659865,
+        8192
+      ],
+      "strip_s5_i8_16": [
+        1159,
+        325,
+        215432815,
+        524288
+      ],
+      "strip_p6_i8_16": [
+        906,
+        297,
+        21074559,
+        65536
+      ],
+      "strip_s6_i8_16": [
+        1170,
+        330,
+        108813375,
+        262144
+      ],
+      "strip_p7_i8_16": [
+        861,
+        283,
+        40233249,
+        131072
+      ],
+      "strip_s7_i8_16": [
+        1113,
+        315,
+        207734625,
+        524288
+      ],
+      "strip_p8_i8_16": [
+        871,
+        288,
+        638623,
+        2048
+      ],
+      "strip_s8_i8_16": [
+        1127,
+        320,
+        3297375,
+        8192
+      ],
+      "falx_0_i8_16": [
+        1288,
+        256,
+        3287247,
+        8192
+      ],
+      "falx_1_i8_16": [
+        1225,
+        256,
+        3287247,
+        8192
+      ],
+      "falx_2_i8_16": [
+        1193,
+        256,
+        1592849,
+        4096
+      ],
+      "falx_3_i8_16": [
+        1177,
+        256,
+        1591099,
+        4096
+      ],
+      "strip_p1_u8_32": [
+        1039,
+        288,
+        1365883,
+        4096
+      ],
+      "strip_s1_u8_32": [
+        1295,
+        320,
+        3368605,
+        8192
+      ],
+      "strip_p2_u8_32": [
+        943,
+        288,
+        1365883,
+        4096
+      ],
+      "strip_s2_u8_32": [
+        1199,
+        320,
+        3368605,
+        8192
+      ],
+      "strip_p3_u8_32": [
+        897,
+        283,
+        2578023,
+        8192
+      ],
+      "strip_s3_u8_32": [
+        1149,
+        315,
+        208804113,
+        524288
+      ],
+      "strip_p4_u8_32": [
+        895,
+        288,
+        40921,
+        128
+      ],
+      "strip_s4_u8_32": [
+        1151,
+        320,
+        3314351,
+        8192
+      ],
+      "strip_p5_u8_32": [
+        899,
+        292,
+        2659865,
+        8192
+      ],
+      "strip_s5_u8_32": [
+        1159,
+        325,
+        215432815,
+        524288
+      ],
+      "strip_p6_u8_32": [
+        906,
+        297,
+        21074559,
+        65536
+      ],
+      "strip_s6_u8_32": [
+        1170,
+        330,
+        108813375,
+        262144
+      ],
+      "strip_p7_u8_32": [
+        861,
+        283,
+        40233249,
+        131072
+      ],
+      "strip_s7_u8_32": [
+        1113,
+        315,
+        207734625,
+        524288
+      ],
+      "strip_p8_u8_32": [
+        871,
+        288,
+        638623,
+        2048
+      ],
+      "strip_s8_u8_32": [
+        1127,
+        320,
+        3297375,
+        8192
+      ],
+      "falx_0_u8_32": [
+        1288,
+        256,
+        3287247,
+        8192
+      ],
+      "falx_1_u8_32": [
+        1225,
+        256,
+        3287247,
+        8192
+      ],
+      "falx_2_u8_32": [
+        1193,
+        256,
+        1592849,
+        4096
+      ],
+      "falx_3_u8_32": [
+        1177,
+        256,
+        1591099,
+        4096
+      ],
+      "strip_p1_i8_32": [
+        1039,
+        288,
+        1365883,
+        4096
+      ],
+      "strip_s1_i8_32": [
+        1295,
+        320,
+        3368605,
+        8192
+      ],
+      "strip_p2_i8_32": [
+        943,
+        288,
+        1365883,
+        4096
+      ],
+      "strip_s2_i8_32": [
+        1199,
+        320,
+        3368605,
+        8192
+      ],
+      "strip_p3_i8_32": [
+        897,
+        283,
+        2578023,
+        8192
+      ],
+      "strip_s3_i8_32": [
+        1149,
+        315,
+        208804113,
+        524288
+      ],
+      "strip_p4_i8_32": [
+        895,
+        288,
+        40921,
+        128
+      ],
+      "strip_s4_i8_32": [
+        1151,
+        320,
+        3314351,
+        8192
+      ],
+      "strip_p5_i8_32": [
+        899,
+        292,
+        2659865,
+        8192
+      ],
+      "strip_s5_i8_32": [
+        1159,
+        325,
+        215432815,
+        524288
+      ],
+      "strip_p6_i8_32": [
+        906,
+        297,
+        21074559,
+        65536
+      ],
+      "strip_s6_i8_32": [
+        1170,
+        330,
+        108813375,
+        262144
+      ],
+      "strip_p7_i8_32": [
+        861,
+        283,
+        40233249,
+        131072
+      ],
+      "strip_s7_i8_32": [
+        1113,
+        315,
+        207734625,
+        524288
+      ],
+      "strip_p8_i8_32": [
+        871,
+        288,
+        638623,
+        2048
+      ],
+      "strip_s8_i8_32": [
+        1127,
+        320,
+        3297375,
+        8192
+      ],
+      "falx_0_i8_32": [
+        1288,
+        256,
+        3287247,
+        8192
+      ],
+      "falx_1_i8_32": [
+        1225,
+        256,
+        3287247,
+        8192
+      ],
+      "falx_2_i8_32": [
+        1193,
+        256,
+        1592849,
+        4096
+      ],
+      "falx_3_i8_32": [
+        1177,
+        256,
+        1591099,
+        4096
+      ],
+      "strip_p1_u16_32": [
+        1039,
+        288,
+        1365883,
+        4096
+      ],
+      "strip_s1_u16_32": [
+        1295,
+        320,
+        3368605,
+        8192
+      ],
+      "strip_p2_u16_32": [
+        943,
+        288,
+        1365883,
+        4096
+      ],
+      "strip_s2_u16_32": [
+        1199,
+        320,
+        3368605,
+        8192
+      ],
+      "strip_p3_u16_32": [
+        897,
+        283,
+        2578023,
+        8192
+      ],
+      "strip_s3_u16_32": [
+        1149,
+        315,
+        208804113,
+        524288
+      ],
+      "strip_p4_u16_32": [
+        895,
+        288,
+        40921,
+        128
+      ],
+      "strip_s4_u16_32": [
+        1151,
+        320,
+        3314351,
+        8192
+      ],
+      "strip_p5_u16_32": [
+        899,
+        292,
+        2659865,
+        8192
+      ],
+      "strip_s5_u16_32": [
+        1159,
+        325,
+        215432815,
+        524288
+      ],
+      "strip_p6_u16_32": [
+        906,
+        297,
+        21074559,
+        65536
+      ],
+      "strip_s6_u16_32": [
+        1170,
+        330,
+        108813375,
+        262144
+      ],
+      "strip_p7_u16_32": [
+        861,
+        283,
+        40233249,
+        131072
+      ],
+      "strip_s7_u16_32": [
+        1113,
+        315,
+        207734625,
+        524288
+      ],
+      "strip_p8_u16_32": [
+        871,
+        288,
+        638623,
+        2048
+      ],
+      "strip_s8_u16_32": [
+        1127,
+        320,
+        3297375,
+        8192
+      ],
+      "falx_0_u16_32": [
+        1288,
+        256,
+        3287247,
+        8192
+      ],
+      "falx_1_u16_32": [
+        1225,
+        256,
+        3287247,
+        8192
+      ],
+      "falx_2_u16_32": [
+        1193,
+        256,
+        1592849,
+        4096
+      ],
+      "falx_3_u16_32": [
+        1177,
+        256,
+        1591099,
+        4096
+      ],
+      "strip_p1_i16_32": [
+        1039,
+        288,
+        1365883,
+        4096
+      ],
+      "strip_s1_i16_32": [
+        1295,
+        320,
+        3368605,
+        8192
+      ],
+      "strip_p2_i16_32": [
+        943,
+        288,
+        1365883,
+        4096
+      ],
+      "strip_s2_i16_32": [
+        1199,
+        320,
+        3368605,
+        8192
+      ],
+      "strip_p3_i16_32": [
+        897,
+        283,
+        2578023,
+        8192
+      ],
+      "strip_s3_i16_32": [
+        1149,
+        315,
+        208804113,
+        524288
+      ],
+      "strip_p4_i16_32": [
+        895,
+        288,
+        40921,
+        128
+      ],
+      "strip_s4_i16_32": [
+        1151,
+        320,
+        3314351,
+        8192
+      ],
+      "strip_p5_i16_32": [
+        899,
+        292,
+        2659865,
+        8192
+      ],
+      "strip_s5_i16_32": [
+        1159,
+        325,
+        215432815,
+        524288
+      ],
+      "strip_p6_i16_32": [
+        906,
+        297,
+        21074559,
+        65536
+      ],
+      "strip_s6_i16_32": [
+        1170,
+        330,
+        108813375,
+        262144
+      ],
+      "strip_p7_i16_32": [
+        861,
+        283,
+        40233249,
+        131072
+      ],
+      "strip_s7_i16_32": [
+        1113,
+        315,
+        207734625,
+        524288
+      ],
+      "strip_p8_i16_32": [
+        871,
+        288,
+        638623,
+        2048
+      ],
+      "strip_s8_i16_32": [
+        1127,
+        320,
+        3297375,
+        8192
+      ],
+      "falx_0_i16_32": [
+        1288,
+        256,
+        3287247,
+        8192
+      ],
+      "falx_1_i16_32": [
+        1225,
+        256,
+        3287247,
+        8192
+      ],
+      "falx_2_i16_32": [
+        1193,
+        256,
+        1592849,
+        4096
+      ],
+      "falx_3_i16_32": [
+        1177,
+        256,
+        1591099,
+        4096
+      ],
+      "strip_p1_u8_64": [
+        1039,
+        288,
+        1365883,
+        4096
+      ],
+      "strip_s1_u8_64": [
+        1295,
+        320,
+        3368605,
+        8192
+      ],
+      "strip_p2_u8_64": [
+        943,
+        288,
+        1365883,
+        4096
+      ],
+      "strip_s2_u8_64": [
+        1199,
+        320,
+        3368605,
+        8192
+      ],
+      "strip_p3_u8_64": [
+        897,
+        283,
+        2578023,
+        8192
+      ],
+      "strip_s3_u8_64": [
+        1149,
+        315,
+        208804113,
+        524288
+      ],
+      "strip_p4_u8_64": [
+        895,
+        288,
+        40921,
+        128
+      ],
+      "strip_s4_u8_64": [
+        1151,
+        320,
+        3314351,
+        8192
+      ],
+      "strip_p5_u8_64": [
+        899,
+        292,
+        2659865,
+        8192
+      ],
+      "strip_s5_u8_64": [
+        1159,
+        325,
+        215432815,
+        524288
+      ],
+      "strip_p6_u8_64": [
+        906,
+        297,
+        21074559,
+        65536
+      ],
+      "strip_s6_u8_64": [
+        1170,
+        330,
+        108813375,
+        262144
+      ],
+      "strip_p7_u8_64": [
+        861,
+        283,
+        40233249,
+        131072
+      ],
+      "strip_s7_u8_64": [
+        1113,
+        315,
+        207734625,
+        524288
+      ],
+      "strip_p8_u8_64": [
+        871,
+        288,
+        638623,
+        2048
+      ],
+      "strip_s8_u8_64": [
+        1127,
+        320,
+        3297375,
+        8192
+      ],
+      "falx_0_u8_64": [
+        1288,
+        256,
+        3287247,
+        8192
+      ],
+      "falx_1_u8_64": [
+        1225,
+        256,
+        3287247,
+        8192
+      ],
+      "falx_2_u8_64": [
+        1193,
+        256,
+        1592849,
+        4096
+      ],
+      "falx_3_u8_64": [
+        1177,
+        256,
+        1591099,
+        4096
+      ],
+      "strip_p1_i8_64": [
+        1039,
+        288,
+        1365883,
+        4096
+      ],
+      "strip_s1_i8_64": [
+        1295,
+        320,
+        3368605,
+        8192
+      ],
+      "strip_p2_i8_64": [
+        943,
+        288,
+        1365883,
+        4096
+      ],
+      "strip_s2_i8_64": [
+        1199,
+        320,
+        3368605,
+        8192
+      ],
+      "strip_p3_i8_64": [
+        897,
+        283,
+        2578023,
+        8192
+      ],
+      "strip_s3_i8_64": [
+        1149,
+        315,
+        208804113,
+        524288
+      ],
+      "strip_p4_i8_64": [
+        895,
+        288,
+        40921,
+        128
+      ],
+      "strip_s4_i8_64": [
+        1151,
+        320,
+        3314351,
+        8192
+      ],
+      "strip_p5_i8_64": [
+        899,
+        292,
+        2659865,
+        8192
+      ],
+      "strip_s5_i8_64": [
+        1159,
+        325,
+        215432815,
+        524288
+      ],
+      "strip_p6_i8_64": [
+        906,
+        297,
+        21074559,
+        65536
+      ],
+      "strip_s6_i8_64": [
+        1170,
+        330,
+        108813375,
+        262144
+      ],
+      "strip_p7_i8_64": [
+        861,
+        283,
+        40233249,
+        131072
+      ],
+      "strip_s7_i8_64": [
+        1113,
+        315,
+        207734625,
+        524288
+      ],
+      "strip_p8_i8_64": [
+        871,
+        288,
+        638623,
+        2048
+      ],
+      "strip_s8_i8_64": [
+        1127,
+        320,
+        3297375,
+        8192
+      ],
+      "falx_0_i8_64": [
+        1288,
+        256,
+        3287247,
+        8192
+      ],
+      "falx_1_i8_64": [
+        1225,
+        256,
+        3287247,
+        8192
+      ],
+      "falx_2_i8_64": [
+        1193,
+        256,
+        1592849,
+        4096
+      ],
+      "falx_3_i8_64": [
+        1177,
+        256,
+        1591099,
+        4096
+      ],
+      "strip_p1_u16_64": [
+        1039,
+        288,
+        1365883,
+        4096
+      ],
+      "strip_s1_u16_64": [
+        1295,
+        320,
+        3368605,
+        8192
+      ],
+      "strip_p2_u16_64": [
+        943,
+        288,
+        1365883,
+        4096
+      ],
+      "strip_s2_u16_64": [
+        1199,
+        320,
+        3368605,
+        8192
+      ],
+      "strip_p3_u16_64": [
+        897,
+        283,
+        2578023,
+        8192
+      ],
+      "strip_s3_u16_64": [
+        1149,
+        315,
+        208804113,
+        524288
+      ],
+      "strip_p4_u16_64": [
+        895,
+        288,
+        40921,
+        128
+      ],
+      "strip_s4_u16_64": [
+        1151,
+        320,
+        3314351,
+        8192
+      ],
+      "strip_p5_u16_64": [
+        899,
+        292,
+        2659865,
+        8192
+      ],
+      "strip_s5_u16_64": [
+        1159,
+        325,
+        215432815,
+        524288
+      ],
+      "strip_p6_u16_64": [
+        906,
+        297,
+        21074559,
+        65536
+      ],
+      "strip_s6_u16_64": [
+        1170,
+        330,
+        108813375,
+        262144
+      ],
+      "strip_p7_u16_64": [
+        861,
+        283,
+        40233249,
+        131072
+      ],
+      "strip_s7_u16_64": [
+        1113,
+        315,
+        207734625,
+        524288
+      ],
+      "strip_p8_u16_64": [
+        871,
+        288,
+        638623,
+        2048
+      ],
+      "strip_s8_u16_64": [
+        1127,
+        320,
+        3297375,
+        8192
+      ],
+      "falx_0_u16_64": [
+        1288,
+        256,
+        3287247,
+        8192
+      ],
+      "falx_1_u16_64": [
+        1225,
+        256,
+        3287247,
+        8192
+      ],
+      "falx_2_u16_64": [
+        1193,
+        256,
+        1592849,
+        4096
+      ],
+      "falx_3_u16_64": [
+        1177,
+        256,
+        1591099,
+        4096
+      ],
+      "strip_p1_i16_64": [
+        1039,
+        288,
+        1365883,
+        4096
+      ],
+      "strip_s1_i16_64": [
+        1295,
+        320,
+        3368605,
+        8192
+      ],
+      "strip_p2_i16_64": [
+        943,
+        288,
+        1365883,
+        4096
+      ],
+      "strip_s2_i16_64": [
+        1199,
+        320,
+        3368605,
+        8192
+      ],
+      "strip_p3_i16_64": [
+        897,
+        283,
+        2578023,
+        8192
+      ],
+      "strip_s3_i16_64": [
+        1149,
+        315,
+        208804113,
+        524288
+      ],
+      "strip_p4_i16_64": [
+        895,
+        288,
+        40921,
+        128
+      ],
+      "strip_s4_i16_64": [
+        1151,
+        320,
+        3314351,
+        8192
+      ],
+      "strip_p5_i16_64": [
+        899,
+        292,
+        2659865,
+        8192
+      ],
+      "strip_s5_i16_64": [
+        1159,
+        325,
+        215432815,
+        524288
+      ],
+      "strip_p6_i16_64": [
+        906,
+        297,
+        21074559,
+        65536
+      ],
+      "strip_s6_i16_64": [
+        1170,
+        330,
+        108813375,
+        262144
+      ],
+      "strip_p7_i16_64": [
+        861,
+        283,
+        40233249,
+        131072
+      ],
+      "strip_s7_i16_64": [
+        1113,
+        315,
+        207734625,
+        524288
+      ],
+      "strip_p8_i16_64": [
+        871,
+        288,
+        638623,
+        2048
+      ],
+      "strip_s8_i16_64": [
+        1127,
+        320,
+        3297375,
+        8192
+      ],
+      "falx_0_i16_64": [
+        1288,
+        256,
+        3287247,
+        8192
+      ],
+      "falx_1_i16_64": [
+        1225,
+        256,
+        3287247,
+        8192
+      ],
+      "falx_2_i16_64": [
+        1193,
+        256,
+        1592849,
+        4096
+      ],
+      "falx_3_i16_64": [
+        1177,
+        256,
+        1591099,
+        4096
+      ],
+      "strip_p1_u32_64": [
+        1039,
+        288,
+        1365883,
+        4096
+      ],
+      "strip_s1_u32_64": [
+        1295,
+        320,
+        3368605,
+        8192
+      ],
+      "strip_p2_u32_64": [
+        943,
+        288,
+        1365883,
+        4096
+      ],
+      "strip_s2_u32_64": [
+        1199,
+        320,
+        3368605,
+        8192
+      ],
+      "strip_p3_u32_64": [
+        897,
+        283,
+        2578023,
+        8192
+      ],
+      "strip_s3_u32_64": [
+        1149,
+        315,
+        208804113,
+        524288
+      ],
+      "strip_p4_u32_64": [
+        895,
+        288,
+        40921,
+        128
+      ],
+      "strip_s4_u32_64": [
+        1151,
+        320,
+        3314351,
+        8192
+      ],
+      "strip_p5_u32_64": [
+        899,
+        292,
+        2659865,
+        8192
+      ],
+      "strip_s5_u32_64": [
+        1159,
+        325,
+        215432815,
+        524288
+      ],
+      "strip_p6_u32_64": [
+        906,
+        297,
+        21074559,
+        65536
+      ],
+      "strip_s6_u32_64": [
+        1170,
+        330,
+        108813375,
+        262144
+      ],
+      "strip_p7_u32_64": [
+        861,
+        283,
+        40233249,
+        131072
+      ],
+      "strip_s7_u32_64": [
+        1113,
+        315,
+        207734625,
+        524288
+      ],
+      "strip_p8_u32_64": [
+        871,
+        288,
+        638623,
+        2048
+      ],
+      "strip_s8_u32_64": [
+        1127,
+        320,
+        3297375,
+        8192
+      ],
+      "falx_0_u32_64": [
+        1288,
+        256,
+        3287247,
+        8192
+      ],
+      "falx_1_u32_64": [
+        1225,
+        256,
+        3287247,
+        8192
+      ],
+      "falx_2_u32_64": [
+        1193,
+        256,
+        1592849,
+        4096
+      ],
+      "falx_3_u32_64": [
+        1177,
+        256,
+        1591099,
+        4096
+      ],
+      "strip_p1_i32_64": [
+        1039,
+        288,
+        1365883,
+        4096
+      ],
+      "strip_s1_i32_64": [
+        1295,
+        320,
+        3368605,
+        8192
+      ],
+      "strip_p2_i32_64": [
+        943,
+        288,
+        1365883,
+        4096
+      ],
+      "strip_s2_i32_64": [
+        1199,
+        320,
+        3368605,
+        8192
+      ],
+      "strip_p3_i32_64": [
+        897,
+        283,
+        2578023,
+        8192
+      ],
+      "strip_s3_i32_64": [
+        1149,
+        315,
+        208804113,
+        524288
+      ],
+      "strip_p4_i32_64": [
+        895,
+        288,
+        40921,
+        128
+      ],
+      "strip_s4_i32_64": [
+        1151,
+        320,
+        3314351,
+        8192
+      ],
+      "strip_p5_i32_64": [
+        899,
+        292,
+        2659865,
+        8192
+      ],
+      "strip_s5_i32_64": [
+        1159,
+        325,
+        215432815,
+        524288
+      ],
+      "strip_p6_i32_64": [
+        906,
+        297,
+        21074559,
+        65536
+      ],
+      "strip_s6_i32_64": [
+        1170,
+        330,
+        108813375,
+        262144
+      ],
+      "strip_p7_i32_64": [
+        861,
+        283,
+        40233249,
+        131072
+      ],
+      "strip_s7_i32_64": [
+        1113,
+        315,
+        207734625,
+        524288
+      ],
+      "strip_p8_i32_64": [
+        871,
+        288,
+        638623,
+        2048
+      ],
+      "strip_s8_i32_64": [
+        1127,
+        320,
+        3297375,
+        8192
+      ],
+      "falx_0_i32_64": [
+        1288,
+        256,
+        3287247,
+        8192
+      ],
+      "falx_1_i32_64": [
+        1225,
+        256,
+        3287247,
+        8192
+      ],
+      "falx_2_i32_64": [
+        1193,
+        256,
+        1592849,
+        4096
+      ],
+      "falx_3_i32_64": [
+        1177,
+        256,
+        1591099,
+        4096
+      ]
+    },
+    "c9g.medium": {
+      "strip_p1_u8_16": [
+        1039,
+        288,
+        2216523,
+        8192
+      ],
+      "strip_s1_u8_16": [
+        1295,
+        320,
+        2336351,
+        8192
+      ],
+      "strip_p2_u8_16": [
+        943,
+        288,
+        2216523,
+        8192
+      ],
+      "strip_s2_u8_16": [
+        1199,
+        320,
+        2336351,
+        8192
+      ],
+      "strip_p3_u8_16": [
+        897,
+        283,
+        134622369,
+        524288
+      ],
+      "strip_s3_u8_16": [
+        1149,
+        315,
+        73136007,
+        262144
+      ],
+      "strip_p4_u8_16": [
+        895,
+        288,
+        2136863,
+        8192
+      ],
+      "strip_s4_u8_16": [
+        1151,
+        320,
+        1160889,
+        4096
+      ],
+      "strip_p5_u8_16": [
+        899,
+        292,
+        138896095,
+        524288
+      ],
+      "strip_s5_u8_16": [
+        1159,
+        325,
+        75457785,
+        262144
+      ],
+      "strip_p6_u8_16": [
+        906,
+        297,
+        8653095,
+        32768
+      ],
+      "strip_s6_u8_16": [
+        1170,
+        330,
+        77084337,
+        262144
+      ],
+      "strip_p7_u8_16": [
+        861,
+        283,
+        16519545,
+        65536
+      ],
+      "strip_s7_u8_16": [
+        1113,
+        315,
+        147161007,
+        524288
+      ],
+      "strip_p8_u8_16": [
+        871,
+        288,
+        262215,
+        1024
+      ],
+      "strip_s8_u8_16": [
+        1127,
+        320,
+        2335889,
+        8192
+      ],
+      "falx_0_u8_16": [
+        1288,
+        256,
+        2638083,
+        8192
+      ],
+      "falx_1_u8_16": [
+        1225,
+        256,
+        2638083,
+        8192
+      ],
+      "falx_2_u8_16": [
+        1193,
+        256,
+        313725,
+        1024
+      ],
+      "falx_3_u8_16": [
+        1177,
+        256,
+        2568489,
+        8192
+      ],
+      "strip_p1_i8_16": [
+        1039,
+        288,
+        2216523,
+        8192
+      ],
+      "strip_s1_i8_16": [
+        1295,
+        320,
+        2336351,
+        8192
+      ],
+      "strip_p2_i8_16": [
+        943,
+        288,
+        2216523,
+        8192
+      ],
+      "strip_s2_i8_16": [
+        1199,
+        320,
+        2336351,
+        8192
+      ],
+      "strip_p3_i8_16": [
+        897,
+        283,
+        134622369,
+        524288
+      ],
+      "strip_s3_i8_16": [
+        1149,
+        315,
+        73136007,
+        262144
+      ],
+      "strip_p4_i8_16": [
+        895,
+        288,
+        2136863,
+        8192
+      ],
+      "strip_s4_i8_16": [
+        1151,
+        320,
+        1160889,
+        4096
+      ],
+      "strip_p5_i8_16": [
+        899,
+        292,
+        138896095,
+        524288
+      ],
+      "strip_s5_i8_16": [
+        1159,
+        325,
+        75457785,
+        262144
+      ],
+      "strip_p6_i8_16": [
+        906,
+        297,
+        8653095,
+        32768
+      ],
+      "strip_s6_i8_16": [
+        1170,
+        330,
+        77084337,
+        262144
+      ],
+      "strip_p7_i8_16": [
+        861,
+        283,
+        16519545,
+        65536
+      ],
+      "strip_s7_i8_16": [
+        1113,
+        315,
+        147161007,
+        524288
+      ],
+      "strip_p8_i8_16": [
+        871,
+        288,
+        262215,
+        1024
+      ],
+      "strip_s8_i8_16": [
+        1127,
+        320,
+        2335889,
+        8192
+      ],
+      "falx_0_i8_16": [
+        1288,
+        256,
+        2638083,
+        8192
+      ],
+      "falx_1_i8_16": [
+        1225,
+        256,
+        2638083,
+        8192
+      ],
+      "falx_2_i8_16": [
+        1193,
+        256,
+        313725,
+        1024
+      ],
+      "falx_3_i8_16": [
+        1177,
+        256,
+        2568489,
+        8192
+      ],
+      "strip_p1_u8_32": [
+        1039,
+        288,
+        2216523,
+        8192
+      ],
+      "strip_s1_u8_32": [
+        1295,
+        320,
+        2336351,
+        8192
+      ],
+      "strip_p2_u8_32": [
+        943,
+        288,
+        2216523,
+        8192
+      ],
+      "strip_s2_u8_32": [
+        1199,
+        320,
+        2336351,
+        8192
+      ],
+      "strip_p3_u8_32": [
+        897,
+        283,
+        134622369,
+        524288
+      ],
+      "strip_s3_u8_32": [
+        1149,
+        315,
+        73136007,
+        262144
+      ],
+      "strip_p4_u8_32": [
+        895,
+        288,
+        2136863,
+        8192
+      ],
+      "strip_s4_u8_32": [
+        1151,
+        320,
+        1160889,
+        4096
+      ],
+      "strip_p5_u8_32": [
+        899,
+        292,
+        138896095,
+        524288
+      ],
+      "strip_s5_u8_32": [
+        1159,
+        325,
+        75457785,
+        262144
+      ],
+      "strip_p6_u8_32": [
+        906,
+        297,
+        8653095,
+        32768
+      ],
+      "strip_s6_u8_32": [
+        1170,
+        330,
+        77084337,
+        262144
+      ],
+      "strip_p7_u8_32": [
+        861,
+        283,
+        16519545,
+        65536
+      ],
+      "strip_s7_u8_32": [
+        1113,
+        315,
+        147161007,
+        524288
+      ],
+      "strip_p8_u8_32": [
+        871,
+        288,
+        262215,
+        1024
+      ],
+      "strip_s8_u8_32": [
+        1127,
+        320,
+        2335889,
+        8192
+      ],
+      "falx_0_u8_32": [
+        1288,
+        256,
+        2638083,
+        8192
+      ],
+      "falx_1_u8_32": [
+        1225,
+        256,
+        2638083,
+        8192
+      ],
+      "falx_2_u8_32": [
+        1193,
+        256,
+        313725,
+        1024
+      ],
+      "falx_3_u8_32": [
+        1177,
+        256,
+        2568489,
+        8192
+      ],
+      "strip_p1_i8_32": [
+        1039,
+        288,
+        2216523,
+        8192
+      ],
+      "strip_s1_i8_32": [
+        1295,
+        320,
+        2336351,
+        8192
+      ],
+      "strip_p2_i8_32": [
+        943,
+        288,
+        2216523,
+        8192
+      ],
+      "strip_s2_i8_32": [
+        1199,
+        320,
+        2336351,
+        8192
+      ],
+      "strip_p3_i8_32": [
+        897,
+        283,
+        134622369,
+        524288
+      ],
+      "strip_s3_i8_32": [
+        1149,
+        315,
+        73136007,
+        262144
+      ],
+      "strip_p4_i8_32": [
+        895,
+        288,
+        2136863,
+        8192
+      ],
+      "strip_s4_i8_32": [
+        1151,
+        320,
+        1160889,
+        4096
+      ],
+      "strip_p5_i8_32": [
+        899,
+        292,
+        138896095,
+        524288
+      ],
+      "strip_s5_i8_32": [
+        1159,
+        325,
+        75457785,
+        262144
+      ],
+      "strip_p6_i8_32": [
+        906,
+        297,
+        8653095,
+        32768
+      ],
+      "strip_s6_i8_32": [
+        1170,
+        330,
+        77084337,
+        262144
+      ],
+      "strip_p7_i8_32": [
+        861,
+        283,
+        16519545,
+        65536
+      ],
+      "strip_s7_i8_32": [
+        1113,
+        315,
+        147161007,
+        524288
+      ],
+      "strip_p8_i8_32": [
+        871,
+        288,
+        262215,
+        1024
+      ],
+      "strip_s8_i8_32": [
+        1127,
+        320,
+        2335889,
+        8192
+      ],
+      "falx_0_i8_32": [
+        1288,
+        256,
+        2638083,
+        8192
+      ],
+      "falx_1_i8_32": [
+        1225,
+        256,
+        2638083,
+        8192
+      ],
+      "falx_2_i8_32": [
+        1193,
+        256,
+        313725,
+        1024
+      ],
+      "falx_3_i8_32": [
+        1177,
+        256,
+        2568489,
+        8192
+      ],
+      "strip_p1_u16_32": [
+        1039,
+        288,
+        2216523,
+        8192
+      ],
+      "strip_s1_u16_32": [
+        1295,
+        320,
+        2336351,
+        8192
+      ],
+      "strip_p2_u16_32": [
+        943,
+        288,
+        2216523,
+        8192
+      ],
+      "strip_s2_u16_32": [
+        1199,
+        320,
+        2336351,
+        8192
+      ],
+      "strip_p3_u16_32": [
+        897,
+        283,
+        134622369,
+        524288
+      ],
+      "strip_s3_u16_32": [
+        1149,
+        315,
+        73136007,
+        262144
+      ],
+      "strip_p4_u16_32": [
+        895,
+        288,
+        2136863,
+        8192
+      ],
+      "strip_s4_u16_32": [
+        1151,
+        320,
+        1160889,
+        4096
+      ],
+      "strip_p5_u16_32": [
+        899,
+        292,
+        138896095,
+        524288
+      ],
+      "strip_s5_u16_32": [
+        1159,
+        325,
+        75457785,
+        262144
+      ],
+      "strip_p6_u16_32": [
+        906,
+        297,
+        8653095,
+        32768
+      ],
+      "strip_s6_u16_32": [
+        1170,
+        330,
+        77084337,
+        262144
+      ],
+      "strip_p7_u16_32": [
+        861,
+        283,
+        16519545,
+        65536
+      ],
+      "strip_s7_u16_32": [
+        1113,
+        315,
+        147161007,
+        524288
+      ],
+      "strip_p8_u16_32": [
+        871,
+        288,
+        262215,
+        1024
+      ],
+      "strip_s8_u16_32": [
+        1127,
+        320,
+        2335889,
+        8192
+      ],
+      "falx_0_u16_32": [
+        1288,
+        256,
+        2638083,
+        8192
+      ],
+      "falx_1_u16_32": [
+        1225,
+        256,
+        2638083,
+        8192
+      ],
+      "falx_2_u16_32": [
+        1193,
+        256,
+        313725,
+        1024
+      ],
+      "falx_3_u16_32": [
+        1177,
+        256,
+        2568489,
+        8192
+      ],
+      "strip_p1_i16_32": [
+        1039,
+        288,
+        2216523,
+        8192
+      ],
+      "strip_s1_i16_32": [
+        1295,
+        320,
+        2336351,
+        8192
+      ],
+      "strip_p2_i16_32": [
+        943,
+        288,
+        2216523,
+        8192
+      ],
+      "strip_s2_i16_32": [
+        1199,
+        320,
+        2336351,
+        8192
+      ],
+      "strip_p3_i16_32": [
+        897,
+        283,
+        134622369,
+        524288
+      ],
+      "strip_s3_i16_32": [
+        1149,
+        315,
+        73136007,
+        262144
+      ],
+      "strip_p4_i16_32": [
+        895,
+        288,
+        2136863,
+        8192
+      ],
+      "strip_s4_i16_32": [
+        1151,
+        320,
+        1160889,
+        4096
+      ],
+      "strip_p5_i16_32": [
+        899,
+        292,
+        138896095,
+        524288
+      ],
+      "strip_s5_i16_32": [
+        1159,
+        325,
+        75457785,
+        262144
+      ],
+      "strip_p6_i16_32": [
+        906,
+        297,
+        8653095,
+        32768
+      ],
+      "strip_s6_i16_32": [
+        1170,
+        330,
+        77084337,
+        262144
+      ],
+      "strip_p7_i16_32": [
+        861,
+        283,
+        16519545,
+        65536
+      ],
+      "strip_s7_i16_32": [
+        1113,
+        315,
+        147161007,
+        524288
+      ],
+      "strip_p8_i16_32": [
+        871,
+        288,
+        262215,
+        1024
+      ],
+      "strip_s8_i16_32": [
+        1127,
+        320,
+        2335889,
+        8192
+      ],
+      "falx_0_i16_32": [
+        1288,
+        256,
+        2638083,
+        8192
+      ],
+      "falx_1_i16_32": [
+        1225,
+        256,
+        2638083,
+        8192
+      ],
+      "falx_2_i16_32": [
+        1193,
+        256,
+        313725,
+        1024
+      ],
+      "falx_3_i16_32": [
+        1177,
+        256,
+        2568489,
+        8192
+      ],
+      "strip_p1_u8_64": [
+        1039,
+        288,
+        2216523,
+        8192
+      ],
+      "strip_s1_u8_64": [
+        1295,
+        320,
+        2336351,
+        8192
+      ],
+      "strip_p2_u8_64": [
+        943,
+        288,
+        2216523,
+        8192
+      ],
+      "strip_s2_u8_64": [
+        1199,
+        320,
+        2336351,
+        8192
+      ],
+      "strip_p3_u8_64": [
+        897,
+        283,
+        134622369,
+        524288
+      ],
+      "strip_s3_u8_64": [
+        1149,
+        315,
+        73136007,
+        262144
+      ],
+      "strip_p4_u8_64": [
+        895,
+        288,
+        2136863,
+        8192
+      ],
+      "strip_s4_u8_64": [
+        1151,
+        320,
+        1160889,
+        4096
+      ],
+      "strip_p5_u8_64": [
+        899,
+        292,
+        138896095,
+        524288
+      ],
+      "strip_s5_u8_64": [
+        1159,
+        325,
+        75457785,
+        262144
+      ],
+      "strip_p6_u8_64": [
+        906,
+        297,
+        8653095,
+        32768
+      ],
+      "strip_s6_u8_64": [
+        1170,
+        330,
+        77084337,
+        262144
+      ],
+      "strip_p7_u8_64": [
+        861,
+        283,
+        16519545,
+        65536
+      ],
+      "strip_s7_u8_64": [
+        1113,
+        315,
+        147161007,
+        524288
+      ],
+      "strip_p8_u8_64": [
+        871,
+        288,
+        262215,
+        1024
+      ],
+      "strip_s8_u8_64": [
+        1127,
+        320,
+        2335889,
+        8192
+      ],
+      "falx_0_u8_64": [
+        1288,
+        256,
+        2638083,
+        8192
+      ],
+      "falx_1_u8_64": [
+        1225,
+        256,
+        2638083,
+        8192
+      ],
+      "falx_2_u8_64": [
+        1193,
+        256,
+        313725,
+        1024
+      ],
+      "falx_3_u8_64": [
+        1177,
+        256,
+        2568489,
+        8192
+      ],
+      "strip_p1_i8_64": [
+        1039,
+        288,
+        2216523,
+        8192
+      ],
+      "strip_s1_i8_64": [
+        1295,
+        320,
+        2336351,
+        8192
+      ],
+      "strip_p2_i8_64": [
+        943,
+        288,
+        2216523,
+        8192
+      ],
+      "strip_s2_i8_64": [
+        1199,
+        320,
+        2336351,
+        8192
+      ],
+      "strip_p3_i8_64": [
+        897,
+        283,
+        134622369,
+        524288
+      ],
+      "strip_s3_i8_64": [
+        1149,
+        315,
+        73136007,
+        262144
+      ],
+      "strip_p4_i8_64": [
+        895,
+        288,
+        2136863,
+        8192
+      ],
+      "strip_s4_i8_64": [
+        1151,
+        320,
+        1160889,
+        4096
+      ],
+      "strip_p5_i8_64": [
+        899,
+        292,
+        138896095,
+        524288
+      ],
+      "strip_s5_i8_64": [
+        1159,
+        325,
+        75457785,
+        262144
+      ],
+      "strip_p6_i8_64": [
+        906,
+        297,
+        8653095,
+        32768
+      ],
+      "strip_s6_i8_64": [
+        1170,
+        330,
+        77084337,
+        262144
+      ],
+      "strip_p7_i8_64": [
+        861,
+        283,
+        16519545,
+        65536
+      ],
+      "strip_s7_i8_64": [
+        1113,
+        315,
+        147161007,
+        524288
+      ],
+      "strip_p8_i8_64": [
+        871,
+        288,
+        262215,
+        1024
+      ],
+      "strip_s8_i8_64": [
+        1127,
+        320,
+        2335889,
+        8192
+      ],
+      "falx_0_i8_64": [
+        1288,
+        256,
+        2638083,
+        8192
+      ],
+      "falx_1_i8_64": [
+        1225,
+        256,
+        2638083,
+        8192
+      ],
+      "falx_2_i8_64": [
+        1193,
+        256,
+        313725,
+        1024
+      ],
+      "falx_3_i8_64": [
+        1177,
+        256,
+        2568489,
+        8192
+      ],
+      "strip_p1_u16_64": [
+        1039,
+        288,
+        2216523,
+        8192
+      ],
+      "strip_s1_u16_64": [
+        1295,
+        320,
+        2336351,
+        8192
+      ],
+      "strip_p2_u16_64": [
+        943,
+        288,
+        2216523,
+        8192
+      ],
+      "strip_s2_u16_64": [
+        1199,
+        320,
+        2336351,
+        8192
+      ],
+      "strip_p3_u16_64": [
+        897,
+        283,
+        134622369,
+        524288
+      ],
+      "strip_s3_u16_64": [
+        1149,
+        315,
+        73136007,
+        262144
+      ],
+      "strip_p4_u16_64": [
+        895,
+        288,
+        2136863,
+        8192
+      ],
+      "strip_s4_u16_64": [
+        1151,
+        320,
+        1160889,
+        4096
+      ],
+      "strip_p5_u16_64": [
+        899,
+        292,
+        138896095,
+        524288
+      ],
+      "strip_s5_u16_64": [
+        1159,
+        325,
+        75457785,
+        262144
+      ],
+      "strip_p6_u16_64": [
+        906,
+        297,
+        8653095,
+        32768
+      ],
+      "strip_s6_u16_64": [
+        1170,
+        330,
+        77084337,
+        262144
+      ],
+      "strip_p7_u16_64": [
+        861,
+        283,
+        16519545,
+        65536
+      ],
+      "strip_s7_u16_64": [
+        1113,
+        315,
+        147161007,
+        524288
+      ],
+      "strip_p8_u16_64": [
+        871,
+        288,
+        262215,
+        1024
+      ],
+      "strip_s8_u16_64": [
+        1127,
+        320,
+        2335889,
+        8192
+      ],
+      "falx_0_u16_64": [
+        1288,
+        256,
+        2638083,
+        8192
+      ],
+      "falx_1_u16_64": [
+        1225,
+        256,
+        2638083,
+        8192
+      ],
+      "falx_2_u16_64": [
+        1193,
+        256,
+        313725,
+        1024
+      ],
+      "falx_3_u16_64": [
+        1177,
+        256,
+        2568489,
+        8192
+      ],
+      "strip_p1_i16_64": [
+        1039,
+        288,
+        2216523,
+        8192
+      ],
+      "strip_s1_i16_64": [
+        1295,
+        320,
+        2336351,
+        8192
+      ],
+      "strip_p2_i16_64": [
+        943,
+        288,
+        2216523,
+        8192
+      ],
+      "strip_s2_i16_64": [
+        1199,
+        320,
+        2336351,
+        8192
+      ],
+      "strip_p3_i16_64": [
+        897,
+        283,
+        134622369,
+        524288
+      ],
+      "strip_s3_i16_64": [
+        1149,
+        315,
+        73136007,
+        262144
+      ],
+      "strip_p4_i16_64": [
+        895,
+        288,
+        2136863,
+        8192
+      ],
+      "strip_s4_i16_64": [
+        1151,
+        320,
+        1160889,
+        4096
+      ],
+      "strip_p5_i16_64": [
+        899,
+        292,
+        138896095,
+        524288
+      ],
+      "strip_s5_i16_64": [
+        1159,
+        325,
+        75457785,
+        262144
+      ],
+      "strip_p6_i16_64": [
+        906,
+        297,
+        8653095,
+        32768
+      ],
+      "strip_s6_i16_64": [
+        1170,
+        330,
+        77084337,
+        262144
+      ],
+      "strip_p7_i16_64": [
+        861,
+        283,
+        16519545,
+        65536
+      ],
+      "strip_s7_i16_64": [
+        1113,
+        315,
+        147161007,
+        524288
+      ],
+      "strip_p8_i16_64": [
+        871,
+        288,
+        262215,
+        1024
+      ],
+      "strip_s8_i16_64": [
+        1127,
+        320,
+        2335889,
+        8192
+      ],
+      "falx_0_i16_64": [
+        1288,
+        256,
+        2638083,
+        8192
+      ],
+      "falx_1_i16_64": [
+        1225,
+        256,
+        2638083,
+        8192
+      ],
+      "falx_2_i16_64": [
+        1193,
+        256,
+        313725,
+        1024
+      ],
+      "falx_3_i16_64": [
+        1177,
+        256,
+        2568489,
+        8192
+      ],
+      "strip_p1_u32_64": [
+        1039,
+        288,
+        2216523,
+        8192
+      ],
+      "strip_s1_u32_64": [
+        1295,
+        320,
+        2336351,
+        8192
+      ],
+      "strip_p2_u32_64": [
+        943,
+        288,
+        2216523,
+        8192
+      ],
+      "strip_s2_u32_64": [
+        1199,
+        320,
+        2336351,
+        8192
+      ],
+      "strip_p3_u32_64": [
+        897,
+        283,
+        134622369,
+        524288
+      ],
+      "strip_s3_u32_64": [
+        1149,
+        315,
+        73136007,
+        262144
+      ],
+      "strip_p4_u32_64": [
+        895,
+        288,
+        2136863,
+        8192
+      ],
+      "strip_s4_u32_64": [
+        1151,
+        320,
+        1160889,
+        4096
+      ],
+      "strip_p5_u32_64": [
+        899,
+        292,
+        138896095,
+        524288
+      ],
+      "strip_s5_u32_64": [
+        1159,
+        325,
+        75457785,
+        262144
+      ],
+      "strip_p6_u32_64": [
+        906,
+        297,
+        8653095,
+        32768
+      ],
+      "strip_s6_u32_64": [
+        1170,
+        330,
+        77084337,
+        262144
+      ],
+      "strip_p7_u32_64": [
+        861,
+        283,
+        16519545,
+        65536
+      ],
+      "strip_s7_u32_64": [
+        1113,
+        315,
+        147161007,
+        524288
+      ],
+      "strip_p8_u32_64": [
+        871,
+        288,
+        262215,
+        1024
+      ],
+      "strip_s8_u32_64": [
+        1127,
+        320,
+        2335889,
+        8192
+      ],
+      "falx_0_u32_64": [
+        1288,
+        256,
+        2638083,
+        8192
+      ],
+      "falx_1_u32_64": [
+        1225,
+        256,
+        2638083,
+        8192
+      ],
+      "falx_2_u32_64": [
+        1193,
+        256,
+        313725,
+        1024
+      ],
+      "falx_3_u32_64": [
+        1177,
+        256,
+        2568489,
+        8192
+      ],
+      "strip_p1_i32_64": [
+        1039,
+        288,
+        2216523,
+        8192
+      ],
+      "strip_s1_i32_64": [
+        1295,
+        320,
+        2336351,
+        8192
+      ],
+      "strip_p2_i32_64": [
+        943,
+        288,
+        2216523,
+        8192
+      ],
+      "strip_s2_i32_64": [
+        1199,
+        320,
+        2336351,
+        8192
+      ],
+      "strip_p3_i32_64": [
+        897,
+        283,
+        134622369,
+        524288
+      ],
+      "strip_s3_i32_64": [
+        1149,
+        315,
+        73136007,
+        262144
+      ],
+      "strip_p4_i32_64": [
+        895,
+        288,
+        2136863,
+        8192
+      ],
+      "strip_s4_i32_64": [
+        1151,
+        320,
+        1160889,
+        4096
+      ],
+      "strip_p5_i32_64": [
+        899,
+        292,
+        138896095,
+        524288
+      ],
+      "strip_s5_i32_64": [
+        1159,
+        325,
+        75457785,
+        262144
+      ],
+      "strip_p6_i32_64": [
+        906,
+        297,
+        8653095,
+        32768
+      ],
+      "strip_s6_i32_64": [
+        1170,
+        330,
+        77084337,
+        262144
+      ],
+      "strip_p7_i32_64": [
+        861,
+        283,
+        16519545,
+        65536
+      ],
+      "strip_s7_i32_64": [
+        1113,
+        315,
+        147161007,
+        524288
+      ],
+      "strip_p8_i32_64": [
+        871,
+        288,
+        262215,
+        1024
+      ],
+      "strip_s8_i32_64": [
+        1127,
+        320,
+        2335889,
+        8192
+      ],
+      "falx_0_i32_64": [
+        1288,
+        256,
+        2638083,
+        8192
+      ],
+      "falx_1_i32_64": [
+        1225,
+        256,
+        2638083,
+        8192
+      ],
+      "falx_2_i32_64": [
+        1193,
+        256,
+        313725,
+        1024
+      ],
+      "falx_3_i32_64": [
+        1177,
+        256,
+        2568489,
+        8192
+      ]
+    }
+  },
+  "faster": {
+    "c7g.medium": "full",
+    "c8g.medium": "paired",
+    "c9g.medium": "paired"
+  }
+}
