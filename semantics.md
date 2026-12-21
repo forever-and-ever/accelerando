@@ -5570,3 +5570,36 @@ if false. SETE replaces only the low byte. VZEROUPPER clears the high
 The encoding and semantics of the instruction forms used here must
 correspond to the target; neither the proof nor an independent
 disassembly constitutes a formalization of the entire ISA.
+
+# Fresh service with finite concurrency
+
+A pool has H > 0 channels. A fill occupies one channel continuously for
+L > 0 ticks; a fill starting at t delivers at t+L. No two fills may
+occupy the same channel on the same tick. Finish all work by the
+deadline. The service unit is a distinct key, not an operand: coalesce
+repeated observations freely within a call. Fresh calls have disjoint
+keys even when they reuse a virtual address. All initial slots are
+empty. Cached keys, aliases and initial advice require separate accounting.
+
+A demand must wait for a fill of its key. For an explicit request
+certificate, issue a matching request no later than the fill starts.
+An optimistic rival may instead arrange its requests in advance,
+in any order. Extra unneeded requests need not initiate transfers.
+The core pays for every executed instruction, including unused hints.
+
+The pool contributes a lower bound by occupation, not a postulated
+number of cycles per call. Map every tick of each essential fill to
+a distinct (channel,tick) pair. For Q essential keys the deadline D
+must satisfy Q·L ≤ D·H. A repeated workload with q fresh essential
+keys per call has sustained interval at least q·L/H, including
+nonperiodic schedules. This inequality alone does not establish
+attainment: the issuing core, the requesting instructions, delivery
+and all deadlines must have a joint schedule.
+
+For a base schedule with one launch every g > 0 ticks, use channels
+in rotation. When g·H ≤ L, map the base tick t to floor(t·L/(g·H)).
+This stretches time, with launches on the same channel separated by
+exactly L ticks. Only apply this change of time to instantaneous core
+reservations or justify the resulting relative reservations separately.
+It never reduces true dependency distances. A fixed additive fill or
+drain cost is paid once per batch, not once per item.
