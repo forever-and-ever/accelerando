@@ -7,28 +7,32 @@ open Stencil X86 X86.Packed
 open ISA.Lanes (saturate)
 
 def mix (x a b c : Stream) :=
-  let xhi := mask (right x 4) (fill 15)
-  let ahi := mask (right a 4) (fill 15)
-  let alo := mask a (fill 15)
-  let old := union (saturate b (fill 0x60)) (saturate c (fill 0x70))
+  let xhi := right (mask (fill 240) x) 4
+  let ahi := right (mask (fill 240) a) 4
+  let alo := mask (fill 15) a
+  let old := union (average (fill 31) b) (average (fill 15) c)
   let hh := mask (Block.shuffle (table current) xhi) (Block.shuffle (table high) ahi)
-  toggle (mask hh (Block.shuffle (table low) alo)) (mask old (fill 0x80))
+  toggle (mask hh (Block.shuffle (table low) alo)) (mask (fill 128) old)
 
 def flush : Stream := fun i =>
   if i < 29 then 0xff else if i = 29 then 0xef else if i = 30 then 0xdf else 0xbf
 
 theorem mix_at (x a b c : Stream) (i : Nat) :
     mix x a b c i = alarm (c i) (b i) (a i) (x i) := by
-  have nib (z : Stream) : ((mask (right z 4) (fill 15)) i).toNat < 16 := by
+  have nib (z : Stream) : ((right (mask (fill 240) z) 4) i).toNat < 16 := by
     rw [upper,BitVec.toNat_ushiftRight,Nat.shiftRight_eq_div_pow]
     have := (z i).isLt
     omega
   have lo : ((mask a (fill 15)) i).toNat < 16 := by
     simp only [mask,fill,lower]
     omega
-  dsimp only [mix,toggle,mask,union]
+  unfold mix
+  rw [mask_flip (fill 15) a]
+  dsimp only [toggle,mask,union]
+  have avgB : average (fill 31) b i = (b i >>> 1) + 16 := threshold b i 16 (by decide)
+  have avgC : average (fill 15) c i = (c i >>> 1) + 8 := threshold c i 8 (by decide)
   rw [lookup current _ (nib x),lookup high _ (nib a),lookup low _ lo,
-    upper,upper,unsigned,unsigned]
+    upper,upper,avgB,avgC,BitVec.and_comm (fill 128 i)]
   unfold alarm masks
   rw [BitVec.and_comm (current _),BitVec.and_assoc,BitVec.and_comm (current _),← BitVec.and_assoc]
   rfl

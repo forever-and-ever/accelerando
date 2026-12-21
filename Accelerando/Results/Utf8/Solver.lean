@@ -9,7 +9,7 @@ private theorem branches {p : Prop} [Decidable p] {a b : Prop} :
 
 theorem checked : Query := by
   intro c b a x
-  unfold alarm sub masks high low current gate gateTail
+  unfold alarm masks high low current gate gateTail
   simp only [branches]
   unfold Byte at *
   bv_decide

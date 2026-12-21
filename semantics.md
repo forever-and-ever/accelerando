@@ -5502,7 +5502,8 @@ A local circuit returns a byte per window, zero exactly on passing
 windows. Different nonzero values are indistinguishable at this boundary.
 In the lookup circuit, intersect three masks indexed by the high and
 low nibbles of a and the high nibble of x. XOR the result with bit 7
-of the OR of unsigned saturating differences b−60 and c−70 (hex).
+of the OR of the rounded-up byte averages of b with 1F and c with
+0F (hex). Their top bits test b ≥ E0 and c ≥ F0, respectively.
 OR-reduce errors. Check completion separately.
 
 A solver may discharge finite circuit obligations. The reduction from
@@ -5537,7 +5538,8 @@ half, or zeros it (VPERM2I128 bits 3 and 7). VPALIGNR shifts the
 concatenation of two halves, second operand low, by an immediate
 number of bytes, separately for the two lanes. VPSRLW shifts each
 little-endian 16-bit word right with zero fill, not each byte.
-VPSHUFB selects within a half by the low nibble of its control or
+VPAVGB takes floor((x+y+1)/2) per byte with no intermediate
+overflow. VPSHUFB selects within a half by the low nibble of its control or
 returns zero for a set control bit 7. VPSUBUSB computes max(0,x−y)
 per unsigned byte. Vectors implement AND, OR and XOR bitwise.
 VPTEST v,v reports zero iff all 256 bits are clear. For completion,
@@ -5552,8 +5554,8 @@ the symbol and the symbol through RET. Align the data to 64 bytes.
 Resolve RIP-relative operands from the end of the instruction.
 PREFETCHT0 hints name in-bounds input or private bytes; architecturally
 they do not return bytes or alter the answer. For effective lengths
-at least 3136 issue hints at offsets 0 through 3072 in steps of 64.
-In the main loop hint 3072 bytes ahead while a full region remains
+at least 4160 issue hints at offsets 0 through 4096 in steps of 64.
+In the main loop hint 4096 bytes ahead while a full region remains
 there, then at the current region. Hints need not succeed.
 
 Use 64-bit addresses without wrap. REP MOVSB with DF clear copies

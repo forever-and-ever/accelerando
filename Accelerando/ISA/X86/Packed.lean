@@ -18,6 +18,9 @@ def right (x : Vector) (n : Nat) : Vector := fun j =>
   let word := (x i).toNat + 256*(x (i+1)).toNat
   BitVec.ofNat 8 (word / 2^n / 256^(j%2))
 
+def average (x y : Vector) : Vector :=
+  fun i => BitVec.ofNat 8 (((x i).toNat + (y i).toNat + 1) / 2)
+
 def mask (x y : Vector) : Vector := fun i => x i &&& y i
 def union (x y : Vector) : Vector := fun i => x i ||| y i
 def toggle (x y : Vector) : Vector := fun i => x i ^^^ y i
@@ -60,17 +63,30 @@ theorem lower (x : Byte) : (x &&& 15).toNat = x.toNat % 16 := by
   rw [BitVec.toNat_and]
   exact Nat.and_two_pow_sub_one_eq_mod _ 4
 
-/-- The unwanted nibble of the next byte vanishes under the mask. -/
-theorem upper (x : Vector) (j : Nat) : mask (right x 4) (fill 15) j = x j >>> 4 := by
+private theorem top (x : Byte) : (240 &&& x).toNat = x.toNat / 16 * 16 := by
+  exact (by decide +kernel : ∀ b : Byte, (240 &&& b).toNat = b.toNat / 16 * 16) x
+
+/-- Masking before the shift prevents spill between adjacent bytes. -/
+theorem upper (x : Vector) (j : Nat) : right (mask (fill 240) x) 4 j = x j >>> 4 := by
   apply BitVec.toNat_inj.mp
-  simp only [mask,fill,lower,right,BitVec.toNat_ofNat,BitVec.toNat_ushiftRight,
+  simp only [mask,fill,top,right,BitVec.toNat_ofNat,BitVec.toNat_ushiftRight,
     Nat.shiftRight_eq_div_pow]
+  have := (x j).isLt
   by_cases h : j%2 = 0
   · rw [h,show j/2*2 = j by omega]
     omega
   rw [show j%2 = 1 by omega,show j/2*2+1 = j by omega]
   have := (x (j/2*2)).isLt
-  have := (x j).isLt
+  omega
+
+theorem threshold (x : Vector) (i : Nat) (k : Byte) (small : 0 < k.toNat ∧ k.toNat < 128) :
+    average (fill (k+k-1)) x i = (x i >>> 1) + k := by
+  apply BitVec.toNat_inj.mp
+  have twice : (k+k).toNat = k.toNat+k.toNat := by
+    rw [BitVec.toNat_add,Nat.mod_eq_of_lt (by omega)]
+  have le : (1 : Byte) ≤ k+k := BitVec.le_def.mpr (by change 1 ≤ _; omega)
+  simp only [average,fill,BitVec.toNat_ofNat,BitVec.toNat_sub_of_le le,twice,
+    show (1 : Byte).toNat = 1 from rfl,BitVec.toNat_add,BitVec.toNat_ushiftRight,Nat.shiftRight_eq_div_pow]
   omega
 
 theorem lookup (f : Byte → Byte) (control : Vector) (small : (control i).toNat < 16) :

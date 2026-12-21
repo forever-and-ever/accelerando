@@ -14,7 +14,7 @@ inductive Cond where
   deriving DecidableEq, Repr
 
 inductive Binary where
-  | band | bor | bxor | subs | shuffle
+  | band | bor | bxor | subs | avg | shuffle
   deriving DecidableEq, Repr
 
 /-- Jumps name instruction indices. Literal references name aligned
@@ -37,6 +37,7 @@ inductive Op where
   | literal (dst slot : Nat)
   | subtract (dst src slot : Nat)
   | binary (kind : Binary) (dst lhs rhs : Nat)
+  | memory (kind : Binary) (dst lhs : Nat) (address : Addr)
   | permute (dst lhs rhs imm : Nat)
   | align (dst lhs rhs imm : Nat)
   | right (dst src count : Nat)
@@ -56,6 +57,7 @@ def Binary.code : Binary → Nat
   | .bor => 0xeb
   | .bxor => 0xef
   | .subs => 0xd8
+  | .avg => 0xe0
   | .shuffle => 0x00
 
 def little (n : Nat) (x : Int) :=
@@ -115,6 +117,8 @@ def Op.bytes (here : Nat) (loc : Nat → Nat) : Op → List Nat
   | .literal d slot => vex 1 1 d 0 0 ++ [0x6f,d%8*8+5] ++ little 4 (rip here slot)
   | .subtract d a slot => vex 1 1 d a 0 ++ [0xd8,d%8*8+5] ++ little 4 (rip here slot)
   | .binary k d a b => rr (if k == .shuffle then 2 else 1) k.code d a b
+  | .memory k d a b =>
+    vex (if k == .shuffle then 2 else 1) 1 d a b.base (b.index.getD 0) ++ [k.code] ++ b.rm d
   | .permute d a b n => rr 3 0x46 d a b ++ [n]
   | .align d a b n => rr 3 0x0f d a b ++ [n]
   | .right d a n => rr 1 0x71 2 d a ++ [n]
@@ -137,6 +141,7 @@ def Op.valid (here : Nat) (loc : Nat → Nat) (slots instructions : Nat) : Op �
   | .hint a => a.valid && a.base < 8 && a.index.all (· < 8)
   | .literal d s => d < 16 && s < slots && signed 4 (rip here s)
   | .subtract d a s => d < 16 && a < 16 && s < slots && signed 4 (rip here s)
+  | .memory _ d a b => d < 16 && a < 16 && b.valid
   | .binary _ d a b => d < 16 && a < 16 && b < 16
   | .permute d a b n | .align d a b n => d < 16 && a < 16 && b < 16 && n < 256
   | .right d a n => d < 16 && a < 16 && n < 256

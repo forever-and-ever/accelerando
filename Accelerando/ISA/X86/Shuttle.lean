@@ -36,6 +36,7 @@ def Binary.apply (x y : Lanes.Vector) : Binary → Lanes.Vector
   | .bor => Packed.union x y
   | .bxor => Packed.toggle x y
   | .subs => Lanes.saturate x y
+  | .avg => Packed.average x y
   | .shuffle => Block.shuffle x y
 
 def test (s : CPU) (a b : Nat) : CPU :=
@@ -63,6 +64,7 @@ def registers (literals : Bank) (m : Memory) (s : CPU) : Op → CPU
   | .subtract d a k =>
     vector s d (Lanes.saturate (s.v a) (literals[k]?.getD (Packed.fill 0)))
   | .binary k d a b => vector s d (k.apply (s.v a) (s.v b))
+  | .memory k d a b => vector s d (k.apply (s.v a) (Block.read32 m (b.value s)))
   | .permute d a b n => vector s d (Packed.permute (s.v a) (s.v b) n)
   | .align d a b n => vector s d (Packed.align (s.v a) (s.v b) n)
   | .right d a n => vector s d (Packed.right (s.v a) n)
@@ -98,7 +100,7 @@ def Read (e : Slice.Entry) (s : CPU) (a : Addr) (n : Nat) :=
   a.Live s ∧ (Input e (a.value s) n ∨ Private e (a.value s) n)
 
 def permits (e : Slice.Entry) (s : State) : Op → Prop
-  | .load _ a => Read e s.cpu a 32
+  | .load _ a | .memory _ _ _ a => Read e s.cpu a 32
   | .hint a => Read e s.cpu a 1
   | .lea _ a => a.Live s.cpu
   | .store a _ => a.Live s.cpu ∧ Private e (a.value s.cpu) 32
@@ -141,7 +143,7 @@ structure Event where
 def observe (s : State) (op : Op) : Event :=
   ⟨op,match op with
   | .hint a => .fetch (a.value s.cpu)
-  | .load _ a => .read (a.value s.cpu)
+  | .load _ a | .memory _ _ _ a => .read (a.value s.cpu)
   | .store a _ => .write (a.value s.cpu)
   | .movsb => .copy (gpr s.cpu 6) (gpr s.cpu 7) (gpr s.cpu 1)
   | _ => .none⟩

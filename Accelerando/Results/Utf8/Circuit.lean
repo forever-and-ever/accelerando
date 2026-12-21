@@ -17,13 +17,11 @@ def current (i : Byte) : Byte :=
   if i < 8 then 2 else if i = 8 then 0xad else if i = 9 then 0xcd
   else if i < 12 then 0xd5 else 2
 
-def sub (x y : Byte) : Byte := if x < y then 0 else x-y
-
 def masks (a x : Byte) :=
   high (a >>> 4) &&& low (a &&& 0x0f) &&& current (x >>> 4)
 
 def alarm (c b a x : Byte) :=
-  masks a x ^^^ ((sub b 0x60 ||| sub c 0x70) &&& 0x80)
+  masks a x ^^^ ((((b >>> 1) + 16) ||| ((c >>> 1) + 8)) &&& 0x80)
 
 def LaneLaw := ∀ h x, alarm (h 2) (h 1) (h 0) x = 0 ↔ Test h x
 
