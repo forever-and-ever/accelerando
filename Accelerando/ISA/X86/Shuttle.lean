@@ -37,6 +37,9 @@ def Binary.apply (x y : Lanes.Vector) : Binary → Lanes.Vector
   | .bxor => Packed.toggle x y
   | .subs => Lanes.saturate x y
   | .avg => Packed.average x y
+  | .high => Packed.maximum x y
+  | .above => Packed.greater x y
+  | .plus => Packed.add x y
   | .shuffle => Block.shuffle x y
 
 def test (s : CPU) (a b : Nat) : CPU :=

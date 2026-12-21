@@ -10,9 +10,9 @@ def signal (s : Vex.State) (x a b c : Stream) :=
   let xh := right (mask (v 14) x) 4
   let ah := right (mask (v 14) a) 4
   let al := mask (v 12) a
-  let past := union (average (v 13) b) (average (v 12) c)
+  let past := maximum (average (v 13) b) c
   let upper := mask (Block.shuffle (v 11) xh) (Block.shuffle (v 9) ah)
-  toggle (mask upper (Block.shuffle (v 10) al)) (mask (v 15) past)
+  Packed.add (mask upper (Block.shuffle (v 10) al)) (greater past (v 15))
 
 def initialSignal (s : Vex.State) :=
   let x := Block.read32 s.mem (gpr s.cpu 7)
@@ -27,7 +27,7 @@ variable {s : Vex.State} {e : Slice.Entry} {d : Buffer e} {i : Nat} {δ : Int}
 
 theorem Tables.eval (t : Tables s) (x a b c : Stream) : signal s x a b c = mix x a b c := by
   unfold signal
-  simp only [t.hi,t.lo,t.cur,t.nib,t.ceil,t.top,t.sign]
+  simp only [t.hi,t.lo,t.cur,t.nib,t.ones,t.top,t.limit]
   rfl
 
 theorem Buffer.Loaded.eval (loaded : d.Loaded s i δ) (law : LaneLaw) (t : Tables s)

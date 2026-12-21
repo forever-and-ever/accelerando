@@ -10,9 +10,9 @@ def mix (x a b c : Stream) :=
   let xhi := right (mask (fill 240) x) 4
   let ahi := right (mask (fill 240) a) 4
   let alo := mask (fill 15) a
-  let old := union (average (fill 31) b) (average (fill 15) c)
+  let old := maximum (average (fill 255) b) c
   let hh := mask (Block.shuffle (table current) xhi) (Block.shuffle (table high) ahi)
-  toggle (mask hh (Block.shuffle (table low) alo)) (mask (fill 128) old)
+  Packed.add (mask hh (Block.shuffle (table low) alo)) (greater old (fill 239))
 
 def flush : Stream := fun i =>
   if i < 29 then 0xff else if i = 29 then 0xef else if i = 30 then 0xdf else 0xbf
@@ -28,11 +28,10 @@ theorem mix_at (x a b c : Stream) (i : Nat) :
     omega
   unfold mix
   rw [mask_flip (fill 15) a]
-  dsimp only [toggle,mask,union]
-  have avgB : average (fill 31) b i = (b i >>> 1) + 16 := threshold b i 16 (by decide)
-  have avgC : average (fill 15) c i = (c i >>> 1) + 8 := threshold c i 8 (by decide)
+  dsimp only [Packed.add,mask,greater]
   rw [lookup current _ (nib x),lookup high _ (nib a),lookup low _ lo,
-    upper,upper,avgB,avgC,BitVec.and_comm (fill 128 i)]
+    upper,upper]
+  simp only [maximum,ceiling]
   unfold alarm masks
   rw [BitVec.and_comm (current _),BitVec.and_assoc,BitVec.and_comm (current _),← BitVec.and_assoc]
   rfl

@@ -14,7 +14,7 @@ inductive Cond where
   deriving DecidableEq, Repr
 
 inductive Binary where
-  | band | bor | bxor | subs | avg | shuffle
+  | band | bor | bxor | subs | avg | high | above | plus | shuffle
   deriving DecidableEq, Repr
 
 /-- Jumps name instruction indices. Literal references name aligned
@@ -58,6 +58,9 @@ def Binary.code : Binary → Nat
   | .bxor => 0xef
   | .subs => 0xd8
   | .avg => 0xe0
+  | .high => 0xde
+  | .above => 0x64
+  | .plus => 0xfc
   | .shuffle => 0x00
 
 def little (n : Nat) (x : Int) :=

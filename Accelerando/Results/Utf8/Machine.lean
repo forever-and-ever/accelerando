@@ -27,7 +27,7 @@ theorem executes (law : LaneLaw) (e : Slice.Entry) (ok : Legal e) :
     (q:=(d.n-1)/64) (by have := d.long; omega)
   obtain ⟨t,finish,result⟩ := Buffer.endPath done sound
   have all := path.link (((hot.link head).link loop).link finish)
-  have last := all.finish (by change Text.program[116]? = some Op.ret; decide)
+  have last := all.finish (by change Text.program[112]? = some Op.ret; decide)
   refine ⟨t,?_,result⟩
   unfold record body ending
   rw [← ptr,← len]

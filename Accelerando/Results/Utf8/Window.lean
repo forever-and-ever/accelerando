@@ -26,9 +26,9 @@ structure Tables (s : Vex.State) : Prop where
   lo : s.cpu.v 10 = table low
   cur : s.cpu.v 11 = table current
   nib : s.cpu.v 12 = fill 15
-  ceil : s.cpu.v 13 = fill 31
+  ones : s.cpu.v 13 = fill 255
   top : s.cpu.v 14 = fill 240
-  sign : s.cpu.v 15 = fill 128
+  limit : s.cpu.v 15 = fill 239
 
 namespace Buffer
 variable {e : Slice.Entry} {d : Buffer e} {s : Vex.State}
@@ -51,9 +51,9 @@ theorem Fixed.through {ops : List Op} (h : d.Fixed s)
      (safe.v (by decide : 10 ∈ constantRegs)).trans h.tables.lo,
      (safe.v (by decide : 11 ∈ constantRegs)).trans h.tables.cur,
      (safe.v (by decide : 12 ∈ constantRegs)).trans h.tables.nib,
-     (safe.v (by decide : 13 ∈ constantRegs)).trans h.tables.ceil,
+     (safe.v (by decide : 13 ∈ constantRegs)).trans h.tables.ones,
      (safe.v (by decide : 14 ∈ constantRegs)).trans h.tables.top,
-     (safe.v (by decide : 15 ∈ constantRegs)).trans h.tables.sign⟩
+     (safe.v (by decide : 15 ∈ constantRegs)).trans h.tables.limit⟩
 
 structure Loaded (d : Buffer e) (s : Vex.State) (i : Nat) (δ : Int) : Prop where
   safe : ∀ j : Nat, j ≤ 3 → Read e s.cpu {base := 7,disp := δ-j} 32
@@ -81,7 +81,7 @@ theorem Loaded.safeWindow {i : Nat} {δ : Int} (x : d.Loaded s i δ) :
     Safe e s (Text.window δ) := by
   have here := x.safe 0 (by decide)
   rw [Int.ofNat_zero,Int.sub_zero] at here
-  exact ⟨x.safe 1 (by decide),here,x.safe 2 (by decide),x.safe 3 (by decide),trivial⟩
+  exact ⟨here,x.safe 1 (by decide),x.safe 2 (by decide),x.safe 3 (by decide),trivial⟩
 
 theorem install (ready : d.Ready s) :
     ∃ t, Path e 22 s (code Text.setup) 31 t ∧ d.Ready t ∧ d.Fixed t ∧ gpr t.cpu 2 = 4096 := by

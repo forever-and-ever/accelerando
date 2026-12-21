@@ -66,7 +66,7 @@ private theorem safeLeft (h : d.Scanning s k) (x : d.Loaded s (d.atCut k) 0) :
   have hi := h.hint
   have fit := d.fits
   apply x.safeWindow.append
-  refine ⟨trivial,x.safe 1 (by decide),trivial,trivial,trivial,rfl,
+  refine ⟨trivial,x.safe 1 (by decide),trivial,trivial,rfl,
     trivial,trivial,trivial,trivial,?_,trivial,trivial,trivial,trivial,trivial,trivial⟩
   refine ⟨⟨Nat.zero_le _,?_⟩,?_⟩
   · change gpr s.cpu 7 + reach s < 2^64
@@ -78,7 +78,7 @@ private theorem safeLeft (h : d.Scanning s k) (x : d.Loaded s (d.atCut k) 0) :
 
 private theorem safeRight {j : Nat} (x : d.Loaded s j (-32)) : Safe e s Text.right := by
   apply x.safeWindow.append
-  exact ⟨trivial,x.safe 1 (by decide),trivial,trivial,trivial,rfl,
+  exact ⟨trivial,x.safe 1 (by decide),trivial,trivial,rfl,
     trivial,trivial,trivial,trivial,trivial,trivial,trivial,trivial,trivial,trivial⟩
 
 structure Trip (d : Buffer e) (t : Vex.State) (k : Nat) : Prop extends d.Fixed t where
@@ -88,13 +88,13 @@ structure Trip (d : Buffer e) (t : Vex.State) (k : Nat) : Prop extends d.Fixed t
   next : k+64 < d.n → d.Scanning t (k+64)
 
 theorem step (law : LaneLaw) (h : d.Scanning s k) :
-    ∃ t, Path e 70 s
+    ∃ t, Path e 68 s
       (group (d.ptr + d.atCut k) (lead (d.n-k)) Text.left ++
-       group (d.ptr + d.atCut k + 64) 0 Text.right) 109 t ∧ d.Trip t k := by
+       group (d.ptr + d.atCut k + 64) 0 Text.right) 105 t ∧ d.Trip t k := by
   have span := h.range
   have fits := d.fits
   have read := d.loadAt s h.same h.ptr (d.atCut k) 0 (by omega) (by omega) (by omega)
-  have left := line (pc:=70) (by decide) (safeLeft h read)
+  have left := line (pc:=68) (by decide) (safeLeft h read)
   rw [leftTrace,h.ptr,h.distance] at left
   let r := act s Text.left
   have stable : d.Fixed r := h.toFixed.through (by decide +kernel)
@@ -104,7 +104,7 @@ theorem step (law : LaneLaw) (h : d.Scanning s k) :
   have dec : gpr r.cpu 6 = d.n-k := count.trans h.remaining
   have aimAt : gpr r.cpu 2 = lead (d.n-k) := aim.trans h.distance
   have high := d.loadAt r stable.same inc (d.atCut k+32) (-32) (by omega) (by omega) (by omega)
-  have right := line (pc:=90) (by decide) (safeRight high)
+  have right := line (pc:=87) (by decide) (safeRight high)
   rw [rightTrace,inc] at right
   let t := act r Text.right
   have out : d.Fixed t := stable.through (by decide +kernel)

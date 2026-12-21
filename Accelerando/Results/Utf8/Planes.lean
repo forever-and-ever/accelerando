@@ -16,10 +16,12 @@ def bit (b : Byte) (i : Fin 8) := b.getLsbD i.val
 
 theorem fits (h : mismatch.Closed) :
     Fits (w:=8) ⟨bit ∘ high,bit ∘ low,bit ∘ current⟩
-      (fun c b => bit ((((b >>> 1) + 16) ||| ((c >>> 1) + 8)) &&& 0x80)) := by
+      (fun c b => bit (-(correction c b))) := by
   intro c b a x
-  have xor (x y : Byte) : x ^^^ y = 0 ↔ x = y := BitVec.xor_eq_zero_iff
-  rw [← mismatch.sound h,alarm,xor]
+  have zero (x y : Byte) : x+y = 0 ↔ x = -y := by
+    have eq : -y+y = 0 := by revert y; decide +kernel
+    rw [← eq,BitVec.add_left_inj]
+  rw [← mismatch.sound h,alarm,zero]
   have form : (⟨bit ∘ high,bit ∘ low,bit ∘ current⟩ : Masks 8).bits (index a x) =
       bit (masks a x) := by
     funext i

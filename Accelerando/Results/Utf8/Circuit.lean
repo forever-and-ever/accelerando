@@ -4,9 +4,9 @@ namespace Accelerando.Utf8
 open Stencil
 
 /-- Tables in index order, expressed by their runs of equal masks.
-    Bit 7 tags adjacent tails. The other bits are unconditional errors. -/
+    Bit 0 tags adjacent tails. The other bits are unconditional errors. -/
 def high (i : Byte) : Byte :=
-  if i < 8 then 1 else if i < 12 then 0x80 else if i = 12 then 6
+  if i < 8 then 0x80 else if i < 12 then 1 else if i = 12 then 6
   else if i = 13 then 2 else if i = 14 then 0x1a else 0x62
 
 def low (i : Byte) : Byte :=
@@ -20,8 +20,12 @@ def current (i : Byte) : Byte :=
 def masks (a x : Byte) :=
   high (a >>> 4) &&& low (a &&& 0x0f) &&& current (x >>> 4)
 
-def alarm (c b a x : Byte) :=
-  masks a x ^^^ ((((b >>> 1) + 16) ||| ((c >>> 1) + 8)) &&& 0x80)
+def correction (c b : Byte) : Byte :=
+  let k := (b >>> 1) + 128
+  let y := if k < c then c else k
+  if (239 : Byte).slt y then 255 else 0
+
+def alarm (c b a x : Byte) := masks a x + correction c b
 
 def LaneLaw := ∀ h x, alarm (h 2) (h 1) (h 0) x = 0 ↔ Test h x
 

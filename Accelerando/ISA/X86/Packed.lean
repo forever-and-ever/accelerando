@@ -21,6 +21,10 @@ def right (x : Vector) (n : Nat) : Vector := fun j =>
 def average (x y : Vector) : Vector :=
   fun i => BitVec.ofNat 8 (((x i).toNat + (y i).toNat + 1) / 2)
 
+def maximum (x y : Vector) : Vector := fun i => if x i < y i then y i else x i
+def greater (x y : Vector) : Vector := fun i => if (y i).slt (x i) then 255 else 0
+def add (x y : Vector) : Vector := fun i => x i + y i
+
 def mask (x y : Vector) : Vector := fun i => x i &&& y i
 def union (x y : Vector) : Vector := fun i => x i ||| y i
 def toggle (x y : Vector) : Vector := fun i => x i ^^^ y i
@@ -79,14 +83,12 @@ theorem upper (x : Vector) (j : Nat) : right (mask (fill 240) x) 4 j = x j >>> 4
   have := (x (j/2*2)).isLt
   omega
 
-theorem threshold (x : Vector) (i : Nat) (k : Byte) (small : 0 < k.toNat ∧ k.toNat < 128) :
-    average (fill (k+k-1)) x i = (x i >>> 1) + k := by
+theorem ceiling (x : Vector) (i : Nat) :
+    average (fill 255) x i = (x i >>> 1) + 128 := by
   apply BitVec.toNat_inj.mp
-  have twice : (k+k).toNat = k.toNat+k.toNat := by
-    rw [BitVec.toNat_add,Nat.mod_eq_of_lt (by omega)]
-  have le : (1 : Byte) ≤ k+k := BitVec.le_def.mpr (by change 1 ≤ _; omega)
-  simp only [average,fill,BitVec.toNat_ofNat,BitVec.toNat_sub_of_le le,twice,
-    show (1 : Byte).toNat = 1 from rfl,BitVec.toNat_add,BitVec.toNat_ushiftRight,Nat.shiftRight_eq_div_pow]
+  simp only [average,fill,BitVec.toNat_ofNat,BitVec.toNat_add,BitVec.toNat_ushiftRight,
+    Nat.shiftRight_eq_div_pow,show (255 : Byte).toNat = 255 from rfl,
+    show (128 : Byte).toNat = 128 from rfl]
   omega
 
 theorem lookup (f : Byte → Byte) (control : Vector) (small : (control i).toNat < 16) :

@@ -5,7 +5,7 @@ namespace Accelerando.Utf8.Text
 open X86.Vex X86.Packed
 
 def constants : List Stream :=
-  [table high,table low,table current,fill 15,fill 31,fill 240,fill 0x80,flush]
+  [table high,table low,table current,fill 15,fill 255,fill 240,fill 239,flush]
 
 def entry : List Op := [.zero 0,.binary .bxor 0 0 0,.cmpImm 6 128]
 def direct := Op.branch .atLeast 14
@@ -30,19 +30,19 @@ def bridge : List Op :=
   [.load 2 {base := 7},.permute 1 2 2 8,.align 3 2 1 15,.align 4 2 1 14,.align 5 2 1 13]
 
 def window (d : Int) : List Op :=
-  [.memory .band 7 14 {base := 7,disp := d-1},.memory .band 6 14 {base := 7,disp := d},
-   .memory .avg 4 13 {base := 7,disp := d-2},.memory .avg 5 12 {base := 7,disp := d-3}]
+  [.memory .band 6 14 {base := 7,disp := d},.memory .band 7 14 {base := 7,disp := d-1},
+   .memory .avg 4 13 {base := 7,disp := d-2},.memory .high 4 4 {base := 7,disp := d-3}]
 
 def lastNibble (d : Int) : Op := .memory .band 3 12 {base := 7,disp := d-1}
 
 def pack (u v : List Op) : List Op :=
-  [.right 6 6 4,.right 7 7 4,.binary .shuffle 7 9 7] ++ u ++
-  [.binary .shuffle 3 10 3,.binary .shuffle 6 11 6,.binary .bor 4 4 5,.binary .band 6 6 7] ++ v ++
-  [.binary .band 4 15 4,.binary .band 6 6 3,.binary .bxor 6 6 4,.binary .bor 0 0 6]
+  [.right 6 6 4,.right 7 7 4] ++ u ++
+  [.binary .above 4 4 15,.binary .shuffle 7 9 7,.binary .shuffle 3 10 3,.binary .shuffle 6 11 6] ++ v ++
+  [.binary .band 6 6 7,.binary .band 6 6 3,.binary .plus 6 6 4,.binary .bor 0 0 6]
 
 def front : List Op := bridge ++
   [.binary .band 7 14 3,.binary .band 6 14 2,.binary .avg 4 13 4,
-   .binary .avg 5 12 5,.binary .band 3 12 3] ++ pack [] []
+   .binary .high 4 4 5,.binary .band 3 12 3] ++ pack [] []
 
 def rest : List Op := window 32 ++ [lastNibble 32] ++ pack [] [] ++ [.add 7 64,.sub 6 64]
 
@@ -56,7 +56,7 @@ def right : List Op :=
   window (-32) ++ [.cmp 7 8,lastNibble (-32)] ++ pack [.cmov .above 7 8] [.sub 6 64]
 
 def turn := left ++ right
-def again := Op.branch .above 70 true
+def again := Op.branch .above 68 true
 def finish : List Op :=
   [.load 2 {base := 8,disp := 32},.subtract 4 2 7,.binary .bor 0 0 4,.test 0,.sete,.vzu]
 
@@ -67,7 +67,7 @@ def bytes :=
   constants.flatMap (fun v => (List.range 32).map fun i => (v i).toNat) ++
     assemble constants.length program
 
-theorem linked : encodable constants.length program = true ∧ bytes.length = 802 := by
+theorem linked : encodable constants.length program = true ∧ bytes.length = 790 := by
   decide +kernel
 
 end Accelerando.Utf8.Text

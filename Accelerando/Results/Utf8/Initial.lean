@@ -78,7 +78,7 @@ private theorem firstState (law : LaneLaw) (r : d.Ready s) (f : d.Fixed s)
   exact Stencil.adjacent (n:=32) (w:=32)
 
 theorem begin (law : LaneLaw) (ready : d.Ready s) :
-    ∃ t, Path e 22 s (header d.ptr) 70 t ∧ d.Scanning t 64 := by
+    ∃ t, Path e 22 s (header d.ptr) 68 t ∧ d.Scanning t 64 := by
   obtain ⟨r,set,staged,fixed,far⟩ := install ready
   have go := line (pc:=31) (by decide) (startSafe staged)
   rw [firstLog staged] at go

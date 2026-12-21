@@ -5501,9 +5501,10 @@ alphabet partition and traversal order are not rival obligations.
 A local circuit returns a byte per window, zero exactly on passing
 windows. Different nonzero values are indistinguishable at this boundary.
 In the lookup circuit, intersect three masks indexed by the high and
-low nibbles of a and the high nibble of x. XOR the result with bit 7
-of the OR of the rounded-up byte averages of b with 1F and c with
-0F (hex). Their top bits test b ≥ E0 and c ≥ F0, respectively.
+low nibbles of a and the high nibble of x. Bit zero tags adjacent
+tails. Subtract one modulo 256 if max(ceil((FF+b)/2),c) > EF
+(hex, unsigned). The first argument is always at least 80, so a
+signed byte comparison against EF gives the same decision.
 OR-reduce errors. Check completion separately.
 
 A solver may discharge finite circuit obligations. The reduction from
@@ -5541,7 +5542,9 @@ little-endian 16-bit word right with zero fill, not each byte.
 VPAVGB takes floor((x+y+1)/2) per byte with no intermediate
 overflow. VPSHUFB selects within a half by the low nibble of its control or
 returns zero for a set control bit 7. VPSUBUSB computes max(0,x−y)
-per unsigned byte. Vectors implement AND, OR and XOR bitwise.
+per unsigned byte. VPMAXUB takes the unsigned byte maximum.
+VPCMPGTB returns FF when the first signed byte exceeds the second,
+00 otherwise. VPADDB wraps at 256. Vectors implement AND, OR and XOR bitwise.
 VPTEST v,v reports zero iff all 256 bits are clear. For completion,
 subtract FF in lanes 0–28 and EF, DF, BF in lanes 29–31 from the
 last vector with unsigned saturation. Include these differences in

@@ -16,18 +16,18 @@ def Done (d : Buffer e) (s : Vex.State) :=
 
 theorem cycle (law : LaneLaw) (h : d.Scanning s k)
     (count : q = (d.n-k+63)/64) :
-    ∃ t, Path e 70 s (rounds d.ptr d.n k q) 110 t ∧ d.Done t := by
+    ∃ t, Path e 68 s (rounds d.ptr d.n k q) 106 t ∧ d.Done t := by
   induction q generalizing s k with
   | zero => have := h.more; omega
   | succ q ih =>
     obtain ⟨t,ran,trip⟩ := step law h
-    have jump : (if Cond.above.holds t.cpu then 70 else 110) =
-        (if k+64 < d.n then 70 else 110) := by
+    have jump : (if Cond.above.holds t.cpu then 68 else 106) =
+        (if k+64 < d.n then 68 else 106) := by
       simp only [trip.taken]
-    have one : Path e 70 s (roundLog (d.ptr + min k (d.n-64)) (d.n-k))
-        (if k+64 < d.n then 70 else 110) t :=
-      ran.link (jumpTo (pc:=109) (cc:=.above) (wide:=true)
-        (dst:=70) (by decide) trip.live jump)
+    have one : Path e 68 s (roundLog (d.ptr + min k (d.n-64)) (d.n-k))
+        (if k+64 < d.n then 68 else 106) t :=
+      ran.link (jumpTo (pc:=105) (cc:=.above) (wide:=true)
+        (dst:=68) (by decide) trip.live jump)
     rw [rounds]
     by_cases more : k+64 < d.n
     · rw [if_pos more] at one
@@ -67,7 +67,7 @@ private theorem flag (s : Vex.State) :
   rw [split,setBit,same,error]
 
 theorem endPath (done : d.Done s) (sound : d.Sound) :
-    ∃ t, Path e 110 s (group (d.ptr+d.n-64) 0 Text.finish) 116 t ∧
+    ∃ t, Path e 106 s (group (d.ptr+d.n-64) 0 Text.finish) 112 t ∧
       gpr t.cpu 0 = answer (Slice.base e) (Slice.size e) e.data := by
   have size := d.long
   have stop := done.1.stop
@@ -75,7 +75,7 @@ theorem endPath (done : d.Done s) (sound : d.Sound) :
     refine ⟨?_,trivial,trivial,trivial,trivial,trivial,trivial⟩
     exact d.read (a:={base := 8,disp := 32}) (s:=s) (addr:=gpr s.cpu 8+32) (Nat.zero_le _)
       rfl (by omega) (by omega)
-  have run := line (pc:=110) (by decide) ok
+  have run := line (pc:=106) (by decide) ok
   rw [finishTrace,stop] at run
   have endAt (i : Nat) (lt : i < 32) : lastWindow s i = d.bytes (d.n-32+i) := by
     simp only [lastWindow,Block.read32,Block.readBytes,if_pos lt,done.1.same,stop,bytes]

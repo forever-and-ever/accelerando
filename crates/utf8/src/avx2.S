@@ -6,7 +6,7 @@
 .p2align 6
 .Lhigh:
 .rept 2
-    .byte 1,1,1,1,1,1,1,1, 128,128,128,128,6,2,26,98
+    .byte 128,128,128,128,128,128,128,128, 1,1,1,1,6,2,26,98
 .endr
 .Llow:
 .rept 2
@@ -17,43 +17,41 @@
     .byte 2,2,2,2,2,2,2,2, 173,205,213,213,2,2,2,2
 .endr
 .Lnibble: .fill 32,1,15
-.Lthree:  .fill 32,1,31
+.Lones:   .fill 32,1,255
 .Ltop:    .fill 32,1,240
-.Lsign:   .fill 32,1,128
+.Llimit:  .fill 32,1,239
 .Lfinish: .fill 29,1,255
           .byte 239,223,191
 
 // Shift after masking: each high nibble becomes an independent index.
-// The averages put b >= E0 and c >= F0 in the sign bits of YMM4,5.
+// max(avg(FF,b),c) is negative as a signed byte. Above EF, subtract one.
 .macro window d
-    vpand ymm7, ymm14, [rdi + \d - 1]
     vpand ymm6, ymm14, [rdi + \d]
+    vpand ymm7, ymm14, [rdi + \d - 1]
     vpavgb ymm4, ymm13, [rdi + \d - 2]
-    vpavgb ymm5, ymm12, [rdi + \d - 3]
+    vpmaxub ymm4, ymm4, [rdi + \d - 3]
 .endm
 
-// One scalar operation per four vector instructions in the loop.
 .macro mix slot
     vpsrlw ymm6, ymm6, 4
     vpsrlw ymm7, ymm7, 4
-    vpshufb ymm7, ymm9, ymm7
 .if \slot == 1
     cmovb rdx, rax
 .elseif \slot == 2
     cmova rdi, r8
 .endif
+    vpcmpgtb ymm4, ymm4, ymm15
+    vpshufb ymm7, ymm9, ymm7
     vpshufb ymm3, ymm10, ymm3
     vpshufb ymm6, ymm11, ymm6
-    vpor ymm4, ymm4, ymm5
-    vpand ymm6, ymm6, ymm7
 .if \slot == 1
     prefetcht0 [rdi + rdx]
 .elseif \slot == 2
     sub rsi, 64
 .endif
-    vpand ymm4, ymm15, ymm4
+    vpand ymm6, ymm6, ymm7
     vpand ymm6, ymm6, ymm3
-    vpxor ymm6, ymm6, ymm4
+    vpaddb ymm6, ymm6, ymm4
     vpor ymm0, ymm0, ymm6
 .endm
 
@@ -94,9 +92,9 @@ accelerando_utf8:
     vmovdqu ymm10, [rip + .Llow]
     vmovdqu ymm11, [rip + .Lcurrent]
     vmovdqu ymm12, [rip + .Lnibble]
-    vmovdqu ymm13, [rip + .Lthree]
+    vmovdqu ymm13, [rip + .Lones]
     vmovdqu ymm14, [rip + .Ltop]
-    vmovdqu ymm15, [rip + .Lsign]
+    vmovdqu ymm15, [rip + .Llimit]
     lea r8, [rdi + rsi - 64]
 
     vmovdqu ymm2, [rdi]
@@ -107,7 +105,7 @@ accelerando_utf8:
     vpand ymm7, ymm14, ymm3
     vpand ymm6, ymm14, ymm2
     vpavgb ymm4, ymm13, ymm4
-    vpavgb ymm5, ymm12, ymm5
+    vpmaxub ymm4, ymm4, ymm5
     vpand ymm3, ymm12, ymm3
     mix 0
     window 32
