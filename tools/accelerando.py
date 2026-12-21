@@ -13,6 +13,7 @@ import arm
 import calls
 import cascade
 import cascadestudy
+import ceiling
 import census
 import clockwork
 import crucible
@@ -23,6 +24,7 @@ import fold
 import forge
 import forgestudy
 import graviton
+import headroom
 import hedge
 import hedgestudy
 import hotbench
@@ -164,6 +166,7 @@ def arguments() -> argparse.Namespace:
                     "grid",
                     "sonar",
                     "hammer",
+                    "battery",
                     *sievestudy.COHORTS,
                     *widenstudy.COHORTS,
                 ],
@@ -184,7 +187,13 @@ def arguments() -> argparse.Namespace:
             cmd.add_argument("--samples", type=Path)
             cmd.add_argument(
                 "--cohort",
-                choices=["sonar", "hammer", *sievestudy.COHORTS, *widenstudy.COHORTS],
+                choices=[
+                    "sonar",
+                    "hammer",
+                    "battery",
+                    *sievestudy.COHORTS,
+                    *widenstudy.COHORTS,
+                ],
             )
             cmd.add_argument("--table", action="store_true")
         elif name == "calibrate":
@@ -212,7 +221,7 @@ def arguments() -> argparse.Namespace:
     production = {
         "sieve": tuple(sievestudy.COHORTS),
         "widen": tuple(widenstudy.COHORTS),
-        "crucible": ("hammer",),
+        "crucible": ("hammer", "battery"),
     }
     if getattr(args, "result", None) in production:
         if (
@@ -582,17 +591,28 @@ def main(tmp: Path) -> bool:
         proof = crucible.certify(tmp, getattr(args, "elf", None))
         if args.command == "probe":
             binary = tmp / "worker"
-            forge.probe(tmp, binary)
-            if clockwork.matches(
-                binary, proof.result["symbols"], crucible.SYMBOLS
-            ) != list(crucible.SYMBOLS):
+            if args.cohort == "battery":
+                ceiling.probe(tmp, binary)
+                expected = ceiling.CONTROL
+            else:
+                forge.probe(tmp, binary)
+                expected = crucible.SYMBOLS
+            if clockwork.matches(binary, proof.result["symbols"], expected) != list(
+                expected
+            ):
                 raise ValueError("incomplete Crucible worker")
             copy_probe(binary, args.output)
         elif args.command == "validate":
-            tests = forgestudy.compare(proof, args.samples)
-            for host in tests:
-                host.report(table=args.table)
-            return all(x.passed() for x in tests)
+            success = True
+            if args.cohort in (None, "battery"):
+                for trial in headroom.compare(proof, args.samples):
+                    trial.report(table=args.table)
+                    success &= trial.passed()
+            if args.cohort in (None, "hammer"):
+                for host in forgestudy.compare(proof, args.samples):
+                    host.report(table=args.table)
+                    success &= host.passed()
+            return success
         elif getattr(args, "json", False):
             print(json.dumps(proof.result, indent=2))
         else:
@@ -745,8 +765,11 @@ def main(tmp: Path) -> bool:
         selected = hotbench.certify(tmp)
         hotbench.worker(tmp, selected)
         hotstudy.replay(selected).report(table=False)
-        for host in forgestudy.replay(tmp, crucible.certify(tmp)):
+        proof = crucible.certify(tmp)
+        for host in forgestudy.replay(tmp, proof):
             host.report()
+        for trial in headroom.replay(proof):
+            trial.report()
         widenstudy.replay(widen.certify(tmp)).report(table=False)
         sievestudy.replay(sieve.certify(tmp)).report(table=False)
         turnstudy.replay(tmp, turn.certify(tmp)).report(table=False)

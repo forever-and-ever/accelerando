@@ -57,3 +57,36 @@ The compressed TSVs contain both sections of each launch, separated
 by the scalar gap duration. [Build](../../tools/forge.py) the frozen
 worker with Clang 23.1.7 and LLD. Replay of the committed traces
 needs no VM.
+
+## Attacking the bandwidth premise
+
+[Battery](../../semantics.md#store-bandwidth-stress) frozen at
+`28426e8`. These six-window means are fresh measurements, not
+part of the 576 cases above. Fill stores alternate two nonzero
+values on every byte; the 32→64 trials are actual conversions.
+
+| Host | Peak of 94 fills (B/cycle) | Best 32→64 relative to g=8¹ | Zero + byte stores / g=8 time |
+|---|---:|---:|---:|
+| a | 31.9988 | 1.0362× | 6.189× |
+| b | 31.9986 | 1.0297× | 6.208× |
+| c | 31.9986 | 1.0085× | 6.189× |
+
+¹ Fastest of 32 alternatives, mixing SVE and integer loads/stores
+in different proportions. Some were faster. None violated the
+2.08-patch bound. These are executable controls, not certified optima.
+
+All three Linux guests advertised SVE and SVE2, not SME, MOPS
+or LS64. DC ZVA cleared 64 bytes. The [V3 guide](https://developer.arm.com/documentation/110079/0002)
+lists two store-address pipelines and peak store rates in §§3.9,
+3.15. It does not prove the aggregate bound across arbitrary mixtures.
+
+Diluting the Latin-1 pair with a scalar chain moved the modal
+engagement from +70 to +170 µs. Doubling the scalar block did not
+consistently delay it further. With six chains, entry edges vanished
+but 83–89% of split blocks were *slow*. A lack of edges does not
+imply full speed.
+
+```sh
+bin/accelerando probe crucible --cohort battery --target neoverse-v3 /tmp/battery
+bin/accelerando validate crucible --cohort battery --table
+```

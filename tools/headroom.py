@@ -193,3 +193,20 @@ def compare(seal: crucible.Seal, path: Path | None = None) -> list[Launch]:
         return [read("external", path, recorded=False)]
     cycles.replicas(DATA, TAGS, frozen["worker"])
     return [read(t, DATA / (t + ".tsv.gz"), recorded=True) for t in TAGS]
+
+
+def replay(seal: crucible.Seal) -> list[Launch]:
+    trials = compare(seal)
+    for trial in trials:
+        last = trial.bands[-1]
+        if (
+            not trial.passed()
+            or trial.features != (1, 1, 0, 0, 0, 64)
+            or trial.rival_gain() <= 1
+            or last.edges
+            or last.slow_share < 0.80
+            or trial.bands[0].mode != 70
+            or trial.bands[1].mode != 170
+        ):
+            raise ValueError(f"{trial.tag}: changed ceiling or dilution results")
+    return trials
