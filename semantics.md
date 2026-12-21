@@ -5603,3 +5603,32 @@ exactly L ticks. Only apply this change of time to instantaneous core
 reservations or justify the resulting relative reservations separately.
 It never reduces true dependency distances. A fixed additive fill or
 drain cost is paid once per batch, not once per item.
+
+## Irregular fresh batches
+
+Number the calls in release order, starting at 0. Call i arrives at
+wall tick r[i] with w[i] fresh essential keys. It brings no information
+before release. Vary its data independently of all other calls.
+Competitors may combine calls: the answers must be determined by the
+observations on this execution. In particular, changing only one
+unobserved key cannot force a different answer.
+
+Measure the backlog in channel-ticks. Set F[0] = 0 and
+
+    F[i+1] = max(F[i], r[i]·H) + w[i]·L.
+
+Any completion tick D for the first n calls satisfies D·H ≥ F[n].
+At the last restart of this recurrence all subsequent work fits in
+the remaining channel-time rectangle. This is a lower bound even
+for arbitrary execution order and a perfect request predictor.
+
+A reservation is a contiguous interval of launch indices. Index j
+opens at floor(j·L/H). On receiving a call, take the next free index
+if it has not passed. Otherwise wait until both a drain interval of
+δ indices beyond the last reservation and the release tick have passed.
+There is no drain before the first call. Reserve w[i] indices. Thus
+the reservation decision never depends on later calls. An idle restart
+costs at most δ extra indices plus rounding **relative to the new
+release**, not an accumulating debt. A realization that finishes
+within a fixed lag of its last reservation has constant additive regret
+against F on every finite prefix.
