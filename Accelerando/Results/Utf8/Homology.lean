@@ -67,7 +67,7 @@ theorem shiftHead (b : Nat) : tape b (header (b*64)) = opening := by
 theorem shiftExit (b j : Nat) : tape b (ending ((b+j)*64)) =
     exit.map (Station.relabel (j+·) (fun _ => 0)) := by
   have m := slide b j 0 0 0 0 Text.finish (by decide) (by
-    intro a mem; simp [Text.finish] at mem)
+    intro a mem; simp [Text.finish,Text.verdict] at mem)
   simp only [Nat.add_zero] at m
   unfold exit ending
   rw [splice,splice,List.map_append,bare,m,sameCode b]

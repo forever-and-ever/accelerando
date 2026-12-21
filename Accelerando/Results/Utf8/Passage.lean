@@ -24,17 +24,17 @@ theorem jumpTo {cc : Cond} {dst : Nat} {wide : Bool}
     Path e pc s (code [.branch cc dst wide]) j s :=
   branchAt found live go
 
-/-- The complete readable range after the short-input prologue. -/
-structure Buffer (e : Slice.Entry) where
+/-- The readable window meets a kernel-specific lower bound. -/
+structure Buffer (e : Slice.Entry) (minimum : Nat := 128) where
   ptr : Nat
   n : Nat
   mem : Memory
-  long : 128 ≤ n
+  long : minimum ≤ n
   fits : ptr + n < 2^64
   inside : Input e ptr n ∨ Private e ptr n
 
 namespace Buffer
-variable (d : Buffer e)
+variable {minimum : Nat} (d : Buffer e minimum)
 
 def bytes : Stream := fun i => d.mem (d.ptr+i)
 

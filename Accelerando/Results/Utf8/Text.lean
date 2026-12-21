@@ -22,9 +22,11 @@ def seed : List Op := [.mov 1 7,.lea 8 {base := 7,disp := 1600}]
 def warm : List Op := [.hint {base := 1},.add 1 64,.cmp 1 8]
 def advance := Op.branch .below 18
 
-def setup : List Op :=
-  [.imm 2 1536,.literal 9 0,.literal 10 1,.literal 11 2,.literal 12 3,
-   .literal 13 4,.literal 14 5,.literal 15 6,.lea 8 ⟨7,-64,some 6⟩]
+def tables : List Op :=
+  [.literal 9 0,.literal 10 1,.literal 11 2,.literal 12 3,
+   .literal 13 4,.literal 14 5,.literal 15 6]
+
+def setup : List Op := .imm 2 1536 :: tables ++ [.lea 8 ⟨7,-64,some 6⟩]
 
 def bridge : List Op :=
   [.load 2 {base := 7},.permute 1 2 2 8,.align 3 2 1 15,.align 4 2 1 14,.align 5 2 1 13]
@@ -57,8 +59,10 @@ def right : List Op :=
 
 def turn := left ++ right
 def again := Op.branch .above 68 true
-def finish : List Op :=
-  [.load 2 {base := 8,disp := 32},.subtract 4 2 7,.binary .bor 0 0 4,.test 0,.sete,.vzu]
+def verdict (a : Addr) : List Op :=
+  [.load 2 a,.subtract 4 2 7,.binary .bor 0 0 4,.test 0,.sete,.vzu]
+
+def finish := verdict {base := 8,disp := 32}
 
 def program := entry ++ [direct] ++ copy ++ [size,skip] ++ seed ++ warm ++ [advance] ++
   setup ++ first ++ turn ++ [again] ++ finish ++ [.ret]

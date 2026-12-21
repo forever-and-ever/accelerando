@@ -5577,8 +5577,8 @@ disassembly constitutes a formalization of the entire ISA.
 ## AVX2 ASCII prefix: accelerando_utf8_auto
 
 A second entry in the same image accepts exactly the same language and
-calling convention. Below 512 bytes transfer to accelerando_utf8. On a
-full 512-byte window, OR-reduce 16 vectors and test the sign bits.
+calling convention. For inputs of at least 512 bytes, OR-reduce
+16 vectors in each full 512-byte window and test the sign bits.
 VPMOVMSKB packs one high bit per byte in lane order, lane zero low,
 and zero-extends the 32-bit result. JE consumes ZF.
 
@@ -5588,6 +5588,18 @@ caller. On zero, accept if the window exhausted the slice. Otherwise
 advance 512 bytes or to 512 bytes before the end, whichever comes
 first. This can recheck an ASCII prefix. No unread non-ASCII suffix
 may be dropped. No stack adjustment or additional link at transfer.
+
+For 32–511 bytes, check for ASCII from both ends. Probe the first
+and last 32 bytes; if both pass, repeat on any uncovered interval.
+When fewer than 64 bytes remain uncovered, the two probes may
+overlap each other or already checked bytes. Neither may extend
+outside the original slice. Accept if all probes pass.
+
+On a high byte in this smaller scan, validate the entire slice. At
+35–127 bytes, start with a 32-byte region and repeat in steps of 32,
+clamping the final region to end at the last byte. The clamped window
+starts at offset at least three, so its predecessors exist. Else use
+the general entry. Transfer there directly below 32 bytes.
 
 # Fresh service with finite concurrency
 

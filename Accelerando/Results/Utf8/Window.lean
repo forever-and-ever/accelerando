@@ -31,18 +31,20 @@ structure Tables (s : Vex.State) : Prop where
   limit : s.cpu.v 15 = fill 239
 
 namespace Buffer
-variable {e : Slice.Entry} {d : Buffer e} {s : Vex.State}
+variable {e : Slice.Entry} {s : Vex.State}
+section Window
+variable {minimum distance : Nat} {d : Buffer e minimum}
 
-structure Fixed (d : Buffer e) (s : Vex.State) : Prop where
+structure Fixed (d : Buffer e minimum) (s : Vex.State) (distance : Nat := 64) : Prop where
   same : s.mem = d.mem
   zero : gpr s.cpu 0 = 0
-  stop : gpr s.cpu 8 = d.ptr+d.n-64
+  stop : gpr s.cpu 8 = d.ptr+d.n-distance
   tables : Tables s
 
 def constantRegs := [9,10,11,12,13,14,15]
 
-theorem Fixed.through {ops : List Op} (h : d.Fixed s)
-    (safe : Frozen [0,8] constantRegs ops) : d.Fixed (act s ops) where
+theorem Fixed.through {ops : List Op} (h : d.Fixed s distance)
+    (safe : Frozen [0,8] constantRegs ops) : d.Fixed (act s ops) distance where
   same := safe.mem.trans h.same
   zero := (safe.g (by decide : 0 ∈ [0,8])).trans h.zero
   stop := (safe.g (by decide : 8 ∈ [0,8])).trans h.stop
@@ -55,12 +57,12 @@ theorem Fixed.through {ops : List Op} (h : d.Fixed s)
      (safe.v (by decide : 14 ∈ constantRegs)).trans h.tables.top,
      (safe.v (by decide : 15 ∈ constantRegs)).trans h.tables.limit⟩
 
-structure Loaded (d : Buffer e) (s : Vex.State) (i : Nat) (δ : Int) : Prop where
+structure Loaded (d : Buffer e minimum) (s : Vex.State) (i : Nat) (δ : Int) : Prop where
   safe : ∀ j : Nat, j ≤ 3 → Read e s.cpu {base := 7,disp := δ-j} 32
   value : ∀ j : Nat, j ≤ 3 →
     Block.read32 s.mem (Addr.value {base := 7,disp := δ-j} s.cpu) = load d.bytes (i-j)
 
-theorem loadAt (d : Buffer e) (s : Vex.State) {p : Nat} (mem : s.mem = d.mem)
+theorem loadAt (d : Buffer e minimum) (s : Vex.State) {p : Nat} (mem : s.mem = d.mem)
     (loc : gpr s.cpu 7 = p) (i : Nat) (δ : Int) (whereAt : (p : Int) + δ = ↑(d.ptr+i))
     (past : 3 ≤ i) (last : i+32 ≤ d.n) : d.Loaded s i δ := by
   have address (j : Nat) (short : j ≤ 3) :
@@ -83,7 +85,9 @@ theorem Loaded.safeWindow {i : Nat} {δ : Int} (x : d.Loaded s i δ) :
   rw [Int.ofNat_zero,Int.sub_zero] at here
   exact ⟨here,x.safe 1 (by decide),x.safe 2 (by decide),x.safe 3 (by decide),trivial⟩
 
-theorem install (ready : d.Ready s) :
+end Window
+
+theorem install {d : Buffer e} (ready : d.Ready s) :
     ∃ t, Path e 22 s (code Text.setup) 31 t ∧ d.Ready t ∧ d.Fixed t ∧ gpr t.cpu 2 = 1536 := by
   have big := d.long
   have fits := d.fits

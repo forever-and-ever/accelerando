@@ -16,7 +16,7 @@ def record (p n : Nat) := code entry ++ march p n
 
 variable {e : Slice.Entry} {s : Vex.State} {p n : Nat}
 
-private theorem exit (e : Slice.Entry) (s : Vex.State) :
+theorem exit (e : Slice.Entry) (s : Vex.State) :
     ∃ t, Trip e 143 s (code yes) t ∧ gpr t.cpu 0 = 1 := by
   have start : Cursor.Linear linear program 143 [.imm 0 1,.vzu] := by decide +kernel
   have go : Leg e 143 s (code [.imm 0 1,.vzu]) 145 (act s [.imm 0 1,.vzu]) :=

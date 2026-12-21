@@ -18,9 +18,9 @@ structure Scanning (d : Buffer e) (s : Vex.State) (k : Nat) : Prop extends d.Fix
 
 private theorem frontKeeps : Frozen [0,2,6,7,8] constantRegs Text.front := by decide +kernel
 
-private theorem frontSafe (r : d.Ready s) : Safe e s Text.front := by
+theorem frontSafe {minimum : Nat} {v : Buffer e minimum} (r : v.Ready s) (big : 32 ≤ v.n) : Safe e s Text.front := by
   have read : Read e s.cpu {base := 7} 32 :=
-    d.read (Nat.zero_le _) r.origin (Nat.le_refl _) (by have := d.long; omega)
+    v.read (Nat.zero_le _) r.origin (Nat.le_refl _) (by omega)
   refine ⟨read,?_⟩
   repeat' constructor
 
@@ -31,7 +31,7 @@ private theorem restSafe (row : d.Loaded s 32 32) : Safe e s Text.rest := by
   repeat' constructor
 
 theorem startSafe (r : d.Ready s) : Safe e s Text.first := by
-  apply (frontSafe r).append
+  apply (frontSafe r (by have := d.long; omega)).append
   apply restSafe (d:=d)
   apply d.loadAt _ (frontKeeps.mem.trans r.same) (p:=d.ptr)
     ((frontKeeps.g (by decide : 7 ∈ [0,2,6,7,8])).trans r.origin)

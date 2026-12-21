@@ -1,4 +1,4 @@
-import Accelerando.Results.Utf8.March
+import Accelerando.Results.Utf8.Jaws
 import Accelerando.Results.Utf8.Certificate
 
 namespace Accelerando.Utf8.Guard
@@ -26,13 +26,13 @@ theorem executes (law : LaneLaw) (e : Slice.Entry) (ok : Legal e) :
   have start : Leg e base (enter e) (code [.cmpImm 6 512]) 114 u :=
     Cursor.Track.one (c:=cursor e Text.constants) (i:=.cmpImm 6 512) (s:=enter e)
       (observe:=Vex.observe) (pc:=base) (by decide +kernel) (by simp [cursor]) trivial
-  have head : Leg e base (enter e) (code entry) (if Slice.size e < 512 then 0 else 115) u := by
-    refine start.link (branchAt (pc:=114) (cc:=.below) (dst:=0) (wide:=true)
+  have head : Leg e base (enter e) (code entry) (if Slice.size e < 512 then 146 else 115) u := by
+    refine start.link (branchAt (pc:=114) (cc:=.below) (dst:=146) (wide:=true)
       (by decide +kernel) rfl ?_)
-    change (if decide (Slice.size e < 512) then 0 else 115) = _
+    change (if decide (Slice.size e < 512) then 146 else 115) = _
     simp
   split at head
-  · obtain ⟨t,tr,ran,result⟩ := ready.handoff law ok
+  · obtain ⟨t,tr,ran,result⟩ := ready.small law ok
     exact ⟨t,_,head.transfer ran,result,fun _ h => by have := h.1; omega⟩
   obtain ⟨t,tr,ran,result,log⟩ := loop law ok ready (by omega)
   refine ⟨t,_,head.transfer ran,result,?_⟩

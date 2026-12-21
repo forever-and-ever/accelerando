@@ -27,6 +27,25 @@ theorem adjacent : (Band p a n ∧ Band p (a+n) w) ↔ Band p a (n+w) := by
   · intro all
     exact ⟨fun j hj => all j (by omega),fun j hj => all _ (by omega)⟩
 
+/-- All positions outside the open work interval have been checked.
+    The endpoints may cross after any step. -/
+def Rim (ok : Nat → Prop) (start stop left right : Nat) :=
+  ∀ i, start ≤ i → i < stop → (i < left ∨ right ≤ i) → ok i
+
+theorem Rim.close {l r : Nat} (rim : Rim p a b l r) (met : r ≤ l) :
+    Band p a (b-a) :=
+  fun j hj => rim _ (by omega) (by omega) (by omega)
+
+theorem Rim.advance {l r : Nat} (rim : Rim p a b l r)
+    (lo : Band p l w) (hi : Band p (r-w) w) :
+    Rim p a b (l+w) (r-w) := by
+  intro i pos small near
+  by_cases old : i < l ∨ r ≤ i
+  · exact rim _ pos small old
+  rcases near with left|right
+  · simpa only [Nat.add_sub_of_le (by omega : l ≤ i)] using lo (i-l) (by omega)
+  simpa only [Nat.add_sub_of_le right] using hi (i-(r-w)) (by omega)
+
 theorem trailing {test : Past α → α → Prop} {done : Past α → Prop}
     (stop : α) (endTest : ∀ h, test h stop ↔ done h)
     (still : ∀ h, done h → done (push h stop)) (xs : List α) (n : Nat) (h : Past α) :

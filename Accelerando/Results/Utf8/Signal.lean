@@ -23,7 +23,7 @@ def signalAt (s : Vex.State) (δ : Int) :=
   let fetch := fun j : Nat => Block.read32 s.mem (Addr.value {base := 7,disp := δ-j} s.cpu)
   signal s (fetch 0) (fetch 1) (fetch 2) (fetch 3)
 
-variable {s : Vex.State} {e : Slice.Entry} {d : Buffer e} {i : Nat} {δ : Int}
+variable {s : Vex.State} {e : Slice.Entry} {minimum : Nat} {d : Buffer e minimum} {i : Nat} {δ : Int}
 
 theorem Tables.eval (t : Tables s) (x a b c : Stream) : signal s x a b c = mix x a b c := by
   unfold signal
@@ -55,7 +55,7 @@ theorem rightEq (s : Vex.State) :
     (act s Text.right).cpu.v 0 = union (s.cpu.v 0) (signalAt s (-32)) := by rfl
 
 set_option maxRecDepth 4096 in
-private theorem frontEq (s : Vex.State) :
+theorem frontEq (s : Vex.State) :
     (act s Text.front).cpu.v 0 = union (s.cpu.v 0) (initialSignal s) := by rfl
 
 set_option maxRecDepth 4096 in
