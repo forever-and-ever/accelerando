@@ -5452,3 +5452,46 @@ cycle median below 192 on any launch. All generated instruction
 counts include the five-instruction caller allowance. Check within
 2% per round. Keep successful counterexamples and unsuccessful
 attempts.
+
+# UTF-8 validity
+
+Given a finite byte string, return 1 iff it belongs to the following
+language (RFC 3629 §4), else 0. Numbers are hexadecimal bytes. Juxtaposition
+concatenates and star admits any finite repetition, including none.
+
+    T      = 80–BF
+    scalar = 00–7F | C2–DF T
+           | E0 A0–BF T | E1–EC T T | ED 80–9F T | EE–EF T T
+           | F0 90–BF T T | F1–F3 T T T | F4 80–8F T T
+    valid  = scalar*
+
+The caller may borrow precisely the original slice as a string on success.
+Failure conveys no position. Accept NUL, BOM and noncharacters. There is
+no alignment, padding, character-boundary or prior-validity promise.
+
+Use the System V AMD64 slice contract (RDI base, RSI size, RAX result)
+with ordinary return, immutable input and disjoint 128-byte red zone.
+All lengths, including zero. No architected data access beyond the slice
+except to private scratch, the link and declared constants. The AVX2
+entry requires usable AVX2 including OS support. Dispatch is the caller's
+responsibility.
+
+## Local predicates
+
+A history at a cut gives symbols by distance to the left, starting at
+index zero for the immediate predecessor. Pushing a symbol shifts this
+history. A local test inspects the history and current symbol. Passing a
+string requires every test to pass, in the history at its own cut.
+Completion is a separate predicate on the final history. Chunk boundaries
+neither reset the history nor require completion.
+
+For UTF-8, start with zeros. For three predecessors c,b,a (most recent a)
+and current x, use:
+
+* If b ≥ E0 or c ≥ F0, both a and x must be T.
+* Otherwise, for a < C0, x must not be T.
+* Otherwise a,x must start a multibyte scalar from the grammar.
+
+Require final a < C0, b < E0 and c < F0. This recognizer must be
+proved equivalent to the grammar. Its intermediate states, tests,
+alphabet partition and traversal order are not rival obligations.
