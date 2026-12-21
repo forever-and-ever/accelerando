@@ -71,12 +71,12 @@ variable {G R : Type} [DecidableEq G] [DecidableEq R] {cap : Supply R}
     every issued access matched to its real launch or delivery. -/
 structure Coupled (s : Sluice) (cap : Supply R) (r w : Nat → Nat)
     (tape : Nat → Station.Tape Nat G R) (n d : Nat) (plan : Nat → Plan R)
-    (start : Pool.Key → Nat) : Prop where
+    (start : Pool.Key → Nat) (consumed : Nat → Nat := w) : Prop where
   core : Batch cap (fun i => Station.tasks (tape i)) plan (List.range n) d
   released : ∀ i, i < n → Service.From (r i) (plan i)
   ledger : s.Ledger r n d (Pool.active w n) start
   link : ∀ i, i < n → Tether (w i) (fun j => start (i,j))
-    (fun j => start (i,j)+s.transit) id (Station.log (tape i) (plan i))
+    (fun j => start (i,j)+s.transit) id (Station.log (tape i) (plan i)) (consumed i)
 
 theorem couple (v : Convoy p) (layout : ∀ i, i < n → Wiring (w i) (slot (w i)))
     (rate : s.Rate p) (safe : s.transit ≤ p.latency)

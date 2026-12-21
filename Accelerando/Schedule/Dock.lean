@@ -5,18 +5,19 @@ import Accelerando.Schedule.Pattern
 namespace Accelerando.Joint
 
 /-- A coupling invariant at the actual job starts. -/
-structure Tether (q : Nat) (start ready stamp : Nat → Nat) (io : Station.Record Nat) : Prop where
+structure Tether (q : Nat) (start ready stamp : Nat → Nat) (io : Station.Record Nat)
+    (consumed : Nat := q) : Prop where
   before : ∀ j, j < q → ∃ t, (.request j,t) ∈ io ∧ stamp t < start j
   wait : ∀ ks t, (.demand ks,t) ∈ io → ∀ k ∈ ks, k < q ∧ ready k ≤ stamp t
-  seen : ∀ j, j < q → ∃ ks t, (.demand ks,t) ∈ io ∧ j ∈ ks
+  seen : ∀ j, j < consumed → ∃ ks t, (.demand ks,t) ∈ io ∧ j ∈ ks
 
 namespace Tether
-variable {q : Nat} {a b c f g h : Nat → Nat} {io : Station.Record Nat}
+variable {q consumed : Nat} {a b c f g h : Nat → Nat} {io : Station.Record Nat}
 
-theorem warp (ok : Tether q a b c io)
+theorem warp (ok : Tether q a b c io consumed)
     (early : ∀ t k, c t < a k → f t < g k)
     (late : ∀ k t, b k ≤ c t → h k ≤ f t) :
-    Tether q g h id (io.map (Prod.map id f)) := by
+    Tether q g h id (io.map (Prod.map id f)) consumed := by
   constructor
   · intro k hk
     obtain ⟨t,mem,lt⟩ := ok.before k hk
@@ -38,12 +39,12 @@ variable {R G : Type} [DecidableEq R] [DecidableEq G]
     No latency term is tacked onto an otherwise independent schedule. -/
 structure Dock (p : Pool) (cap : Supply R) (r w : Nat → Nat)
     (tape : Nat → Station.Tape Nat G R) (n d : Nat) (plan : Nat → Plan R)
-    (fill : Pool.Key → p.Fill) : Prop where
+    (fill : Pool.Key → p.Fill) (consumed : Nat → Nat := w) : Prop where
   core : Batch cap (fun i => Station.tasks (tape i)) plan (List.range n) d
   openAt : ∀ i, i < n → Service.From (r i) (plan i)
   pool : p.Ledger r n d (Pool.active w n) fill
   link : ∀ i, i < n → Tether (w i) (fun j => (fill (i,j)).start)
-    (fun j => (fill (i,j)).ready) id (Station.log (tape i) (plan i))
+    (fun j => (fill (i,j)).ready) id (Station.log (tape i) (plan i)) (consumed i)
 
 omit [DecidableEq G] in
 theorem Batch.disjoint {n d : Nat} {jobs : Nat → List (Job R)} {plan : Nat → Plan R}

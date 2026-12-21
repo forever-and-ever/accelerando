@@ -6536,3 +6536,16 @@ survey contains a failing lane, not the first differently valued
 byte: a change can first fail in the next line or at end of input.
 An average over corrupted lines requires a uniform hidden location;
 the opposing strategy can still choose its own acquisition order.
+
+### Causal truncation
+
+A strategy can commit to a fixed order of keys yet stop at a
+data-dependent prefix. For a reach of H ranks require that a
+shorter bill can be distinguished from a longer one on the keys
+at least H ranks before the first omitted launch. Check this in
+both directions for every pair of inputs. Combined with the
+service guarantee that rank j returns by the opportunity at j+H,
+the active set of launches up to any time is determined by the
+information then available. Also require the answer to be
+determined by the acquired keys. This is a single-call property of
+acquisitions, separate from causal selection of core jobs.

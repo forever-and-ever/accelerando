@@ -55,22 +55,37 @@ private theorem endAt (b : Nat) (big : 512 ≤ q) :
   rw [same] at h
   exact once h _ _
 
-theorem actual (b : Nat) (big : 512 ≤ q) :
-    Receipt (tagged q b (direct (b*64) (q*64))) (strip (pairs q)) (docket q) := by
+theorem prologuePaid (b : Nat) (big : 512 ≤ q) :
+    Receipt (tagged q b (code entry ++ start (b*64) (q*64))) prologue
+      (permits ++ shift 24 reads) := by
   have prep : Receipt (tagged q b (code entry ++ code seed ++ exposed (b*64) (seam (q*64)) 0 29))
       (reel preTile 24 0 1) permits := by
     rw [enter b big]
     exact once prePaid.1 0 24
   have openAt := once firstPaid.1 24 22
   rw [← warmHead b q] at openAt
+  have run := prep.append openAt
+  simp only [start,prologue,append,List.append_assoc] at run ⊢
+  exact run
+
+def outflow (q : Nat) := journal (secondPhase q) (Motif.row q) (q-56) 56 ++
+  shift (521+15*pairs q) (Motif.finish (q-1))
+
+theorem exitPaid (b : Nat) (big : 512 ≤ q) :
+    Receipt (tagged q b (resume (b*64) (q*64))) (exit (pairs q)) (outflow q) := by
   have join : Receipt (tagged q b (code reset ++ code [tail]))
       (reel bridgeTile 1 (60+15*pairs q) 1) [] := by
     rw [append,quiet,quiet,← Motif.splice]
     exact once transferPaid.1 _ _
-  have body := ((((prep.append openAt).append (main b 0 (pairs q) big (by omega))).append
-    join).append (home b big)).append (endAt b big)
-  rw [List.append_nil] at body
-  simp only [direct,start,resume,strip,docket,count big,append,List.append_assoc] at body ⊢
-  exact body
+  have run := (join.append (home b big)).append (endAt b big)
+  simp only [resume,exit,outflow,append,List.nil_append,List.append_assoc] at run ⊢
+  exact run
+
+theorem actual (b : Nat) (big : 512 ≤ q) :
+    Receipt (tagged q b (direct (b*64) (q*64))) (strip (pairs q)) (docket q) := by
+  have run := ((prologuePaid b big).append (main b 0 (pairs q) big (by omega))).append
+    (exitPaid b big)
+  simp only [direct,strip,stage,outflow,docket,count big,append,List.append_assoc] at run ⊢
+  exact run
 
 end Accelerando.Utf8.Dual

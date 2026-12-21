@@ -38,7 +38,7 @@ private theorem lookahead (big : 512 ≤ q) (long : 58 ≤ j) (valid : j < q) :
   rw [y,if_pos (by unfold i; omega),show fork q+i+28=k by unfold i; omega,hit]
 
 set_option maxRecDepth 8192 in
-private theorem warmup : ∀ j ∈ List.range 58,
+theorem warmup : ∀ j ∈ List.range 58,
     ∃ t ∈ List.range 24, (Probe.request j,t) ∈ permits ∧ t < 8+j*8 := by decide +kernel
 
 theorem issued (big : 512 ≤ q) (valid : j < q) :

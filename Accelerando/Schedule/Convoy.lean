@@ -29,11 +29,11 @@ def request (j : Nat) := v.offset + j*v.stride
 def delivery (j : Nat) := v.request (j+p.channels)
 
 structure Admitted [DecidableEq G] [DecidableEq R] (v : Convoy p) (cap : Supply R)
-    (q : Nat) (xs : Station.Tape Nat G R) (s : Score G R) : Prop where
+    (q : Nat) (xs : Station.Tape Nat G R) (s : Score G R) (consumed : Nat := q) : Prop where
   wide : v.drain ≤ q
   core : Strip cap s.age 0 s.span s.tile
   receipt : Station.Receipt xs s.tile s.io
-  tether : Tether q v.request v.delivery s.clock.atTick s.io
+  tether : Tether q v.request v.delivery s.clock.atTick s.io consumed
   last : s.clock.atTick s.span ≤ q*v.stride + v.lag
   gap : ∀ t, t < s.span → s.clock.atTick t < q*v.stride ∨
     q*v.stride + v.hole ≤ s.clock.atTick t
@@ -137,7 +137,7 @@ private theorem instant (c : Cadence) {work : Plan R} (h : Cadence.Immediate wor
   obtain ⟨b,mem,rfl⟩ := List.mem_map.mp ha
   exact h b mem
 
-variable (admit : ∀ i, i < n → v.Admitted cap (w i) (xs i) (score i))
+variable {consumed : Nat → Nat} (admit : ∀ i, i < n → v.Admitted cap (w i) (xs i) (score i) (consumed i))
 include admit
 
 theorem separate {i j t u : Nat} (lt : i < j) (hj : j < n)
@@ -169,7 +169,7 @@ theorem separate {i j t u : Nat} (lt : i < j) (hj : j < n)
 
 theorem assemble (fixed : ∀ u t, cap u t = cap u 0) :
     Dock p cap r w xs n (v.deadline r w n)
-      (fun i => v.placement r w i (score i)) (v.fill r w) := by
+      (fun i => v.placement r w i (score i)) (v.fill r w) consumed := by
   let localTime := fun i => v.time r w i (score i)
   have placed (i : Nat) (hi : i < n) :
       Legal cap .single (Station.tasks (xs i)) (v.placement r w i (score i)) := by

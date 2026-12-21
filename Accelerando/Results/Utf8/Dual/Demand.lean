@@ -34,12 +34,20 @@ theorem seen (big : 512 ≤ q) (valid : j < q) :
   rw [Nat.add_sub_of_le (by omega : fork q ≤ k),eq] at mem
   exact ⟨_,_,atPair idx mem,List.mem_cons_self⟩
 
-private theorem unshift {r : Station.Record Nat}
+theorem unshift {r : Station.Record Nat}
     (event : (.demand ks,t) ∈ Station.shift i r) :
     ∃ u, (.demand ks,u) ∈ r ∧ t = i+u := by
   obtain ⟨⟨a,b⟩,mem,eq⟩ := List.mem_map.mp event
   obtain ⟨rfl,rfl⟩ : a = Probe.demand ks ∧ i+b = t := Prod.mk.inj eq
   exact ⟨_,mem,rfl⟩
+
+theorem ranks (big : 512 ≤ q) (under : i < pairs q)
+    (sides : (k = slot q i ∨ k = slot q (i+1)) ∨
+        ((k = slot q (fork q+i-1) ∨ k = slot q (fork q+i)) ∧ 7 ≤ t)) :
+    k ≤ 2*i+2 ∨ (k ≤ 2*i+3 ∧ 7 ≤ t) := by
+  have := Dual.split big
+  rcases sides with (rfl|rfl)|⟨rfl|rfl,_⟩ <;>
+    unfold slot <;> dsimp only <;> (repeat' split) <;> omega
 
 private theorem visits {a b c d x y : Nat}
     (touch : (.demand ks,t) ∈ probes a b c d x y) (hit : k ∈ ks) :
@@ -52,12 +60,9 @@ private theorem visits {a b c d x y : Nat}
 private theorem behind (big : 512 ≤ q) (under : i < pairs q)
     (touch : (.demand ks,t) ∈ ports q i) (hit : k ∈ ks) :
     k ≤ 2*i+2 ∨ (k ≤ 2*i+3 ∧ 7 ≤ t) := by
-  have := Dual.split big
-  have sides := visits touch hit
-  rcases sides with (rfl|rfl)|⟨rfl|rfl,_⟩ <;>
-    unfold slot <;> dsimp only <;> (repeat' split) <;> omega
+  exact ranks big under (visits touch hit)
 
-private theorem onlyHints : ∀ e ∈ permits, ∃ j ∈ List.range 58, e.1 = .request j := by
+theorem onlyHints : ∀ e ∈ permits, ∃ j ∈ List.range 58, e.1 = .request j := by
   decide +kernel
 
 theorem available (big : 512 ≤ q) (mem : (.demand ks,t) ∈ docket q) (hit : k ∈ ks) :

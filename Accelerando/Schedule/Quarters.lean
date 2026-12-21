@@ -58,7 +58,7 @@ variable [DecidableEq G] {p : Pool} (v : Convoy p)
 
 /-- Retiming preserves queue size even when an instruction can
     wait arbitrarily long for a fill. -/
-theorem quarters (admit : ∀ i, i < n → v.Admitted cap (w i) (xs i) (score i))
+theorem quarters {consumed : Nat → Nat} (admit : ∀ i, i < n → v.Admitted cap (w i) (xs i) (score i) (consumed i))
     (bound : ∀ i, i < n → Bounded unit (score i).age (score i).span (score i).tile)
     (rate : ∀ t, cap unit t ≤ width) (young : ∀ i, i < n → (score i).age ≤ age) :
     Quarters unit score (fun i => v.time r w i (score i))

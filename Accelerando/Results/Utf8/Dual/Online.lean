@@ -21,20 +21,22 @@ theorem wiring (big : 512 ≤ q) : Wiring q (slot q) := by
   intro j k hj hk eq
   exact (rank big hj).2.symm.trans ((congrArg (key q) eq).trans (rank big hk).2)
 
-def Realized (b w : Nat → Nat) (x : Fresh.Stream) (n : Nat) (tr : Fresh.Traces) :=
-  ∀ i, i < n → ∃ e t, Fresh.Layout (b i) (w i) e ∧ e.data = x i ∧ validator.returns e t (tr i)
+def Executes (f : Behavior Slice.Entry (List X86.Vex.Event)) (b w : Nat → Nat) (x : Fresh.Stream) (n : Nat) (tr : Fresh.Traces) :=
+  ∀ i, i < n → ∃ e t, Fresh.Layout (b i) (w i) e ∧ e.data = x i ∧ f.returns e t (tr i)
 
-theorem Realized.actual {tr : Fresh.Traces} {x : Fresh.Stream} (run : Realized b w x n tr) :
+abbrev Realized := Executes validator
+
+theorem Executes.actual {tr : Fresh.Traces} {x : Fresh.Stream} (run : Executes validator b w x n tr) :
     Actual b w n tr := by
   intro i hi
   obtain ⟨e,t,here,_,ok⟩ := run i hi
   exact ⟨e,t,here,ok⟩
 
-theorem Large.inhabited (size : Large b w n)
-    (ok : Implements validator (Slice.function answer)) (x : Fresh.Stream) :
-    ∃ tr, Realized b w x n tr := by
+theorem Large.inhabited {f : Behavior Slice.Entry (List X86.Vex.Event)} (size : Large b w n)
+    (ok : Implements f (Slice.function answer)) (x : Fresh.Stream) :
+    ∃ tr, Executes f b w x n tr := by
   have each (i : Nat) : ∃ tr, i < n → ∃ e t,
-      Fresh.Layout (b i) (w i) e ∧ e.data = x i ∧ validator.returns e t tr := by
+      Fresh.Layout (b i) (w i) e ∧ e.data = x i ∧ f.returns e t tr := by
     by_cases hi : i < n
     · obtain ⟨e,here⟩ := (size i hi).2
       let a := {e with data := x i}

@@ -71,7 +71,7 @@ private theorem left (b q i j : Nat) (lt : i < j) :
   rw [tagged,show b*64+low i = (b+i)*64+64 by unfold low; omega,splice,a,c]
   rfl
 
-private theorem right (b q i j : Nat) (lo : 1 ≤ fork q+i) (lt : fork q+i ≤ j)
+theorem right (b q i j : Nat) (lo : 1 ≤ fork q+i) (lt : fork q+i ≤ j)
     (big : 512 ≤ q) :
     tagged q b (group (b*64+high (q*64) i) (j*64-high (q*64) i) third ++
       group (b*64+high (q*64) i) 0 fourth) =
