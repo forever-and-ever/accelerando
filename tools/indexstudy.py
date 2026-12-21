@@ -137,3 +137,14 @@ def compare(seal: lathe.Seal, path: Path | None = None) -> list[Run]:
     ):
         raise ValueError("changed or duplicated Zen 2 trial")
     return [read(k, f) for k, f in files.items()]
+
+
+def replay(seal: lathe.Seal) -> list[Run]:
+    runs = compare(seal)
+    for trial in runs:
+        miss = {
+            p.tag for p in PAIRS if factor(trial.ratio(p, 4), Fraction(3, 2)) > CONTRAST
+        }
+        if miss != {"i16_64"} or trial.misses() or trial.counts():
+            raise ValueError(f"{trial.name}: shared-port results changed")
+    return runs

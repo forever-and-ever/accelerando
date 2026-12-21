@@ -29,6 +29,9 @@ import hedge
 import hedgestudy
 import hotbench
 import hotstudy
+import indexbench
+import indexstudy
+import lathe
 import maskbench
 import maskstudy
 import neoverse as nv
@@ -101,7 +104,7 @@ def arguments() -> argparse.Namespace:
     )
     check.add_argument("--measure", type=Path, metavar="NEW.tsv")
     for name, description in (
-        ("probe", "build a self-contained Linux AArch64 measurement worker"),
+        ("probe", "build a Linux measurement worker"),
         ("bounds", "replay the certified endpoints"),
         ("certify", "check a linked function or region and its axioms"),
         ("distinguish", "find incompatible predictions and ranking errors"),
@@ -126,6 +129,7 @@ def arguments() -> argparse.Namespace:
                     "sieve",
                     "widen",
                     "crucible",
+                    "lathe",
                 )
             )
         if proof:
@@ -154,7 +158,7 @@ def arguments() -> argparse.Namespace:
                 help="inline region (RAID default) or full ABI function, through return",
             )
         if name == "probe":
-            cmd.add_argument("--target", choices=nv.CORES, required=True)
+            cmd.add_argument("--target", choices=[*nv.CORES, "zen2"], required=True)
             cmd.add_argument(
                 "--cohort",
                 choices=[
@@ -218,6 +222,19 @@ def arguments() -> argparse.Namespace:
     ) and (args.result != "mask" or not (args.panel and args.op and args.elf)):
         parser.error("use certify mask --panel SYMBOL --op OP --elf FILE")
     cohort = getattr(args, "cohort", None)
+    if getattr(args, "result", None) == "lathe":
+        if (
+            args.target not in (None, "zen2")
+            or cohort
+            or getattr(args, "bytes", None) is not None
+            or getattr(args, "clock", None)
+            or getattr(args, "model", None)
+            or getattr(args, "scope", None) == "region"
+        ):
+            parser.error("lathe uses a Zen 2 function and one cohort")
+        return args
+    if args.command == "probe" and args.target == "zen2":
+        parser.error("only lathe supports probe --target zen2")
     production = {
         "sieve": tuple(sievestudy.COHORTS),
         "widen": tuple(widenstudy.COHORTS),
@@ -530,6 +547,7 @@ def main(tmp: Path) -> bool:
     args = arguments()
     if args.command == "list":
         print("Time · AAPCS64 functions · level 6 or higher")
+        print(f"lathe  {lathe.MODEL}  crates/widen/src/lathe.S  ≥16 sectors, aligned")
         print(f"crucible  {crucible.MODEL}  crates/widen/src/strip.S  32…65528 sectors")
         print(f"widen  {widen.MODEL}  crates/widen/src/widen.S  ≥26 sectors")
         print(f"sieve  {sieve.MODEL}  crates/sieve/src/sieve.S  ≥176 sectors")
@@ -587,6 +605,23 @@ def main(tmp: Path) -> bool:
         return recency.run(tmp, args.samples, table=args.table)
     if getattr(args, "result", None) in {"mask", "hot-mask"}:
         return masks(tmp, args)
+    if getattr(args, "result", None) == "lathe":
+        stamp = lathe.certify(tmp, getattr(args, "elf", None))
+        if args.command == "probe":
+            binary = tmp / "worker"
+            indexbench.audit(stamp)
+            indexbench.probe(tmp, binary)
+            copy_probe(binary, args.output)
+        elif args.command == "validate":
+            trials = indexstudy.compare(stamp, args.samples)
+            for trial in trials:
+                trial.report(table=args.table)
+            return all(x.passed() for x in trials)
+        elif getattr(args, "json", False):
+            print(json.dumps(stamp.result, indent=2))
+        else:
+            stamp.report()
+        return True
     if getattr(args, "result", None) == "crucible":
         proof = crucible.certify(tmp, getattr(args, "elf", None))
         if args.command == "probe":
@@ -765,6 +800,8 @@ def main(tmp: Path) -> bool:
         selected = hotbench.certify(tmp)
         hotbench.worker(tmp, selected)
         hotstudy.replay(selected).report(table=False)
+        for run_x86 in indexstudy.replay(lathe.certify(tmp)):
+            run_x86.report()
         proof = crucible.certify(tmp)
         for host in forgestudy.replay(tmp, proof):
             host.report()
