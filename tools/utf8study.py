@@ -1,0 +1,269 @@
+"""Recompute service estimates, counterexamples and paired Rust caller ratios."""
+
+import gzip
+import json
+from dataclasses import dataclass
+from hashlib import sha256
+from pathlib import Path
+from statistics import median
+
+import utf8bench as bench
+from gate import EVIDENCE
+from utf8bench import MIB, PLAIN, Case
+from validate import LIMIT
+
+DATA = EVIDENCE / "utf8"
+PAGES = ("ordinary", "huge")
+CHAINS = (1, 2, 4, 8, 12, 16, 20, 24, 28, 32, 40, 48, 64)
+BURSTS = (0, 1, 2, 4, 8, 12, 15, 16, 17, 20, 24, 28, 31, 32, 33, 40, 48, 49, 56, 64)
+READERS = (
+    "one",
+    "two",
+    "four",
+    "eight",
+    "dual",
+    "quad",
+    "search",
+    "tap",
+    "nta",
+    *(f"lead{x}" for x in (8, 16, 24, 32, 48, 64, 96, 128)),
+)
+
+
+def frozen(name: str) -> str:
+    data = gzip.decompress((DATA / f"{name}.tsv.gz").read_bytes())
+    digests = json.loads((DATA / "samples.json").read_text())
+    if sha256(data).hexdigest() != digests[name]:
+        raise ValueError(f"changed UTF-8 observations: {name}")
+    return data.decode("ascii")
+
+
+def backing(cpu: str, policy: str, kib: str) -> int:
+    pages = int(kib)
+    if min(int(cpu), pages) < 0 or pages % 2048 or (policy == "ordinary" and pages):
+        raise ValueError("unexpected CPU or page backing")
+    return pages
+
+
+def calibration(name: str) -> dict[tuple[str, str], float]:
+    stat = {"channels": "chains", "burst": "scattered", "readers": "reader"}[name]
+    header, *rows = frozen(name).splitlines()
+    if (
+        header.split()
+        != f"cpu large huge_kib round {stat} lines cycles instructions ns".split()
+    ):
+        raise ValueError(f"{name}: bad columns")
+    data: dict[tuple[str, str], dict[int, float]] = {}
+    for row in rows:
+        cpu, large, kib, r, arm, count, c, i, t = row.split("\t")
+        policy = {"0": "ordinary", "1": "huge"}[large]
+        backing(cpu, policy, kib)
+        lines = int(count)
+        if name == "channels":
+            k = int(arm)
+            if lines != (1 << 19) // k * k:
+                raise ValueError("wrong chain length")
+        elif name == "readers" and lines != 1 << 21:
+            raise ValueError("wrong streaming length")
+        if name == "burst":
+            arm += ":" + count
+        samples = data.setdefault((policy, arm), {})
+        if int(r) in samples or min(int(c), int(i), int(t)) <= 0:
+            raise ValueError(f"{name}: repeated or empty sample")
+        samples[int(r)] = float(c) if name == "burst" else int(c) / lines
+    expected, rounds = {
+        "burst": ([f"{scatter}:{n}" for scatter in (0, 1) for n in BURSTS], 101),
+        "readers": (list(READERS), 15),
+        "channels": ([str(x) for x in CHAINS], 11),
+    }[name]
+    if data.keys() != {(p, a) for p in PAGES for a in expected} or any(
+        v.keys() != set(range(rounds)) for v in data.values()
+    ):
+        raise ValueError(f"{name}: incomplete panel")
+    return {k: median(v.values()) for k, v in data.items()}
+
+
+@dataclass(frozen=True, slots=True)
+class Estimate:
+    latency: int
+    channels: int
+    reader: str
+    pitch: float
+
+    @property
+    def pool(self) -> float:
+        return self.latency / self.channels
+
+    def lower(self, n: int) -> int:
+        return self.latency * ((n + self.channels - 1) // self.channels)
+
+
+def fit() -> dict[str, Estimate]:
+    chase = calibration("channels")
+    streams = calibration("readers")
+    result = {}
+    for page in PAGES:
+        latency = round(chase[page, "1"])
+        lanes = round(latency / min(chase[page, str(k)] for k in CHAINS))
+        full, arm = min((streams[page, a], a) for a in READERS if a != "tap")
+        result[page] = Estimate(latency, lanes, arm, full)
+    return result
+
+
+@dataclass(frozen=True, slots=True)
+class Reading:
+    cycles: int
+    instructions: int
+    ns: int
+
+
+@dataclass(frozen=True, slots=True)
+class Trial:
+    case: Case
+    calls: int
+    data: dict[str, dict[int, Reading]]
+
+    def cost(self, arm: str) -> float:
+        return median(row.cycles for row in self.data[arm].values()) / self.calls
+
+    def ratio(self, rival: str, our: str = "auto") -> float:
+        return median(t.ns / self.data[our][r].ns for r, t in self.data[rival].items())
+
+
+def parse(path: Path | None = None) -> dict[Case, Trial]:
+    text = path.read_text() if path else frozen("panel")
+    header, *rows = text.splitlines()
+    if header.split() != [
+        "cpu",
+        "task",
+        "family",
+        "n",
+        "offset",
+        "pages",
+        "huge_kib",
+        "round",
+        "arm",
+        "calls",
+        "bytes",
+        "cycles",
+        "instructions",
+        "ns",
+    ]:
+        raise ValueError("wrong validation columns")
+    panel = {}
+    cpus = set()
+    for row in rows:
+        cpu, task, family, n, off, policy, kib, r, arm, calls, size, c, i, t = (
+            row.split("\t")
+        )
+        cpus.add(cpu)
+        backing(cpu, policy, kib)
+        case = Case(task, family, int(n), int(off), policy)
+        fields = 1 if case.n else 128
+        length = case.n or sum(9 + (j * 811) % 1031 for j in range(fields))
+        cycles = max(2 * MIB // length, 512 // fields) if policy == "reuse" else 1
+        if (int(calls), int(size)) != (fields * cycles, length * cycles):
+            raise ValueError(f"wrong payload or invocation count: {case}")
+        trial = panel.setdefault(case, Trial(case, int(calls), {}))
+        samples = trial.data.setdefault(arm, {})
+        if int(r) in samples or min(int(c), int(i), int(t)) <= 0:
+            raise ValueError(f"repeated or empty sample: {row}")
+        samples[int(r)] = Reading(int(c), int(i), int(t))
+    if len(cpus) != 1 or panel.keys() != set(bench.cases()):
+        raise ValueError("unexpected CPU mix or validation cases")
+    for case, trial in panel.items():
+        if trial.data.keys() != set(case.arms) or any(
+            s.keys() != set(range(15)) for s in trial.data.values()
+        ):
+            raise ValueError(f"missing arm or round: {case}")
+    return panel
+
+
+def factor(a: float, b: float) -> float:
+    return max(a / b, b / a)
+
+
+def scores(
+    panel: dict[Case, Trial], estimates: dict[str, Estimate]
+) -> dict[str, dict[str, float]]:
+    grades: dict[str, dict[str, float]] = {}
+    for n in (8192, 16384, 20480):
+        for family in PLAIN:
+            trial = panel[Case("read", family, n)]
+            grades.setdefault("hot strip", {})[f"{n} {family}"] = factor(
+                trial.cost("raw"), 80 + 8 * (n // 64)
+            )
+            if family == "ascii":
+                grades.setdefault("hot ASCII", {})[str(n)] = factor(
+                    trial.cost("guard"), 8 * (n // 512) + 0.5
+                )
+    for page, fit in estimates.items():
+        for family in PLAIN:
+            n = 128 * MIB
+            rate = panel[Case("read", family, n, pages=page)].cost("raw") / (n // 64)
+            for name, estimate in (("chase fit", fit.pool), ("reader fit", fit.pitch)):
+                grades.setdefault(name, {})[f"{page} {family}"] = factor(rate, estimate)
+    return grades
+
+
+def locked() -> None:
+    manifest = json.loads((DATA / "freeze.json").read_text())
+    if (
+        manifest["inputs"] != bench.inputs()
+        or manifest["libraries"] != bench.rustbench.ARCHIVES
+        or manifest["cases"] != sha256(bench.panel().encode()).hexdigest()
+    ):
+        raise ValueError("the UTF-8 forward test changed after freeze")
+
+
+def compare(path: Path | None = None, *, table: bool = False) -> bool:
+    locked()
+    estimates = fit()
+    burst = calibration("burst")
+    panel = parse(path)
+    for page, estimate in estimates.items():
+        print(
+            f"{page}: {estimate.channels} channels × {estimate.latency} ticks, "
+            f"{estimate.pool:.3f} cycles/line; {estimate.reader} {estimate.pitch:.3f}"
+        )
+        print(
+            "  16 → 17 consecutive lines, measured / predicted: "
+            + " → ".join(
+                f"{burst[page, f'0:{n}']:.0f} / {estimate.lower(n)}" for n in (16, 17)
+            )
+        )
+    misses = {}
+    for name, stats in scores(panel, estimates).items():
+        worst = max(stats, key=stats.__getitem__)
+        missed = sum(v > LIMIT for v in stats.values())
+        print(
+            f"{name}: {missed}/{len(stats)} beyond {LIMIT}×; worst {stats[worst]:.3f}× ({worst})"
+        )
+        if missed:
+            misses[name] = missed
+    if path is None and misses != {"chase fit": 6, "reader fit": 2}:
+        raise ValueError("archived UTF-8 falsifications changed")
+    if table:
+        print(
+            "task family bytes offset pages arm calls cycles/call insns/call ns/call wall/auto"
+        )
+        for case in bench.cases():
+            trial = panel[case]
+            for arm, samples in trial.data.items():
+                instructions = (
+                    median(v.instructions for v in samples.values()) / trial.calls
+                )
+                ns = median(v.ns for v in samples.values()) / trial.calls
+                print(
+                    case.row().strip(),
+                    arm,
+                    trial.calls,
+                    f"{trial.cost(arm):.2f} {instructions:.2f} {ns:.2f} {trial.ratio(arm):.4f}",
+                )
+    print("128 rotating fields · wall time / Accelerando")
+    for task in ("read", "merge", "decode"):
+        t = panel[Case(task, "varied", 0, 5)]
+        print(
+            f"  {task}: std {t.ratio('std'):.3f}×  simdutf8::basic {t.ratio('basic'):.3f}×"
+        )
+    return not misses
