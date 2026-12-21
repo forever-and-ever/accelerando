@@ -11,19 +11,20 @@ private theorem signals (s : Vex.State) :
 
 private theorem actions (s : Vex.State) : trace s first = group (gpr s.cpu 7) 0 first := by rfl
 
-private theorem hints (h : Flow d s i) (more : i < depth d.n) :
-    gpr (act s first).cpu 9 = d.ptr + ahead d.n i ∧
-    gpr (act s first).cpu 2 = d.ptr + next d.n i := by
+theorem hints (h : Flow d s i) (more : i < depth d.n) :
+    let edge := decide (gpr s.cpu 6 < 1856)
+    (if edge then s.cpu.g 2 else s.cpu.g 9).toNat = d.ptr + ahead d.n i ∧
+    (if edge then BitVec.ofNat 64 (gpr s.cpu 2+64) else s.cpu.g 2).toNat = d.ptr + next d.n i := by
+  dsimp only
   let endPair := decide (gpr s.cpu 6 < 1856)
   have eq : endPair = decide (¬i+28 < depth d.n) := by
     unfold endPair
     rw [h.count,decide_eq_decide]; omega
-  have x : gpr (act s first).cpu 9 = if endPair then gpr s.cpu 2 else gpr s.cpu 9 := by
-    change (if endPair then s.cpu.g 2 else s.cpu.g 9).toNat = _
+  have x : (if endPair then s.cpu.g 2 else s.cpu.g 9).toNat =
+      if endPair then gpr s.cpu 2 else gpr s.cpu 9 := by
     split <;> rfl
-  have y : gpr (act s first).cpu 2 =
+  have y : (if endPair then BitVec.ofNat 64 (gpr s.cpu 2+64) else s.cpu.g 2).toNat =
       if endPair then (BitVec.ofNat 64 (gpr s.cpu 2+64)).toNat else gpr s.cpu 2 := by
-    change (if endPair then BitVec.ofNat 64 (gpr s.cpu 2+64) else s.cpu.g 2).toNat = _
     split <;> rfl
   have := h.hint
   have := d.fits

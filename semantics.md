@@ -6492,3 +6492,47 @@ cycles/line. The original entry's empirical forecast is q times
 its matched price. Do not use any of the column results to fit
 the predictions. For Arrow, report paired
 wall ratios by content, size and offset. No winner is presumed.
+
+## Checkpointed two-front validation
+
+The brake entry has the same all-length function contract, with the
+same split and tail as the two-front entry. Before pair i test the
+accumulator for zero. On failure return false via VZEROUPPER and RET.
+Otherwise start a fresh accumulator with the first quarter's signal.
+The last pair flows into the ordinary tail. Thus k completed pairs
+means the checkpoint before k failed or k = a. On either path every
+checkpoint before k passed. The three preceding bytes of each lane
+come from the actual input even when the lane is first in a pair.
+
+On the two-front timing domain charge all unique explicitly hinted
+lines, even the ones never demanded, and drain their reservations.
+The timed witness starts with the same prologue, marks each pair's
+checkpoint as part of its 15-tick tile and, if k < a, replaces the
+transfer and tail by the failed checkpoint and return after draining
+the last completed tile. The accepted case keeps the existing strip
+bound. For z = q−56−a charge the prefix of ranks of length
+
+    h = 58 + 2k − min(58 + 2a − q, max(0, k+30−z)).
+
+Duplicate hints explain the subtraction. This gives h = q at k = a.
+Use h in place of q for the reserved service interval and for the
+epilogue gap in the time deformation. Keep the original physical
+permutation (computed from q, never h). The effective length is an
+accounting quantity: input-dependent placement is permitted in the
+offline clock. Do not infer an online core dispatcher from this rule.
+
+Separate authorization and consumption. A ranked reservation of
+width h still needs a prior request for every rank below h and a
+delivery before every use. The number of ranks required to have
+a demand can be smaller than h. A full scan retains the coverage
+obligation on every rank. Restrict physical reservations to the
+preimage of the active prefix under an in-range bijection. No
+address outside the input can authorize an active rank.
+
+Compare fault cost to the same hidden-location game. Charge the
+solver-independent service clock for *all* active ranks, including
+the lookahead on an early exit. Use the first checkpoint whose
+survey contains a failing lane, not the first differently valued
+byte: a change can first fail in the next line or at end of input.
+An average over corrupted lines requires a uniform hidden location;
+the opposing strategy can still choose its own acquisition order.

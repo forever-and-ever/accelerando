@@ -17,10 +17,11 @@ private theorem finish (s : Vex.State) :
 private theorem log (s : Vex.State) :
     trace s fourth = group (gpr s.cpu 1) 0 fourth := by rfl
 
-private theorem close (law : LaneLaw) (big : 32768 ≤ d.n)
+theorem close {image : List Op} {pc : Nat} (atEnd : Cursor.Linear linear image pc fourth)
+    (test : image[pc+17]? = some loop) (law : LaneLaw) (big : 32768 ≤ d.n)
     (h : Return d s i) (more : i < depth d.n) :
-    ∃ t, Path e 393 s (group (d.ptr+high d.n i) 0 fourth ++ code [loop])
-      (if i+1 < depth d.n then 339 else 411) t ∧ Flow d t (i+1) ∧
+    ∃ t, (cursor e Text.constants).Track observe image pc s (group (d.ptr+high d.n i) 0 fourth ++ code [loop])
+      (if i+1 < depth d.n then 339 else pc+18) t ∧ Flow d t (i+1) ∧
       t.cpu.carry = some false := by
   have bounds := range big more
   have frame := d.fits
@@ -29,16 +30,17 @@ private theorem close (law : LaneLaw) (big : 32768 ≤ d.n)
     apply x.safeWindow.append
     exact ⟨x.safe 1 (by decide),trivial,trivial,trivial,trivial,trivial,trivial,
       trivial,trivial,trivial,trivial,trivial,trivial,trivial⟩
-  have scan := walk (pc:=393) (by decide +kernel) safe
+  have scan : (cursor e Text.constants).Track observe image pc s (trace s fourth) (pc+17) (act s fourth) :=
+    (atEnd.run (straight e Text.constants) safe).track
   rw [log,h.right] at scan
   obtain ⟨right,count,status,flag,branch⟩ := finish s
   have known : (act s fourth).cpu.carry = some false := by
     rw [flag,h.count,decide_eq_false (by omega)]
   have keep : Frozen [2,7,9] [] fourth := by decide +kernel
-  have jump := branchAt (e:=e) (bank:=Text.constants) (s:=act s fourth) (pc:=410)
-    (p:=program) (dst:=339) (cc:=.above) (wide:=true)
-    (j:=if i+1 < depth d.n then 339 else 411)
-    (by decide +kernel) (by rw [known]; rfl) (by simp only [branch,h.count]; split <;> split <;> omega)
+  have jump := branchAt (e:=e) (bank:=Text.constants) (s:=act s fourth) (pc:=pc+17)
+    (p:=image) (dst:=339) (cc:=.above) (wide:=true)
+    (j:=if i+1 < depth d.n then 339 else pc+18)
+    test (by rw [known]; rfl) (by simp only [branch,h.count]; split <;> split <;> omega)
   refine ⟨_,scan.link jump,⟨h.toFixed.through (by decide +kernel),big,
     (keep.g (by decide : 7 ∈ [2,7,9])).trans h.left,?_,?_,
     fun hi => (keep.g (by decide : 9 ∈ [2,7,9])).trans (h.far hi),
@@ -56,7 +58,8 @@ theorem pair (law : LaneLaw) (h : Flow d s i) (more : i < depth d.n) :
   obtain ⟨u,a,p⟩ := steer law h more
   obtain ⟨v,b,q⟩ := cross law h.size p more
   obtain ⟨w,c,r⟩ := back law h.size q more
-  obtain ⟨t,z,go,flag⟩ := close law h.size r more
+  obtain ⟨t,z,go,flag⟩ := close (image:=program) (pc:=393)
+    (by decide +kernel) (by decide +kernel) law h.size r more
   rw [record, List.append_assoc _ _ (code [loop])]
   exact ⟨t,((a.link b).link c).link z,go,flag⟩
 
