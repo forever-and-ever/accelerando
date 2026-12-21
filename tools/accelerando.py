@@ -674,7 +674,13 @@ def main(tmp: Path) -> bool:
             utf8study.locked()
             binary = tmp / "worker"
             if args.cohort:
-                telemetry.worker(tmp, utf8study.LOGS[args.cohort], binary, code)
+                telemetry.worker(
+                    tmp,
+                    utf8study.LOGS[args.cohort],
+                    binary,
+                    code,
+                    guarded=args.cohort.startswith("matched-"),
+                )
             else:
                 utf8bench.build(tmp, binary, code)
             copy_probe(binary, args.output)
@@ -682,7 +688,8 @@ def main(tmp: Path) -> bool:
             if args.cohort:
                 utf8study.locked()
                 target = utf8study.LOGS[args.cohort]
-                data = utf8study.requests(target, path=args.samples)
+                prefix = "matched" if args.cohort.startswith("matched-") else "adapt"
+                data = utf8study.requests(target, prefix, args.samples)
                 print("OTLP · paired wall time / Accelerando · std basic compat detail")
                 utf8study.show_requests(target, data, args.table)
                 return True

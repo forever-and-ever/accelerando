@@ -14,7 +14,12 @@ from utf8bench import MIB, PLAIN, Case
 from validate import LIMIT
 
 DATA = EVIDENCE / "utf8"
-LOGS = {"otlp-generic": "x86-64", "otlp-native": "znver2"}
+LOGS = {
+    "otlp-generic": "x86-64",
+    "otlp-native": "znver2",
+    "matched-generic": "x86-64",
+    "matched-native": "znver2",
+}
 PAGES = ("ordinary", "huge")
 CHAINS = (1, 2, 4, 8, 12, 16, 20, 24, 28, 32, 40, 48, 64)
 BURSTS = (0, 1, 2, 4, 8, 12, 15, 16, 17, 20, 24, 28, 31, 32, 33, 40, 48, 49, 56, 64)
@@ -331,7 +336,14 @@ def requests(
 
 def logs(tmp: Path, table: bool = False) -> None:
     lock = json.loads((DATA / "otlp.json").read_text())
-    if telemetry.inputs() != lock["inputs"] or telemetry.ARCHIVES != lock["archives"]:
+    matched = json.loads((DATA / "matched.json").read_text())
+    script = "tools/telemetry.py"
+    if (
+        matched["previous"] != sha256((DATA / "otlp.json").read_bytes()).hexdigest()
+        or telemetry.inputs() != matched["inputs"]
+        or {**lock["inputs"], script: matched["inputs"][script]} != matched["inputs"]
+        or telemetry.ARCHIVES != lock["archives"]
+    ):
         raise ValueError("telemetry worker changed after freeze")
     print("OTLP · paired wall time / Accelerando · std basic compat detail")
     cells = []

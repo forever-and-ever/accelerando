@@ -47,7 +47,9 @@ def derive(tmp: Path) -> Path:
     raise ValueError("prost-derive artifact missing")
 
 
-def worker(tmp: Path, target: str, out: Path, code: bytes) -> dict[str, str]:
+def worker(
+    tmp: Path, target: str, out: Path, code: bytes, *, guarded: bool = False
+) -> dict[str, str]:
     if target not in TARGETS:
         raise ValueError(f"unknown CPU {target}")
     rustbench.archives(tmp, ARCHIVES)
@@ -70,6 +72,16 @@ def worker(tmp: Path, target: str, out: Path, code: bytes) -> dict[str, str]:
         if tag != "std":
             rustbench.decoder(path, call)
             deps.append(call.split(":")[0])
+        if guarded and tag in ("std", "basic", "compat"):
+            orig = f"match {call}(drop_guard.0)"
+            text = path.read_text()
+            if text.count(orig) != 1:
+                raise ValueError("expected one string validation site")
+            check = """if drop_guard.0.len() < 32 && drop_guard.0.is_ascii() {
+                mem::forget(drop_guard);
+                return Ok(());
+            }"""
+            path.write_text(text.replace(orig, f"{check}\n            {orig}"))
         name = f"prost_{tag}"
         types = f"logs_{tag}"
         lib(

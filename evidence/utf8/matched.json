@@ -1,0 +1,38 @@
+{
+  "inputs": {
+    "calibration/utf8/logs.rs": "4847a77f5af13a33a9a06385a48bf73d28eef36a2c93767af451a119425cae1f",
+    "calibration/utf8/otlp.rs": "6b7323b8bfc427b23722375c94c56198035353bfb64a2f58f4f8191b4819d4a9",
+    "tools/telemetry.py": "aa1e53797ac13fce8a6e6246148900b0de570b2075c298c410b28af4aac1f46a"
+  },
+  "previous": "9f912662386e78cd50f38d074cf58984158771729bc0cba3f2002d5c9e73da68",
+  "x86-64": {
+    "binary": "185391ec3f9ef267bb95bd04416d1e57e26157a3fad629fcac12a68dd8f3e667",
+    "callers": {
+      "auto_decode": "07a3a8f5dc0b7f3e77b87373eec2a950c30d3c93bdf2a12898d27f2c7da9e08f",
+      "auto_read": "0ccda7fabb094228cbc3ade140f092e6e790e3fb089ad637388289e3c04f9635",
+      "basic_decode": "e7906df7e099a8e184b7f53a69af85011fae4fdecf2e17a55c5c7e9ae43df721",
+      "basic_read": "a847d1473ba80b1477d87bef2d738f53f543d8c703cf14b964e6cc32c235af52",
+      "compat_decode": "7d42e8bf6799c692bef75560c6230d22a3f8f521343cb2b88a3248473b138db7",
+      "compat_read": "3712b5818733f51836f08d5e412a4f5e20766757088980e60ca5ec923923abb2",
+      "detail_decode": "4d1db5c6c89e6202d63c1f3a81812f07e13cf9a9b8d0d298376d6c19f3cf4b5d",
+      "detail_read": "bfc84b9b4d91e139f7597325c6a48fa264799912b1c9a11bf27c7f1d18ac3af4",
+      "std_decode": "ad8c8692aa475f6b3327862057f933c4cb277b92dc7cabbfabfb9c22fb337604",
+      "std_read": "c72e69e783e87af4e2cbb7cc5d9bd2c464f28606403b84fa30f758c83fdde593"
+    }
+  },
+  "znver2": {
+    "binary": "152c0b703b8c7a33f7813d8cebcd297022e65956e043e033178b3360d340870e",
+    "callers": {
+      "auto_decode": "a31aea5859c4d3065edafd80b040996feec05dd34493d457a3be4eb8f42c2051",
+      "auto_read": "64da196dd39d49251c22b5109180fe1f3b36ead8f9ccbbf8f424949191f72d78",
+      "basic_decode": "d1a77f4fa0b95879c65110703525b64df9f3d3695a4c7945278285d0e4e02c69",
+      "basic_read": "7bf4322774f19aad8906fc9bf47995da0eec0c8c7471b4b0514870873d90fde2",
+      "compat_decode": "683626552ec7199a31f9b83393b5e6f2d49ab4e0f0b03e210d9b569e0da95a59",
+      "compat_read": "29a975e5bed5ee4e698d79e17a17af7da0cfcb21a513c9ceb920342d66c9f27c",
+      "detail_decode": "bbb6663cef7c62f05475f078e4549917ec86ba10930b18ab01a23c5f86c9a42d",
+      "detail_read": "2a46255d455fc8a0c4e20e3188f6aa274ccdeb89a080f964b248cff3d4c6b5ab",
+      "std_decode": "0a3cae040449d10acf9bd9d88872b29814ad771ed4cd87a18bf4dee1ed5a436d",
+      "std_read": "c72e69e783e87af4e2cbb7cc5d9bd2c464f28606403b84fa30f758c83fdde593"
+    }
+  }
+}

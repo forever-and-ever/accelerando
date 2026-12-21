@@ -6124,3 +6124,9 @@ counts and clearing denominators.
 Fit this inequality *after* observing the data. It concerns linear
 combinations of fixed measured medians, not statistically inferred
 performance, medians of ratios or a fresh interleaving of requests.
+
+For the matched control, give stock, basic and compat the same
+short-field predicate inside prost: if the length is below 32
+bytes and the whole field is ASCII, accept it directly. Leave the
+Accelerando paths unchanged. Compare full decodes separately. The
+body-only task is unchanged and does not test this substitution.
