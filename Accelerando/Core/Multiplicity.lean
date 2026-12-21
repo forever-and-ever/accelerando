@@ -20,14 +20,4 @@ theorem multiplicity {R : Type} [DecidableEq R] (xs ys : List R)
       exact bill
     simpa [← Nat.add_assoc] using ih _ less
 
-theorem copies {K V : Type} [DecidableEq K] [DecidableEq V] (ys : List K) (f : K → V) (k : K) :
-    ys.count k ≤ (ys.map f).count (f k) := by
-  induction ys with
-  | nil => simp
-  | cons j js ih =>
-    by_cases h : j = k
-    · subst j; simp only [List.map_cons,List.count_cons_self]; omega
-    rw [List.count_cons_of_ne h,List.map_cons]
-    exact Nat.le_trans ih List.count_le_count_cons
-
 end Accelerando

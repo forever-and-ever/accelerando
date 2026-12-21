@@ -1,44 +1,8 @@
-import Accelerando.Core.Multiplicity
+import Accelerando.Bounds.Lease
 
-namespace Accelerando
-
-/-- Two resources: destinations touched, and whole payloads made.
-    Minted values are reusable. Reconstructing from partial updates
-    may dispense with a whole-value mint. -/
-structure Inventory (K V : Type) where
-  touches : List K
-  mints : List V
-
-namespace Inventory
+namespace Accelerando.Inventory
 variable {K V : Type} [DecidableEq K]
-    {stock : V → Prop} {fresh : V → V → Prop} {x y z : K → V} {r s : Inventory K V}
-
-structure Covers (r : Inventory K V) (stock : V → Prop) (fresh : V → V → Prop)
-    (x y : K → V) : Prop where
-  frame : ∀ k, k ∉ r.touches → x k = y k
-  single : ∀ k, r.touches.count k = 1 → fresh (x k) (y k) → stock (y k) ∨ y k ∈ r.mints
-
-def join (r s : Inventory K V) : Inventory K V :=
-  ⟨r.touches ++ s.touches,r.mints ++ s.mints⟩
-
-/-- No disjointness hypothesis. The second block may even be
-    given every value minted by the first for free. -/
-theorem Covers.join (left : r.Covers stock fresh x y)
-    (right : s.Covers (fun v => stock v ∨ v ∈ r.mints) fresh y z) :
-    (r.join s).Covers stock fresh x z := by
-  constructor
-  · intro k h
-    rw [Inventory.join,List.mem_append] at h
-    exact (left.frame k (fun f => h (.inl f))).trans (right.frame k fun f => h (.inr f))
-  intro k single hit
-  simp only [Inventory.join,List.count_append] at single
-  simp only [Inventory.join,List.mem_append,← or_assoc]
-  by_cases h : r.touches.count k = 0
-  · rw [left.frame k (List.count_eq_zero.mp h)] at hit
-    exact right.single k (by omega) hit
-  have keep := right.frame k (List.count_eq_zero.mp (by omega))
-  rw [← keep] at hit ⊢
-  exact .inl (left.single k (by omega) hit)
+    {stock : V → Prop} {fresh : V → V → Prop} {x y : K → V} {r : Inventory K V}
 
 /-- The adversary needs novel, pairwise distinct target values, not
     distinct *source* locations. -/
@@ -56,28 +20,30 @@ structure Cut (n w m : Nat) : Prop where
 theorem Covers.cut (paid : r.Covers stock fresh x y) {keys : List K}
     (h : Rich keys stock fresh x y) : Cut keys.length r.touches.length r.mints.length := by
   classical
-  have touch (i : K) (hi : i ∈ keys) : i ∈ r.touches :=
-    Classical.byContradiction fun miss => h.changed i hi (paid.frame i miss)
-  have unique : keys.Nodup :=
-    (List.pairwise_map.mp h.separate).imp fun ne eq => ne (congrArg y eq)
-  have one := unique.length_le_of_subset touch
-  let values := keys.map y
-  have bill : ∀ v, (values ++ values).count v ≤ (r.touches.map y ++ r.mints).count v := by
-    intro v
-    rw [List.count_append,List.count_append,show values = keys.map y from rfl,h.separate.count]
-    split
-    · next present =>
-      obtain ⟨i,hi,rfl⟩ := List.mem_map.mp present
-      have lo := List.count_pos_iff.mpr (touch i hi)
-      have hi' := copies r.touches y i
-      by_cases single : r.touches.count i = 1
-      · have := List.count_pos_iff.mpr ((paid.single i single (h.total i hi)).resolve_left (h.novel i hi))
-        omega
+  let q : Order K V := ⟨keys,y,fresh,keys.map y,
+    (List.pairwise_map.mp h.separate).imp fun ne eq => ne (congrArg y eq),
+    h.separate,fun _ hi => List.mem_map_of_mem hi⟩
+  let s : State K V := ⟨x,stock⟩
+  have wrong : q.wrong s = keys := List.filter_eq_self.mpr fun k hi =>
+    bne_iff_ne.mpr (h.changed k hi)
+  have claims : q.claims s = keys := by
+    rw [Order.claims,wrong]
+    exact List.filter_eq_self.mpr fun k hi => decide_eq_true ⟨h.total k hi,h.novel k hi⟩
+  have price : keys.length ≤ Bands.area (q.n s) q.labels 1 := by
+    have full : demand (fun _ : V => 1) q.labels = keys.length := by
+      simp [demand,List.map_const',q,Function.comp_def]
+    rw [← full]
+    exact demand_mono fun v mem => by
+      dsimp only [Order.n]
+      rw [claims]
+      have pos := List.count_pos_iff.mpr mem
+      change 0 < (keys.map q.target).count v at pos
       omega
-    exact Nat.zero_le _
-  have two := multiplicity _ _ bill
-  simp only [values,List.length_append,List.length_map] at two
-  exact ⟨one,by omega⟩
+  have two := q.lower s (fun _ _ => rfl) paid 1
+  have one := q.lower s (fun _ _ => rfl) paid 0
+  rw [Order.debt,wrong,Nat.mul_zero] at one
+  rw [Order.debt,wrong,Nat.mul_one] at two
+  exact ⟨by omega,by omega⟩
 
 variable {n w m : Nat}
 

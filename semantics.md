@@ -5074,3 +5074,66 @@ colour but fewer than nine (five for split), no such proof can
 improve on one opening every tick. Nine (five) suffice for the
 exact rate. This concerns local accounting of the quantizer, not
 all proofs of the kernel rate.
+
+## Valuations of reusable work
+
+Keep the inventory relaxation, including its permission to pay
+for an intact payload with a second touch. Allow repeated target
+values, partial changes and free stock. Fix a finite list of
+distinct keys and their targets. Write C for the number of
+incorrect keys. For each target value v, let n(v) count the
+incorrect keys whose change to v is full and v is not in stock.
+An inventory changing only these keys can finish with W touches
+and M mints **or fewer** exactly when for every integer h ≥ 0
+
+    C + Σᵥ min(h, n(v)) ≤ W + h M.
+
+The right hand side uses the exchange rate h touches per mint.
+Necessity also applies to projections onto just some of the
+output keys. The test at h = 0 includes the compulsory writes.
+Only h up to the largest multiplicity matters. One mint can pay
+for every claim on a value. Without that mint each such claim
+costs one extra touch. Buying the largest groups first realizes
+the frontier at integer budgets; interpolation is unnecessary.
+
+At each rate h the left hand side is the exact minimum remaining
+bill in this relaxation. In a segment the stock can grow by the
+minted values. New debt plus payment covers old debt, even with
+partial progress, destructive updates or lost stock. Reading
+the successive differences between rates h and h+1 recovers the
+number of groups of size greater than h. Thus the number wrong
+and this histogram suffice to price all rates, and any summary
+exact for all rates must determine both. This characterizes
+information for exact pricing, not the space to update the
+summary online.
+
+Consider six fresh changes. Multiplicities 3,1,1,1 and 2,2,1,1
+both have four distinct targets. They agree at h = 0, 1 and
+every h ≥ 3. With nine writes and one mint only
+the first fits. The separating price is 2.
+
+### The information cost of exact pricing
+
+The size of a profile is the sum of its multiplicities. Zeroes
+are allowed. Ignore the known intercept C. Any profile of size
+at most b² admits an exact encoding of all its price cuts in 8b
+bits. View the profile as a descending diagram of rows. Encode
+the first b column heights and the first b row lengths; the
+diagram cannot extend beyond the square in both directions at
+once. For either decreasing sequence use the successive drops,
+including the final drop to zero. The drop at position i (from
+one) costs i per unit against the b² budget.
+
+Conversely, put two rows at each i = 2,…,m+1. The pair is either
+(i,i) or (i−1,i+1). The size is m(m+3) and there are 2m positive
+rows. At price h only the bit at i = h can change the answer.
+Thus the number of bits for the complete price curve grows as
+the square root of profile size, even at fixed group count.
+
+This is a static summary. In one pass over named claims, consider
+q positions with a choices of label per position. A label is a pair
+(position, choice). Append one probe label. Even the single price
+h = 1 reveals whether the label appeared. Any exact streaming
+summary before the probe therefore requires at least a^q states,
+even if only this final answer is wanted. All of these memory
+claims are about information, not the running time of an encoder.
