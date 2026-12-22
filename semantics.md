@@ -7014,3 +7014,58 @@ With constant rival price these reduce to byte share and 64 KiB.
 There is no condition on the arrangement or number of corrupt
 bytes in a rejected input. Require nonempty batches for both
 statements. These price envelopes are hypotheses, not fits.
+
+## A retirement bound on explicit requests
+
+For one full invocation under Weir with finite reorder storage,
+consider all schedules of its instruction trace. Do not assume
+the witness's calendars, order of launches, spacing, two streams,
+pacing, or policy. For a lower bound keep just:
+
+* Nondecreasing rename and retirement times by instruction index.
+  At any tick at most E instructions have renamed but not retired.
+  A split instruction occupies one entry.
+* Each required line launches after the rename tick of some
+  explicit request for that line and arrives τ ticks later, by
+  the deadline. No inferred hardware requests or initial fills.
+* For selected reads using a line, retirement waits at least δ
+  ticks after its arrival. Other instructions may be free.
+
+Here E and τ are parameters. For any instruction i preceding
+request h with i+E ≤ h, i retires no later than h renames.
+Consequently, if a read of key x precedes every possible request
+for y by at least E instructions, launch(y) ≥ launch(x)+τ+δ+1.
+Apply the rule transitively. Independent calls could hide this
+latency; the bound is on the duration of a single call.
+
+For checkpointed UTF-8, number the turns from 0 and the instructions
+within a turn from 0. Each turn has 73 instructions. At index 3
+a split read straddles the address immediately before the first
+front's current line. It needs both lines; take δ = 7. In turn i
+the first hint is at index 25. Until the overlap at the midpoint,
+no earlier instruction can authorize first-front line i+H+1.
+Thus if E ≤ 73d+22, follow the chain of lines
+
+    1, 1+(H+d), 1+2(H+d), … < z−1
+
+where z is the split in lines. For q ≥ 512, each link costs at
+least τ+8. This test uses the entire ordinary trace, not a
+prefix assumed to repeat indefinitely. Applies to any valid
+input in the streaming timing domain. Compare against the actual
+attainable calendar of another image on the same model.
+
+On the candidate sequential cut the H = 28 one-call calendar
+finishes by 10(q+52). For valid q ≥ 4096 the bound forces
+every explicit H = 12 schedule above 1.10 times that number at
+E = 150, and above 1.05 times at E = 224. The latter is a window
+sensitivity check, not a claim about Zen 2's scheduler.
+
+Retrospectively test this obstruction on the archived lead sweeps.
+Each streaming arm reads valid ASCII and contributes one call per
+reading. For both reorder budgets report how many H = 12 cell
+medians (user cycles) fall below the finite floor, separating
+idle from competing readers. With m links the greatest integral
+transit compatible with a median C is at most ⌊(C−8m)/(m+1)⌋.
+Do not infer latency from this test: any premise, including
+freshness, authorization and correspondence of cycles to ticks,
+can be responsible for a breach.

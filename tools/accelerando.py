@@ -713,9 +713,7 @@ def main(tmp: Path) -> bool:
             if args.cohort == "relay":
                 return utf8study.relay_score(args.samples, table=args.table)
             if args.cohort == "leads":
-                return utf8study.leads.validate(
-                    utf8study.frozen, args.samples, table=args.table
-                )
+                return utf8study.lead_score(args.samples, table=args.table)
             if args.cohort == "gears":
                 return utf8study.gears.validate(
                     utf8study.frozen, args.samples, table=args.table

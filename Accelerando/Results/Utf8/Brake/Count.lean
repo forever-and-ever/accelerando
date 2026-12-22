@@ -78,7 +78,7 @@ variable (z : Pitch)
 
 def instructions (q k : Nat) (z : Pitch := .h28) := 57+2*z.lead+73*k+(if k < pairs q then 4 else 2139)
 
-private theorem steps (p n i k : Nat) : (turns z p n i k).length = 73*k := by
+theorem steps (p n i k : Nat) : (turns z p n i k).length = 73*k := by
   induction k generalizing i with
   | zero => rfl
   | succ k ih =>

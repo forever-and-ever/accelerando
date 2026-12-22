@@ -342,7 +342,7 @@ def compare(tmp: Path, path: Path | None = None, *, table: bool = False) -> bool
         columns(table=table)
         columns(table=table, brake=True)
         gears.validate(frozen, table=table)
-        leads.validate(frozen, table=table)
+        lead_score(table=table)
         if not faults(table=table):
             raise ValueError("archived fault retirements changed")
     return not misses
@@ -772,6 +772,48 @@ def launch(text: str, readers: int) -> dict[tuple[column.Cell, str], Trial]:
         cpus.add(cpu)
         caches.add(cache)
     return column_trials(panel, relay.CASES, relay.ARMS)
+
+
+def lead_score(path: Path | None = None, *, table: bool = False) -> bool:
+    passed = leads.validate(frozen, path, table=table)
+    keys = [f"lead{s}{i}" for s in "ab" for i in range(len(leads.STATES))]
+    records = path.read_text().split("state\t")[1:] if path else map(frozen, keys)
+    cells: dict[tuple[str, int, int], list[int]] = {}
+    for name, sample in zip(keys, records, strict=True):
+        for row in sample.splitlines()[2:]:
+            _, huge, size, _, _, arm, *values = row.split("\t")
+            if arm == "twelve" and int(size) in gears.LONG:
+                cells.setdefault((name, int(huge), int(size) // 64), []).append(
+                    int(values[-3])
+                )
+    print("H = 12 · explicit hints · medians below the τ = 320 retirement floor")
+    if table:
+        print("entries sweep huge lines cycles/line floor/line transit-ceiling")
+    for entries in (150, 224):
+        turns = (entries - 22 + 72) // 73
+        hits = [0, 0]
+        totals = [0, 0]
+        limits = []
+        for (key, huge, q), samples in cells.items():
+            if len(samples) != 11:
+                raise ValueError("expected eleven H = 12 readings")
+            spent = median(samples)
+            split = q - 56 - (q - 56) // 2
+            links = (split - 3) // (12 + turns)
+            bound = links * (320 + 8) + 320
+            index = int(not key.endswith("0"))
+            hits[index] += spent < bound
+            totals[index] += 1
+            limit = (spent - 8 * links) // (links + 1)
+            limits.append(limit)
+            if table:
+                print(
+                    entries, key, huge, q, f"{spent / q:.3f}", f"{bound / q:.3f}", limit
+                )
+        print(
+            f"{entries} entries · idle {hits[0]}/{totals[0]} · loaded {hits[1]}/{totals[1]} · common transit ≤{min(limits)} ticks"
+        )
+    return passed
 
 
 def relay_score(path: Path | None = None, *, table: bool = False) -> bool:

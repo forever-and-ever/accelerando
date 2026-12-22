@@ -143,6 +143,16 @@ PURE = (
     "Utf8.Brake.machine",
     "Joint.Pacer.headway",
     "Joint.Pacer.premium",
+    "Joint.Reorder.leash",
+    "Joint.Leash.chain",
+    "Joint.Scoreboard.Caption.collapse",
+    "Zen2.Weir.synopsisOf",
+    "Utf8.Brake.Fence.admitted",
+    "Utf8.Brake.Fence.actual",
+    "Utf8.Brake.Fence.earliest",
+    "Utf8.Brake.Fence.splitRead",
+    "Utf8.Brake.Fence.horizon",
+    "Utf8.Brake.Fence.reversal",
     "Utf8.Brake.Squash.quote",
     "Utf8.Brake.Squash.Candidate.charges",
     "Utf8.Brake.Offline.inversion",
@@ -222,8 +232,7 @@ def audit(tmp: Path) -> bytes:
             [
                 "import Accelerando.Core.Underwrite",
                 "import Accelerando.Schedule.Meter",
-                "import Accelerando.Results.Utf8.Brake.Count",
-                "import Accelerando.Results.Utf8.Brake.Rates",
+                "import Accelerando.Results.Utf8.Brake.Contrast",
                 "import Accelerando.Results.Utf8.Switch",
                 "import Accelerando.Results.Utf8.Planes",
                 "import Accelerando.Bounds.Exposure",
@@ -440,6 +449,7 @@ def receipt(tmp: Path, export: Path | None, code: bytes) -> dict[str, object]:
         "skew": "Accelerando.Utf8.Brake.Squash.basin",
         **(
             {
+                "sequential_cut": "Not optimal at transit 320, price 10: H = 28 beats all explicit H = 12 schedules by >10% for one valid call ≥256 KiB, 150 reorder entries. See Brake.Fence.reversal.",
                 "mixed": "≤ 1.10 × mean at ≤5% rejected volume priced at rival rates; witness price no higher",
                 "stress": "≤ 1.10 × at ≥64 KiB mean and ≤2% rejected volume, weighted by rival price, ≤5% price disadvantage",
             }
