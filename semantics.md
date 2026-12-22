@@ -1,3 +1,49 @@
+# AV1 compound prediction · prep64
+
+Specialize the 8-bit dav1d 1.5.3 unscaled motion-compensation
+temporary callback to 64×64 pixels with zero horizontal and vertical
+phase. This includes the integer branch of both bilinear and regular
+eight-tap prediction. It does not include motion interpolation,
+edge extension, the second reference or averaging.
+
+| Entry | Rule | Reason |
+|---|---|---|
+| Linux little-endian AAPCS64 | X0 = destination d, X1 = source p, X2 = positive byte stride s ≥ 64, W3 = W4 = 64, W5 = W6 = 0. Ordinary memory, Advanced SIMD enabled. | Match the dispatched callback, including all seven arguments. |
+| Footprint | Read only 64 bytes starting at p + y·s for y = 0…63. Write only the disjoint 8192 bytes at d, aligned to 64. The source rectangle, including row gaps, and destination do not overlap and their exclusive ends are below 2⁶⁴. | The decoder can start at an interior pixel and uses pitched frames. It owes no readable row padding. |
+| Exit | Return normally with the standard preserved state. In little-endian halfword 64y + x of the temporary store 16 times the unsigned source byte at p + y·s + x for 0 ≤ x,y < 64. All other public memory unchanged. | Four fractional bits, zero bias. All byte values permitted, including boundaries. |
+
+Use the Neoverse V3 **cast-v1** joint clock for the aligned hot
+case. Lower a Q load pair to two wide loads and a Q store pair to
+two vector stores, in register order. Each unsigned widening shift
+is one two-tick vector operation. Include counter initialization,
+address increments, flags, branches and return. As in cast-v1 the
+two halves of a pair may be scheduled separately. Include all
+register producer edges and ordered dispatch. Require a joint
+schedule, not separate capacity and latency tests.
+
+Minimize worst-case sustained ticks per independent call: all n
+calls ready at zero, distinct logical inputs and output obligations,
+each call's return observable. Charge through completion with
+bounded fill and drain once per batch. There is no blocking caller
+dependence in this objective. Every changed output byte must be
+covered by a paid write transfer of its aligned 16-byte sector,
+including effects of combined, bulk or implicit writes. Admission
+of other instructions to this accounting is a projection assumption.
+Rivals can use arbitrary algorithms, access order and temporary
+state. Correctness applies even outside the timing sample.
+
+The physical test is separate. In the primary hot window, every
+eighth output sample starting with the first must change its low
+byte to a nonzero value between successive calls. Use the same
+destination, count logical changes even across combined stores,
+and waive the first call, high bytes and zero answers. The
+proposed allowance is 52/25 arbitrarily placed contiguous 16-byte
+patches per gross user cycle plus 256 per 131072-call window. It
+is not a law of the processor. A reference averaging at most 270
+cycles leaves no >1.10× cycle win under this hypothesis. Other
+inputs, layouts, wall times and the dispatch adapter require
+separate evidence.
+
 # Replacement contracts
 
 A boundary fixes the legal entry states, the permitted effects during
