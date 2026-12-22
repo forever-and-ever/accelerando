@@ -106,6 +106,10 @@ def eval (s : Extend.State) : Insn → Extend.State
     {s with mem := write (write s.mem base 16 (s.reg.v a)) (base+16) 16 (s.reg.v b)}
   | .bne _ | .ret => s
 
+theorem _root_.Accelerando.AArch64.Stencil.File.num_setX (f : File) (d j : Nat) (w : BitVec 64) :
+    (f.setX d w).num j = if j = d then w.toNat else f.num j := by
+  by_cases same : j = d <;> simp [File.num,File.setX,same]
+
 def next (s : Extend.State) (pc : Nat) : Insn → Nat
   | .bne k => if s.reg.z then pc+1 else pc-k
   | _ => pc+1
@@ -159,5 +163,10 @@ def Insn.ops : Insn → List (Op Reg)
   | .stp a b n _ => [⟨.spill,[x n,v a],[]⟩,⟨.spill,[x n,v b],[]⟩]
   | .bne _ => [⟨.jump,[flags],[]⟩]
   | .ret => [⟨.jump,[x 30],[]⟩]
+
+def price (code : List Insn) := code.flatMap Insn.ops
+
+theorem price_append (a b : List Insn) : price (a ++ b) = price a ++ price b :=
+  List.flatMap_append
 
 end Accelerando.AArch64.Shove
