@@ -8,7 +8,7 @@ edge extension, the second reference or averaging.
 
 | Entry | Rule | Reason |
 |---|---|---|
-| Linux little-endian AAPCS64 | X0 = destination d, X1 = source p, X2 = positive byte stride s ≥ 64, W3 = W4 = 64, W5 = W6 = 0. Ordinary memory, Advanced SIMD enabled. | Match the dispatched callback, including all seven arguments. |
+| Linux little-endian AAPCS64 | X0 = destination d, X1 = source p, X2 = positive byte stride s ≥ 64, W3 = W4 = 64, W5 = W6 = 0. SP aligned to 16, NEP clear, ordinary memory, Advanced SIMD enabled. | Match the dispatched callback, including all seven arguments. |
 | Footprint | Read only 64 bytes starting at p + y·s for y = 0…63. Write only the disjoint 8192 bytes at d, aligned to 64. The source rectangle, including row gaps, and destination do not overlap and their exclusive ends are below 2⁶⁴. | The decoder can start at an interior pixel and uses pitched frames. It owes no readable row padding. |
 | Exit | Return normally with the standard preserved state. In little-endian halfword 64y + x of the temporary store 16 times the unsigned source byte at p + y·s + x for 0 ≤ x,y < 64. All other public memory unchanged. | Four fractional bits, zero bias. All byte values permitted, including boundaries. |
 
@@ -21,6 +21,16 @@ two halves of a pair may be scheduled separately. Include all
 register producer edges and ordered dispatch. Require a joint
 schedule, not separate capacity and latency tests.
 
+The body advances by s after each row, including a dead final
+addition modulo 2⁶⁴. A lap covers 1, 2, 4 or 8 rows. A variant
+can replace a store pair by two STR Q instructions to the same
+two addresses in order, adjusting the backward branch. Each
+becomes the same two priced stores; instruction counts differ.
+NEP and register observations follow the base AAPCS64 model.
+The code is immutable and executable. Normal memory accesses are
+permitted throughout the stated buffers; faults and concurrent
+modification by the environment are out of scope.
+
 Minimize worst-case sustained ticks per independent call: all n
 calls ready at zero, distinct logical inputs and output obligations,
 each call's return observable. Charge through completion with
@@ -31,6 +41,18 @@ including effects of combined, bulk or implicit writes. Admission
 of other instructions to this accounting is a projection assumption.
 Rivals can use arbitrary algorithms, access order and temporary
 state. Correctness applies even outside the timing sample.
+The lower bound also grants rivals reads of the old destination,
+arbitrary private storage and arbitrary choice of plan at each
+call. In a second relaxation each write payment can cover any
+16 byte positions. Filling the old destination with FF forces
+every byte to change, for every source. This is a worst-case
+construction, not the input stream used for hardware measurement.
+
+For sorted arrivals, start the next call at the later of its
+release and the preceding start plus 256. Compare completion of
+the entire prefix. Overlap calls only as independent jobs; the
+clock does not infer independence for a caller that reuses the
+same mutable block.
 
 The physical test is separate. In the primary hot window, every
 eighth output sample starting with the first must change its low

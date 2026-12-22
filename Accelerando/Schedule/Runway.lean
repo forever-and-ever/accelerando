@@ -152,13 +152,9 @@ theorem Valid.saturates (ok : w.Valid) {rate : Nat} (pos : 0 < rate)
     exact ⟨_,ok',by simp⟩
   · intro n d ran
     have h := admit ran (fun _ _ => clear) (fun i hi => paid _ (ran.localFit i hi))
-    have count (a : Nat) (xs : List Nat) :
-        (Service.book 1 id w.stage.cost a xs).length = xs.length := by
-      induction xs generalizing a with
-      | nil => rfl
-      | cons i xs ih => simp [Service.book,ih]
-    simpa only [Service.Stage.bookings,show w.stage.width = 1 from rfl,
-      count,List.length_replicate] using h
+    rw [← List.length_map (f:=Prod.snd),Service.Stage.bookings,
+      Service.origins,List.length_replicate] at h
+    exact h
   · rintro n d ⟨p,fits,done,trail,work⟩
     have h := Nat.le_trans work (trail.volume cap fits done)
     rw [← Nat.mul_assoc,Nat.sub_zero] at h
