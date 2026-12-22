@@ -996,6 +996,8 @@ def main(tmp: Path) -> bool:
         utf8study.compare(tmp)
         if not islands.score():
             raise ValueError("UTF-8 re-entry fails the Arrow gate")
+        if reflux.score():
+            raise ValueError("expected the multi-front reader counterexample")
         if not utf8study.relay_score():
             raise ValueError("UTF-8 lead selection disagrees with frozen sweeps")
         paced = salvo.certify(tmp)
