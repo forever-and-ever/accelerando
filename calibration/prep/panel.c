@@ -6,6 +6,9 @@
 extern prep_fn dav1d_prep_8tap_regular_8bpc_neon_i8mm;
 extern prep_fn dav1d_prep_bilin_8bpc_neon;
 extern prep_fn group1, group4, group8;
+extern prep_fn first, odd, even, split;
+extern prep_fn prep_enemy_sheet0, prep_enemy_trail;
+extern prep_fn prep_enemy_lace2, prep_enemy_clot2;
 
 static void compiler(int16_t *restrict tmp, const byte *restrict src,
                      ptrdiff_t stride, int w, int h, int mx, int my) {
@@ -37,11 +40,20 @@ static const struct trial panel[] = {
     {"group1", group1},
     {"group4", group4},
     {"group8", group8},
+    {"sheet", prep_enemy_sheet0},
+    {"trail", prep_enemy_trail},
+    {"lace", prep_enemy_lace2},
+    {"clot", prep_enemy_clot2},
+    {"first", first},
+    {"odd", odd},
+    {"even", even},
+    {"split", split},
 };
 
+enum { moving = 64 };
 static const struct layout {
     unsigned pitch, offset;
-} layouts[] = {{64, 0}, {128, 0}, {1920, 0}, {1920, 13}, {3840, 0}};
+} layouts[] = {{64, 0}, {128, 0}, {1920, 0}, {1920, 13}, {3840, 0}, {1920, moving}};
 enum {
     count = sizeof panel / sizeof *panel,
     shapes = sizeof layouts / sizeof *layouts,
@@ -49,9 +61,10 @@ enum {
     calls = 131072
 };
 
-static byte planes[2][4096 * 65] __attribute__((aligned(4096)));
+static byte planes[2][1920 * 1080] __attribute__((aligned(4096)));
 static int16_t canvas[4096 + 128] __attribute__((aligned(4096)));
 static int16_t *const tmp = canvas + 64;
+static const byte *blocks[1024];
 
 static unsigned draw(unsigned *state) {
     unsigned x = *state;
@@ -62,6 +75,17 @@ static unsigned draw(unsigned *state) {
 }
 
 static void prepare(unsigned pitch, unsigned offset, unsigned seed) {
+    if (offset == moving) {
+        for (unsigned a = 0; a < 2; ++a)
+            for (unsigned k = 0; k < sizeof planes[a]; ++k)
+                planes[a][k] = draw(&seed) >> 24;
+        for (unsigned i = 0; i < 1024; ++i) {
+            unsigned y = draw(&seed) % (1080 - 63);
+            unsigned x = draw(&seed) % (1920 - 63);
+            blocks[i] = planes[i & 1] + y * pitch + x;
+        }
+        return;
+    }
     for (unsigned i = 0; i < 4096; ++i) {
         unsigned k = offset + i / 64 * pitch + i % 64;
         byte a = draw(&seed) >> 24, b = draw(&seed) >> 24;
@@ -73,6 +97,30 @@ static void prepare(unsigned pitch, unsigned offset, unsigned seed) {
         }
         planes[0][k] = a;
         planes[1][k] = b;
+    }
+}
+
+// Exercise the real fallback, including nonzero filter phases. Leave a
+// border around the source for the upstream interpolation taps.
+static void fallback(void) {
+    static int16_t stock[4096] __attribute__((aligned(64)));
+    static const int jobs[][4] = {
+        {32, 64, 0, 0}, {64, 32, 0, 0}, {64, 64, 7, 0},
+        {64, 64, 0, 3}, {64, 64, 3, 11}, {64, 64, 0, 0}
+    };
+    unsigned seed = 47;
+    for (unsigned i = 0; i < 128 * 96; ++i)
+        planes[0][i] = draw(&seed) >> 24;
+    const byte *src = planes[0] + 128 * 8 + 16;
+    for (unsigned j = 0; j < sizeof jobs / sizeof *jobs; ++j) {
+        const int *a = jobs[j];
+        for (unsigned i = 0; i < 4096; ++i)
+            stock[i] = tmp[i] = -1;
+        dav1d_prep_8tap_regular_8bpc_neon_i8mm(stock, src, 128, a[0], a[1], a[2], a[3]);
+        selected(tmp, src, 128, a[0], a[1], a[2], a[3]);
+        for (unsigned i = 0; i < 4096; ++i)
+            if (stock[i] != tmp[i])
+                quit(16);
     }
 }
 
@@ -115,6 +163,11 @@ static void edges(void) {
 
 __attribute__((noinline))
 static void series(prep_fn *fn, unsigned pitch, unsigned offset, unsigned n) {
+    if (offset == moving) {
+        for (unsigned i = 0; i < n; ++i)
+            fn(tmp, blocks[i & 1023], pitch, 64, 64, 0, 0);
+        return;
+    }
     for (unsigned i = 0; i < n; ++i)
         fn(tmp, planes[i & 1] + offset, pitch, 64, 64, 0, 0);
 }
@@ -143,7 +196,7 @@ static void probe(void) {
             for (unsigned j = 0; j < count; ++j) {
                 prep_fn *fn = panel[order[j]].fn;
                 for (unsigned a = 0; a < 2; ++a) {
-                    const byte *p = planes[a] + offset;
+                    const byte *p = offset == moving ? blocks[a] : planes[a] + offset;
                     fn(tmp, p, pitch, 64, 64, 0, 0);
                     check(p, pitch);
                 }
@@ -156,7 +209,7 @@ static void probe(void) {
                 samples[l][r][j] = (struct reading){
                     order[j], ns, b.cycles - a.cycles, b.insns - a.insns,
                     b.enabled - a.enabled, b.running - a.running};
-                check(planes[1] + offset, pitch);
+                check(offset == moving ? blocks[1023] : planes[1] + offset, pitch);
             }
         }
     }
@@ -169,6 +222,7 @@ _Noreturn void begin(void) {
     singleton();
     for (unsigned i = 0; i < sizeof canvas / sizeof *canvas; i++)
         canvas[i] = -1;
+    fallback();
     edges();
     probe();
     singleton();
@@ -178,7 +232,10 @@ _Noreturn void begin(void) {
             for (unsigned j = 0; j < count; ++j) {
                 const struct reading *p = &samples[l][r][j];
                 field(layouts[l].pitch, '\t');
-                field(layouts[l].offset, '\t');
+                if (layouts[l].offset == moving)
+                    print("frame\t");
+                else
+                    field(layouts[l].offset, '\t');
                 field(r, '\t');
                 print(panel[p->id].name);
                 print("\t");

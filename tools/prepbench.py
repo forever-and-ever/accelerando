@@ -1,0 +1,106 @@
+"""Build the same Linux/AArch64 callback worker as on Graviton5."""
+
+from pathlib import Path
+from subprocess import run
+
+from arm import PROBE_FLAGS
+from clockwork import digest, executable
+from gate import BULK, ROOT
+
+KERNEL = ROOT / "kernels/prep"
+PANEL = ROOT / "calibration/prep"
+SYMBOL = "accelerando_prep64"
+DAV1D = "b546257f770768b2c88258c533da38b91a06f737"  # 1.5.3
+# sha256sum of the ordered sha256sum lines. Only these translation
+# units and their transitive upstream includes enter the build.
+UPSTREAM = (
+    "src/arm/64/mc.S",
+    "src/arm/64/mc_dotprod.S",
+    "src/arm/asm.S",
+    "src/arm/64/util.S",
+    "src/tables.c",
+    "src/tables.h",
+    "src/levels.h",
+    "include/common/attributes.h",
+    "include/common/intops.h",
+    "include/dav1d/headers.h",
+)
+PIN = "226e1e61410ff9a9e32826384e29b7d8fb11225222260c15e270ede86d659088"
+
+
+def stock(src: Path, out: Path) -> list[Path]:
+    manifest = []
+    for name in UPSTREAM:
+        body = (src / name).read_bytes()
+        manifest.append(f"{digest(body)}  {name}\n")
+        target = out / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(body)
+    if digest("".join(manifest).encode()) != PIN:
+        raise ValueError(f"expected dav1d 1.5.3 at {DAV1D}")
+
+    compiler = [
+        *BULK,
+        "clang",
+        "--target=aarch64-linux-gnu",
+        "-I.",
+        "-I",
+        PANEL,
+        "-c",
+    ]
+    for source in UPSTREAM[:2]:
+        run(
+            [*compiler, "-mcpu=neoverse-v3", "-DBITDEPTH=8", source],
+            cwd=out,
+            check=True,
+        )
+    run(
+        [*compiler, "-ffreestanding", "-Iinclude", "-O3", "src/tables.c"],
+        cwd=out,
+        check=True,
+    )
+    return [out / name for name in ("mc.o", "mc_dotprod.o", "tables.o")]
+
+
+def assemble(target: Path) -> bytes:
+    run(
+        [
+            *BULK,
+            "clang",
+            *PROBE_FLAGS,
+            f"-Wl,-e,{SYMBOL}",
+            KERNEL / "prep.S",
+            "-o",
+            target,
+        ],
+        check=True,
+    )
+    return executable(target).function(SYMBOL)
+
+
+def worker(tmp: Path, dav1d: Path, body: bytes) -> Path:
+    objects = stock(dav1d, tmp / "dav1d")
+    target = tmp / "panel"
+    run(
+        [
+            *BULK,
+            "clang",
+            *PROBE_FLAGS,
+            "-mcpu=neoverse-v3",
+            "-DPREP_CONTROLS",
+            "-I",
+            ROOT / "calibration/schedule",
+            "-I",
+            KERNEL,
+            KERNEL / "prep.S",
+            PANEL / "panel.c",
+            PANEL / "enemy.S",
+            *objects,
+            "-o",
+            target,
+        ],
+        check=True,
+    )
+    if executable(target).function(SYMBOL) != body:
+        raise ValueError("predictor bytes changed in the worker")
+    return target

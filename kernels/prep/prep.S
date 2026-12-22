@@ -1,7 +1,17 @@
 // dav1d 8 bpc mct: x0 = tmp, x1 = src, x2 = src_stride.
 // w = h = 64, mx = my = 0. Each row yields four pairs of Q registers.
 .text
-.macro prep name, rows
+.macro pair off
+    .if (mask >> site) & 1
+        str q2, [x0, #(\off)]
+        str q3, [x0, #(\off+16)]
+    .else
+        stp q2, q3, [x0, #(\off)]
+    .endif
+    .set site, site+1
+.endm
+
+.macro prep name, rows, split=0
 .p2align 6
 .global \name
 .type \name,%function
@@ -9,15 +19,17 @@
     mov w7, #(64/\rows)
 1:
     .set offset, 0
+    .set mask, \split
+    .set site, 0
     .rept \rows
         .irp col, 0,32
             ldp q0, q1, [x1, #\col]
             ushll  v2.8h, v0.8b, #4
             ushll2 v3.8h, v0.16b, #4
-            stp q2, q3, [x0, #offset]
+            pair offset
             ushll  v2.8h, v1.8b, #4
             ushll2 v3.8h, v1.16b, #4
-            stp q2, q3, [x0, #offset+32]
+            pair offset+32
             .set offset, offset+64
         .endr
         add x1, x1, x2
@@ -33,5 +45,9 @@ prep accelerando_prep64, 2
 prep group1, 1
 prep group4, 4
 prep group8, 8
+prep first, 2, 0x01
+prep odd,   2, 0x55
+prep even,  2, 0xaa
+prep split, 2, 0xff
 #endif
 .section .note.GNU-stack,"",%progbits
