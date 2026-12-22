@@ -51,5 +51,18 @@ theorem market (xs : List I) (mass : I → Nat) {t d W V P R : I → Nat}
   exact Nat.le_trans (Nat.mul_le_mul_left k compare)
     (by rw [← Nat.mul_assoc,← Nat.mul_assoc]; exact room)
 
+/-- Allocate a 10% margin across fixed charges, free rejections
+    and a rival's cheaper service. Only the weighted totals bind. -/
+theorem headroom (xs : List I) (mass : I → Nat) {t d x y z f : I → Nat}
+    (pos : 0 < unit)
+    (h : ∀ i ∈ xs, Invoice unit (t i) (d i) (x i+f i) (z i))
+    (size : 40*total xs mass f ≤ total xs mass x)
+    (clean : 49*total xs mass x ≤ 50*total xs mass y)
+    (price : 20*total xs mass y ≤ 21*total xs mass z) :
+    10*total xs mass t ≤ 11*total xs mass d := by
+  apply (weighted xs mass h).compete pos
+  rw [total_add]
+  omega
+
 end Invoice
 end Accelerando

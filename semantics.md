@@ -7254,3 +7254,26 @@ time comparisons against validators (median same-round ratios
 then geometric mean). This deliberately tests an extrapolation:
 independent constant supply need not describe a real prefetcher,
 and an integral spacing need not describe its measured rate.
+
+### Unequal service
+
+Compare ready batches against a different supply calendar C for the
+rival, without altering the costs inside either model. Say the witness
+sustains a:b if there exists K independent of n such that for each
+batch length n some witness deadline t satisfies a·t ≤ b·d + K for
+every rival deadline d. This comparison is with the relaxation itself.
+
+On profiled valid calls, let V(n) count all input lines. Sustaining
+a:b is equivalent to a bounded positive deficit of the two calendars:
+a·A(V(n)) ≤ b·C(V(n)) + K′ for all n. Neither price must stabilize.
+In particular, a persistent ratio above 1.10 cannot be repaired with
+a one-time allowance in the 10:11 game.
+
+For a finite weighted panel of profiled batches, let X be total
+running cost at the witness spacings, Y its portion on valid calls,
+D the total witness startup, potential and drain allowance, and Z
+total rival price through the valid lines only. Weight all four by
+the same nonnegative masses. A sufficient 10:11 test, with no
+additive slack, is 40D ≤ X, 49X ≤ 50Y and 20Y ≤ 21Z. Any distribution
+meeting the aggregate bounds qualifies. This test allows the clocks,
+lengths, offsets and potential bounds to vary across batches.

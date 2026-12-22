@@ -124,6 +124,9 @@ PURE = (
     "Joint.Liability.basin",
     "Joint.Liability.uniform",
     "Invoice.market",
+    "Invoice.headroom",
+    "Sustains.prices",
+    "Sustains.linear",
     "Joint.Tripwire.extend",
     "Utf8.Brake.Squash.tripwire",
     "Utf8.Brake.Squash.serial",
@@ -233,6 +236,8 @@ PURE = (
     "Utf8.Mosaic.Budget.scheduled",
     "Utf8.Mosaic.envelope",
     "Utf8.Mosaic.floor",
+    "Utf8.Mosaic.charged",
+    "Utf8.Mosaic.invoice",
     "Utf8.Mosaic.attain",
     "Utf8.Mosaic.Witness.service",
     "Utf8.Mosaic.reserveTicket",
@@ -267,6 +272,9 @@ CHECKED = (
     "Utf8.Mosaic.deadline",
     "Utf8.Mosaic.within",
     "Utf8.Mosaic.mixed",
+    "Utf8.Mosaic.spread",
+    "Utf8.Mosaic.constant",
+    "Utf8.Mosaic.stressed",
     "Utf8.Mosaic.Example.keepsPace",
 )
 
