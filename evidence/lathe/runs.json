@@ -1,0 +1,13 @@
+{
+  "worker": "0665c7fa8c40b9c4f7380fe059f048fd3d935f4b2bf21e174b1ccbedc6602bf4",
+  "cpu": "AMD Ryzen 9 3900XT",
+  "family": 23,
+  "model": 113,
+  "stepping": 0,
+  "compiler": "clang 23.1.7",
+  "samples": {
+    "split-a": "bb7a32faa8a8771153f04f5ceffb24e443215452bb463ef54444165919853464",
+    "split-b": "8cddf576bd12a9673a8a16da8858c0e807580bb7629d8af3c61f9588fe32eaea",
+    "split-c": "957ea40a79eb211ecd5e065bdde1f8992ae97acf915e761b68c86e81d886459f"
+  }
+}

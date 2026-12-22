@@ -1,0 +1,9 @@
+{
+  "binary": "677414582f9ea09a8ddb305c340b8665141ed94764df5753e86c31570a95796a",
+  "inputs": {
+    "calibration/utf8/meter.h": "c4e84b04bf13923c5fc2722178fa0979b4579ac7f0b89bf17cad6bd7f2b9e708",
+    "calibration/utf8/wharf.c": "f422cebbf735727b92c09fc9d523de4cdfccabbe88e660e9e1a33d777990084b",
+    "crates/utf8/src/avx2.S": "a44efc12a6cb70c2dd924654d72f8924efc4731b3d1939e2f08cdbea6df18273",
+    "tools/wharf.py": "cd08db7cb1a5ea09679fac47bfce58c35a1b3fa4fd7ff4563c3e4c328e99b0de"
+  }
+}

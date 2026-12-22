@@ -1,0 +1,18 @@
+[package]
+name = "accelerando-sieve"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Bounded ASCII scans and a UTF-8 fast path for Linux AArch64"
+readme = "README.md"
+keywords = ["ascii", "utf-8", "aarch64", "sve", "simd"]
+categories = ["encoding", "algorithms", "no-std"]
+publish = false
+
+[features]
+default = ["std"]
+std = []
+
+[lints]
+workspace = true

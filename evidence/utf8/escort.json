@@ -1,0 +1,10 @@
+{
+  "binary": "4d3db495fb8c03aa25a106c57a2bb9eb3019c0a8d92ec85895df79f4cc78277d",
+  "inputs": {
+    "calibration/utf8/escort.c": "6bc0fcb4616eec1b43239138755f7d120327d21ce0ab710604f837be3a79166a",
+    "calibration/utf8/meter.h": "c4e84b04bf13923c5fc2722178fa0979b4579ac7f0b89bf17cad6bd7f2b9e708",
+    "crates/utf8/src/avx2.S": "a44efc12a6cb70c2dd924654d72f8924efc4731b3d1939e2f08cdbea6df18273",
+    "crates/utf8/src/dual.S": "9ffe382af1612d84076b70bd983e2d2f20464fd1e9181cf7c7bd674175988208",
+    "tools/escort.py": "bcf25d3015edcd4b2b0dbff8f3ea56e92f2510a05f7ba77d42485741ef3222db"
+  }
+}

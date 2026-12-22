@@ -1,0 +1,1019 @@
+{
+  "binary": "a4ca485a599fe3a92536be3e1cac323a9dd601427feada634eefa3c64fd84f9c",
+  "cases": {
+    "131072 13 page": {
+      "at13": [
+        [
+          4,
+          65,
+          179
+        ],
+        [
+          4,
+          65,
+          179
+        ]
+      ],
+      "digest": "9df95ce1a396f1599d97b0c7fae2de3aaac4c69c5ae5cb7e7d63ce85b5352852",
+      "lines": 2049,
+      "thresholds": [
+        [
+          4,
+          65,
+          179
+        ],
+        [
+          4,
+          65,
+          179
+        ]
+      ]
+    },
+    "2097152 0 jitter": {
+      "at13": [
+        [
+          13,
+          1028,
+          226
+        ],
+        [
+          13,
+          1028,
+          226
+        ]
+      ],
+      "digest": "08b6600112eb1db251fbd34936be3606a32bd15cebec72a44b18a33eecae9138",
+      "lines": 32768,
+      "thresholds": [
+        [
+          13,
+          867,
+          202
+        ],
+        [
+          13,
+          867,
+          202
+        ]
+      ]
+    },
+    "25165824 0 1": {
+      "at13": [
+        [
+          4,
+          65,
+          179
+        ],
+        [
+          4,
+          65,
+          179
+        ]
+      ],
+      "digest": "e92c34d2b41577494fb5425943f7954a879713c3139b83b4da7e4a9cff8f6232",
+      "lines": 393216,
+      "thresholds": [
+        [
+          3,
+          69,
+          230
+        ],
+        [
+          3,
+          69,
+          230
+        ]
+      ]
+    },
+    "25165824 0 16": {
+      "at13": [
+        [
+          9,
+          720,
+          244
+        ],
+        [
+          6,
+          912,
+          413
+        ]
+      ],
+      "digest": "dd6255d48ea0803aed16a8ed3165285892cf3f0993cfc75e3d5a98b2e96fa95e",
+      "lines": 393216,
+      "thresholds": [
+        [
+          9,
+          720,
+          244
+        ],
+        [
+          6,
+          912,
+          413
+        ]
+      ]
+    },
+    "25165824 0 2": {
+      "at13": [
+        [
+          4,
+          130,
+          211
+        ],
+        [
+          4,
+          130,
+          211
+        ]
+      ],
+      "digest": "29530a2809bfc14296469bb15476606178e2eb42c8b3a248c3607f0d090db494",
+      "lines": 393216,
+      "thresholds": [
+        [
+          4,
+          130,
+          211
+        ],
+        [
+          3,
+          138,
+          276
+        ]
+      ]
+    },
+    "25165824 0 4": {
+      "at13": [
+        [
+          5,
+          244,
+          221
+        ],
+        [
+          4,
+          260,
+          276
+        ]
+      ],
+      "digest": "5290f4637c06aa3f77831a8d40cffb8e125a0b182165fed92d5c7c632e47cbb9",
+      "lines": 393216,
+      "thresholds": [
+        [
+          5,
+          244,
+          221
+        ],
+        [
+          3,
+          276,
+          368
+        ]
+      ]
+    },
+    "25165824 0 8": {
+      "at13": [
+        [
+          7,
+          424,
+          219
+        ],
+        [
+          4,
+          520,
+          406
+        ]
+      ],
+      "digest": "d5fdd7e96496ab1d2f2132c9974ac101bc3e96ee81128c7660ecd470da4398a3",
+      "lines": 393216,
+      "thresholds": [
+        [
+          7,
+          424,
+          219
+        ],
+        [
+          4,
+          520,
+          406
+        ]
+      ]
+    },
+    "25165824 0 plain": {
+      "at13": [
+        [
+          3,
+          0,
+          184
+        ],
+        [
+          3,
+          0,
+          184
+        ]
+      ],
+      "digest": "66cf273e496bbe8df73979df4d3d3c787096bcee1ad2d08df59d9ab6d93bf119",
+      "lines": 393216,
+      "thresholds": [
+        [
+          3,
+          0,
+          184
+        ],
+        [
+          2,
+          0,
+          259
+        ]
+      ]
+    },
+    "262144 0 1": {
+      "at13": [
+        [
+          4,
+          65,
+          179
+        ],
+        [
+          3,
+          159,
+          290
+        ]
+      ],
+      "digest": "f17337f16c44dd22c8aa9157e46cb3e34c6e4b3ebb853497fca458bceb3c787f",
+      "lines": 4096,
+      "thresholds": [
+        [
+          3,
+          69,
+          230
+        ],
+        [
+          2,
+          223,
+          482
+        ]
+      ]
+    },
+    "262144 0 16": {
+      "at13": [
+        [
+          9,
+          720,
+          244
+        ],
+        [
+          8,
+          784,
+          286
+        ]
+      ],
+      "digest": "354a959de0f24fb8f69b78335645d45eef239b7d803453a701efdf7d6d11c036",
+      "lines": 4096,
+      "thresholds": [
+        [
+          9,
+          720,
+          244
+        ],
+        [
+          8,
+          784,
+          286
+        ]
+      ]
+    },
+    "262144 0 2": {
+      "at13": [
+        [
+          4,
+          130,
+          211
+        ],
+        [
+          3,
+          222,
+          332
+        ]
+      ],
+      "digest": "4c542cbdd077293ea02b29cc2b210909812928f37fe44baeaa160ed081c72f11",
+      "lines": 4096,
+      "thresholds": [
+        [
+          4,
+          130,
+          211
+        ],
+        [
+          3,
+          138,
+          276
+        ]
+      ]
+    },
+    "262144 0 4": {
+      "at13": [
+        [
+          5,
+          244,
+          221
+        ],
+        [
+          3,
+          348,
+          416
+        ]
+      ],
+      "digest": "4a9eaebc73a0fa0e985da22a56c4943961c41a3cd6346cff55b82ee7cce5fea9",
+      "lines": 4096,
+      "thresholds": [
+        [
+          5,
+          244,
+          221
+        ],
+        [
+          3,
+          276,
+          368
+        ]
+      ]
+    },
+    "262144 0 8": {
+      "at13": [
+        [
+          7,
+          424,
+          219
+        ],
+        [
+          4,
+          520,
+          406
+        ]
+      ],
+      "digest": "ae1b9b8f1abecc8b4394c7797782ec81266a6cf9be1f4d199897f4e0535f07b5",
+      "lines": 4096,
+      "thresholds": [
+        [
+          7,
+          424,
+          219
+        ],
+        [
+          4,
+          520,
+          406
+        ]
+      ]
+    },
+    "262144 0 plain": {
+      "at13": [
+        [
+          3,
+          0,
+          184
+        ],
+        [
+          3,
+          0,
+          184
+        ]
+      ],
+      "digest": "4faefc17489e430dbbf53d9bda451d56f07a1bd65bef805d73057e2575cf79ea",
+      "lines": 4096,
+      "thresholds": [
+        [
+          3,
+          0,
+          184
+        ],
+        [
+          2,
+          0,
+          259
+        ]
+      ]
+    },
+    "4194304 0 1": {
+      "at13": [
+        [
+          4,
+          65,
+          179
+        ],
+        [
+          4,
+          65,
+          179
+        ]
+      ],
+      "digest": "70258ca2ad85055a2d44164eb09a337051e9fbca0a55b5219755ca45b9070753",
+      "lines": 65536,
+      "thresholds": [
+        [
+          3,
+          69,
+          230
+        ],
+        [
+          3,
+          69,
+          230
+        ]
+      ]
+    },
+    "4194304 0 16": {
+      "at13": [
+        [
+          9,
+          720,
+          244
+        ],
+        [
+          6,
+          912,
+          413
+        ]
+      ],
+      "digest": "374f6e0a583d6d40b2382a268cc73883ce9ce9bab29193edc5c5b684dc40019d",
+      "lines": 65536,
+      "thresholds": [
+        [
+          9,
+          720,
+          244
+        ],
+        [
+          6,
+          912,
+          413
+        ]
+      ]
+    },
+    "4194304 0 2": {
+      "at13": [
+        [
+          4,
+          130,
+          211
+        ],
+        [
+          4,
+          130,
+          211
+        ]
+      ],
+      "digest": "fb3d4377b4f41044822383d8cada1bc4a929455e639a5e11028efd7a78004bc2",
+      "lines": 65536,
+      "thresholds": [
+        [
+          4,
+          130,
+          211
+        ],
+        [
+          3,
+          138,
+          276
+        ]
+      ]
+    },
+    "4194304 0 4": {
+      "at13": [
+        [
+          5,
+          244,
+          221
+        ],
+        [
+          4,
+          260,
+          276
+        ]
+      ],
+      "digest": "667c7bed88984193c34a245e497730e809ffcdf3b04104f230587b0c6ef939c9",
+      "lines": 65536,
+      "thresholds": [
+        [
+          5,
+          244,
+          221
+        ],
+        [
+          3,
+          276,
+          368
+        ]
+      ]
+    },
+    "4194304 0 8": {
+      "at13": [
+        [
+          7,
+          424,
+          219
+        ],
+        [
+          4,
+          520,
+          406
+        ]
+      ],
+      "digest": "9b37d0ad59a166e99ff609abc89ee7dd8ca583e576b4427225f5d147d778ca96",
+      "lines": 65536,
+      "thresholds": [
+        [
+          7,
+          424,
+          219
+        ],
+        [
+          4,
+          520,
+          406
+        ]
+      ]
+    },
+    "4194304 0 plain": {
+      "at13": [
+        [
+          3,
+          0,
+          184
+        ],
+        [
+          3,
+          0,
+          184
+        ]
+      ],
+      "digest": "b7a6434d497ad38396f731f01623496e52cefa88063bcb80cb802c2827c31f8a",
+      "lines": 65536,
+      "thresholds": [
+        [
+          3,
+          0,
+          184
+        ],
+        [
+          2,
+          0,
+          259
+        ]
+      ]
+    }
+  },
+  "files": {
+    "csv-1.4.0/examples/data/bench/gtfs-mbta-stop-times.csv": {
+      "at13": [
+        [
+          3,
+          0,
+          184
+        ],
+        [
+          3,
+          0,
+          184
+        ]
+      ],
+      "digest": "8fbd19f00e471e438827352afa05b52f77940cf8f9fb1d748d18d7bc80528cbf",
+      "lines": 11305,
+      "thresholds": [
+        [
+          3,
+          0,
+          184
+        ],
+        [
+          2,
+          0,
+          259
+        ]
+      ]
+    },
+    "csv-1.4.0/examples/data/bench/worldcitiespop.csv": {
+      "at13": [
+        [
+          10,
+          545,
+          188
+        ],
+        [
+          10,
+          545,
+          188
+        ]
+      ],
+      "digest": "f41fdd110e2e8adc42e6e4c91ea9b26d73190c915018422f482c3c223b9a6560",
+      "lines": 14934,
+      "thresholds": [
+        [
+          10,
+          472,
+          173
+        ],
+        [
+          9,
+          981,
+          302
+        ]
+      ]
+    },
+    "rust-stemmers-1.2.0/test_data/voc_ar.txt": {
+      "at13": [
+        [
+          21,
+          0,
+          55
+        ],
+        [
+          21,
+          0,
+          55
+        ]
+      ],
+      "digest": "5b03d03ceedfd0a762e7daa38a3943afcca4d0d282884ace6aa066979077560b",
+      "lines": 24361,
+      "thresholds": [
+        [
+          21,
+          0,
+          55
+        ],
+        [
+          21,
+          0,
+          55
+        ]
+      ]
+    },
+    "rust-stemmers-1.2.0/test_data/voc_en.txt": {
+      "at13": [
+        [
+          3,
+          0,
+          184
+        ],
+        [
+          3,
+          0,
+          184
+        ]
+      ],
+      "digest": "ee41dc46a87d1564f96711c4f442ea6eb37eeca7877987e269df5f9d02c22b20",
+      "lines": 3972,
+      "thresholds": [
+        [
+          3,
+          0,
+          184
+        ],
+        [
+          2,
+          0,
+          259
+        ]
+      ]
+    },
+    "rust-stemmers-1.2.0/test_data/voc_fi.txt": {
+      "at13": [
+        [
+          17,
+          1527,
+          240
+        ],
+        [
+          17,
+          1527,
+          240
+        ]
+      ],
+      "digest": "707ee667229435e9dfa71d6f1cafcd246191cc900b06bc43968d34c019176ebe",
+      "lines": 9000,
+      "thresholds": [
+        [
+          17,
+          1527,
+          240
+        ],
+        [
+          17,
+          1527,
+          240
+        ]
+      ]
+    },
+    "rust-stemmers-1.2.0/test_data/voc_it.txt": {
+      "at13": [
+        [
+          16,
+          559,
+          132
+        ],
+        [
+          16,
+          559,
+          132
+        ]
+      ],
+      "digest": "fd7d5b1b87fcc28e492d8d7ae2ba856a00578733e79e6bb8c6aabce014366198",
+      "lines": 5139,
+      "thresholds": [
+        [
+          15,
+          976,
+          194
+        ],
+        [
+          15,
+          976,
+          194
+        ]
+      ]
+    },
+    "rust-stemmers-1.2.0/test_data/voc_pt.txt": {
+      "at13": [
+        [
+          20,
+          125,
+          69
+        ],
+        [
+          20,
+          125,
+          69
+        ]
+      ],
+      "digest": "f207664c28500f53f7d8294c891e842aa99261f4f42da3ec38712d82ea99ad08",
+      "lines": 4607,
+      "thresholds": [
+        [
+          20,
+          125,
+          69
+        ],
+        [
+          20,
+          125,
+          69
+        ]
+      ]
+    },
+    "rust-stemmers-1.2.0/test_data/voc_ro.txt": {
+      "at13": [
+        [
+          21,
+          0,
+          55
+        ],
+        [
+          21,
+          0,
+          55
+        ]
+      ],
+      "digest": "ae836cf9bd38d3b7be7b37cacd78081367e87ae0144df1fb24c9acc2e58ce0f1",
+      "lines": 3378,
+      "thresholds": [
+        [
+          21,
+          0,
+          55
+        ],
+        [
+          21,
+          0,
+          55
+        ]
+      ]
+    },
+    "time-tz-2.0.0/tz/africa": {
+      "at13": [
+        [
+          18,
+          27,
+          62
+        ],
+        [
+          18,
+          27,
+          62
+        ]
+      ],
+      "digest": "62cbfb860506c1253e5bf23f027d3688c9fcb122ac430e5df27d04104e82850c",
+      "lines": 1038,
+      "thresholds": [
+        [
+          18,
+          27,
+          62
+        ],
+        [
+          18,
+          27,
+          62
+        ]
+      ]
+    },
+    "time-tz-2.0.0/tz/australasia": {
+      "at13": [
+        [
+          4,
+          158,
+          225
+        ],
+        [
+          4,
+          158,
+          225
+        ]
+      ],
+      "digest": "604ab21b278494d597bbf577a67eb46d8554e77cbcacf8f6e5678d72cc91c9fe",
+      "lines": 1562,
+      "thresholds": [
+        [
+          4,
+          87,
+          190
+        ],
+        [
+          4,
+          87,
+          190
+        ]
+      ]
+    },
+    "time-tz-2.0.0/tz/northamerica": {
+      "at13": [
+        [
+          11,
+          347,
+          138
+        ],
+        [
+          11,
+          347,
+          138
+        ]
+      ],
+      "digest": "d437af6e13a996b8b9cf12e8cd93d05c4222fb2485570daa97a8d89095e8d411",
+      "lines": 2568,
+      "thresholds": [
+        [
+          11,
+          307,
+          130
+        ],
+        [
+          11,
+          307,
+          130
+        ]
+      ]
+    },
+    "time-tz-2.0.0/tz/southamerica": {
+      "at13": [
+        [
+          13,
+          116,
+          86
+        ],
+        [
+          13,
+          116,
+          86
+        ]
+      ],
+      "digest": "20578d46784bb2263650779c0560aa2585e8648e348fdcb7daa1dae82b5b5e01",
+      "lines": 1406,
+      "thresholds": [
+        [
+          13,
+          116,
+          86
+        ],
+        [
+          13,
+          116,
+          86
+        ]
+      ]
+    },
+    "unicode-width-0.2.2/tests/emoji-test.txt": {
+      "at13": [
+        [
+          21,
+          0,
+          55
+        ],
+        [
+          21,
+          0,
+          55
+        ]
+      ],
+      "digest": "1d8a944f88d7952f7ef7c5167fef3c67995bcae24543949710231b03a201acda",
+      "lines": 10459,
+      "thresholds": [
+        [
+          21,
+          0,
+          55
+        ],
+        [
+          21,
+          0,
+          55
+        ]
+      ]
+    }
+  },
+  "protocol": {
+    "files": {
+      "calibration/utf8/Gauge.lean": "5e131f695f764d50eaa159b78ed7f3f85a5fd028607a25a418f9970db9d36dd7",
+      "calibration/utf8/readers.c": "143078c685d6fbffae534599a65395b5c3fa7e710e91d13154fe6ba867d9b59f",
+      "calibration/utf8/reflux.c": "1593253c4f93f22ee43e748c9daf8b9f90afa5cc7bc96cc44cfb0e0514982898",
+      "calibration/utf8/reflux.rs": "39910f2c14e708c734c36602f7a4dcd37307b6d247cf6e58ebb4b153741d0092",
+      "evidence/utf8/islands.json": "5748fc25e4887fd2886e97a42428f96ef24e3548d6718fe785999ee5abf084db",
+      "tools/gauge.py": "c3503a33b4177f85b4c01f14c191e1856dae3541fa3e0559a7ca96fff61f2e99",
+      "tools/reflux.py": "2962aceb83c43a7542a3a5d431ff56a4193f79ca0eb5310b902198149f2b8080"
+    },
+    "islands": {
+      "image": "9948714900626c18d48e787ccba01ebf93775197e01e13057d425f85e660156f",
+      "inputs": {
+        "calibration/utf8/rows.rs": "c702c5c5f246c1784193bb4cd1351821d6fc16a611596a4c39c53f98741c912d",
+        "crates/utf8/src/avx2.S": "4c21d456f9d73e73f91cec834cd3742567d9d5710ec5b5ba86e206d26267913a",
+        "crates/utf8/src/basic.rs": "653f26b04bf174b47759d3b021ec976648371c32dae9dd2c93e85adb66793472",
+        "crates/utf8/src/brake.S": "47f7cc4fe6bff0cb900c0639dfb82c0cae95981521bf3029444762179c8ef1d2",
+        "crates/utf8/src/lib.rs": "ca7ade138d166bf05e8da61c839ace8c1c5755b2cbc3fead08d41929ad433470",
+        "crates/utf8/src/mosaic.S": "7bff689d894869c866dd535cb98ff065a4b1500b4bcf5001700ea6659d7e89ad",
+        "crates/utf8/src/x86.rs": "ab4cce2fd06c30614b3bd6a8c8978880910c33a28c0ba53c98f753c9b7be4c1a",
+        "tools/islands.py": "769194fa0cc40674610372f0df23729de9c3afd1b330f74feade6eaf0c1f05dc"
+      },
+      "relay": {
+        "arrow": "8c58b21460e2d24f36838fe65ca7597c2ea6c60060ecc82b96afc156363907e7",
+        "cases": "ebaef3433e602399fecdb86c7b989034db47c6bb4a476d914bc5ee029dd366d4",
+        "driver": "3ab7f5b87814fa2eb8c4f2f98e18335c22534849f74aade7d4ccd348cc1dcc09",
+        "gear": {
+          "image": "e228bc4402e9cb983961be3f5a1f9312dfde4356165f36845b99ff1129b73f16",
+          "sources": {
+            "calibration/utf8/column.c": "d027a31c4d44b05916722d9195b954b3306e52719a3aeda8a780939aa6db2b3e",
+            "calibration/utf8/counter.c": "a2ed7917b1e3d3c628647a1c70e3e9a62692bad0c246e8df5bd82c120ba7cf93",
+            "calibration/utf8/gears.c": "bb20aaa7a2d055c8a24a58c3bd3bd1e287aca117d6eb2c86f6b90abd0518fb0a",
+            "calibration/utf8/meter.h": "c4e84b04bf13923c5fc2722178fa0979b4579ac7f0b89bf17cad6bd7f2b9e708",
+            "tools/column.py": "3bd0cf935d0c697e38d9155c938bdacc063b3c05600214cea180f99a29037f11",
+            "tools/escort.py": "bcf25d3015edcd4b2b0dbff8f3ea56e92f2510a05f7ba77d42485741ef3222db",
+            "tools/gears.py": "43e733205745ceacdb667d545725b5f4df321c93d48f9ed3cd547f2c5ec65907"
+          },
+          "test": [
+            [
+              1,
+              15
+            ],
+            [
+              1,
+              100
+            ],
+            [
+              2,
+              65
+            ],
+            [
+              2,
+              100
+            ]
+          ],
+          "train": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              60
+            ],
+            [
+              2,
+              90
+            ]
+          ]
+        },
+        "images": {
+          "auto": "e228bc4402e9cb983961be3f5a1f9312dfde4356165f36845b99ff1129b73f16",
+          "sixteen": "2d46bd7d9c6790958afe0ed9326cf392f6695cea2fd5b70c1c9bb967a1dbf4e2",
+          "twelve": "5eaed7d4526a377970588faea46f088688ced412661e4318a661a420212b4fc7"
+        },
+        "source": "388ef7cb7731c78fd8e817ca779ac661d5fd77e22e0f98e07f7938cdbb70cf1c"
+      },
+      "sources": {
+        "csv-1.4.0": "52cd9d68cf7efc6ddfaaee42e7288d3a99d613d4b50f76ce9827ae0c6e14f938",
+        "rust-stemmers-1.2.0": "e46a2036019fdb888131db7a4c847a1063a7493f971ed94ea82c67eada63ca54",
+        "time-tz-2.0.0": "733bc522e97980eb421cbf381160ff225bd14262a48a739110f6653c6258d625",
+        "unicode-width-0.2.2": "b4ac048d71ede7ee76d585517add45da530660ef4390e49b098733c6e897f254"
+      }
+    },
+    "simdutf8": "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
+  },
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "simdutf": "9.3.3"
+}

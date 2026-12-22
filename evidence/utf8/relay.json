@@ -1,0 +1,78 @@
+{
+  "binary": "7886335f7411662f62f272a0ef0f70c7eb0b906ad35e8ee682a4bbf04ebbd4d9",
+  "callers": {
+    "auto_array": "f593a736bd9b1b1843d05ab8df2c5dcbf7afde96af6ce04f5c39a06bdfab5bf5",
+    "auto_span": "aea2a7029d3b3a68391a3325e5a7f7d7ad4f369298913fd787472019680a3737",
+    "basic_array": "65a79cea5cba86ccc1e40060daddb2a0122df0b11081fde590813b80e36980cd",
+    "basic_span": "374af97fde2b2f542f95ff0efd6175470e2869786fabf70a4697495977e96802",
+    "compat_array": "4c2d80758849a41b0968e75891c677f80af17bd67fba5b6a9fa44d715683da11",
+    "compat_span": "71ada269464c2202d20e531506e0fcebdf3e619a6edb1ff9fc64d9c7b8da09f5",
+    "cpp_array": "5a3192ad70a65f327e853a23e440dd3ae2611807de6346983bff958823ec3041",
+    "cpp_span": "c5e8b7169c4a42f588c3fe7efc689e2667fde059bb5fba2537cfd773e394dc02",
+    "dense_array": "f49723ed95257921a7a45150fbe5b947ebbcb2889d46762d8133e4c0d0100deb",
+    "dense_span": "6b1ac8de9ee011b397ca905e1bc95efa0fb9653db284ca2a80bb56be0f7917aa",
+    "single_array": "7aec7ed1e416f7a770fc2475484d05a6a70b38b46b6a7b805504b9bede3c6267",
+    "single_span": "6bb2bbd085dcf25b8339d8ec95f45ef72179546b1fb2bda404ff4236d2a4a942",
+    "sixteen_array": "bc33ff9361e490fdd85e8119a5175915ce8b612118407e764dc5317a22161b5a",
+    "sixteen_span": "bc8d06de408ed97a7788d9892d902c65c6a8b5565311a7bf3b717feabf442fed",
+    "stock_array": "ff880e1c9935c295c70e89ee48c749ef77b19eb86645e5e9c10a4c99322d1469",
+    "stock_span": "f6b6377281f845d2869a68459cb9b9d7c07366a37e4e5243c4850eb74117de9b",
+    "twelve_array": "c4e5a3463fa72cf96773ed5e80ddef1a9608733054a0964612383b8f1c33f506",
+    "twelve_span": "f3165dd79a4df1021ac52703eb20c6132e92efb452f4ff7cc85464e254ffba65"
+  },
+  "plan": {
+    "arrow": "8c58b21460e2d24f36838fe65ca7597c2ea6c60060ecc82b96afc156363907e7",
+    "cases": "ebaef3433e602399fecdb86c7b989034db47c6bb4a476d914bc5ee029dd366d4",
+    "driver": "3ab7f5b87814fa2eb8c4f2f98e18335c22534849f74aade7d4ccd348cc1dcc09",
+    "gear": {
+      "image": "e228bc4402e9cb983961be3f5a1f9312dfde4356165f36845b99ff1129b73f16",
+      "sources": {
+        "calibration/utf8/column.c": "d027a31c4d44b05916722d9195b954b3306e52719a3aeda8a780939aa6db2b3e",
+        "calibration/utf8/counter.c": "a2ed7917b1e3d3c628647a1c70e3e9a62692bad0c246e8df5bd82c120ba7cf93",
+        "calibration/utf8/gears.c": "bb20aaa7a2d055c8a24a58c3bd3bd1e287aca117d6eb2c86f6b90abd0518fb0a",
+        "calibration/utf8/meter.h": "c4e84b04bf13923c5fc2722178fa0979b4579ac7f0b89bf17cad6bd7f2b9e708",
+        "tools/column.py": "3bd0cf935d0c697e38d9155c938bdacc063b3c05600214cea180f99a29037f11",
+        "tools/escort.py": "bcf25d3015edcd4b2b0dbff8f3ea56e92f2510a05f7ba77d42485741ef3222db",
+        "tools/gears.py": "43e733205745ceacdb667d545725b5f4df321c93d48f9ed3cd547f2c5ec65907"
+      },
+      "test": [
+        [
+          1,
+          15
+        ],
+        [
+          1,
+          100
+        ],
+        [
+          2,
+          65
+        ],
+        [
+          2,
+          100
+        ]
+      ],
+      "train": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          60
+        ],
+        [
+          2,
+          90
+        ]
+      ]
+    },
+    "images": {
+      "auto": "e228bc4402e9cb983961be3f5a1f9312dfde4356165f36845b99ff1129b73f16",
+      "sixteen": "2d46bd7d9c6790958afe0ed9326cf392f6695cea2fd5b70c1c9bb967a1dbf4e2",
+      "twelve": "5eaed7d4526a377970588faea46f088688ced412661e4318a661a420212b4fc7"
+    },
+    "source": "388ef7cb7731c78fd8e817ca779ac661d5fd77e22e0f98e07f7938cdbb70cf1c"
+  }
+}

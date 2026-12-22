@@ -1,0 +1,226 @@
+{
+  "model": "accelerando/aarch64/neoverse-v3/issue-v1",
+  "symbols": {
+    "xor256_scalar": {
+      "size": 44,
+      "sha256": "5ef7ff3c5cbb68156c0e83152910fc1108dddf4edac90f47730677e4bbe6965c",
+      "hex": "231040a9451840a9272041a9492841a9630005ca840006cae70009ca08010aca031000a9072001a9c0035fd6"
+    },
+    "dense_scalar": {
+      "size": 176,
+      "sha256": "e808647f38a028a0d9bbf0473b4943009487f4fc2d443255767fa64d83e935f6"
+    },
+    "spread_scalar": {
+      "size": 176,
+      "sha256": "2368bf8584988ff3300cb41267ed8d06387fae6e54e2d5e9a0d98bddaada8e6b"
+    },
+    "rotate_scalar": {
+      "size": 176,
+      "sha256": "69831bab347e283046707112957d4d379bcc3271ecbdf555208c0b578012a56e"
+    },
+    "alias_scalar": {
+      "size": 176,
+      "sha256": "dfb158ff9f197816f51f5911e102ebe1979ab5163fdd90e961790d27591ea72c"
+    },
+    "xor256_split": {
+      "size": 48,
+      "sha256": "d798302546ec97e95ae045d5cb1356f02256ea966b51fa0a36281e7bdc5c59f2",
+      "hex": "231040a9451840a9272041a9490840f94a0c40f9630005ca840006cae70009ca08010aca031000a9072001a9c0035fd6"
+    },
+    "dense_split": {
+      "size": 192,
+      "sha256": "d71f1aa4297d9259628a885ab94b23214b8a34eb15b098125516037175c341e4"
+    },
+    "spread_split": {
+      "size": 192,
+      "sha256": "7fbb55d1d58a253354991a5542e1796e266f39d0996d8f3548a530a24143dc4a"
+    },
+    "rotate_split": {
+      "size": 192,
+      "sha256": "6ca12d3bb2a8cdd2c2fb57da5fa0bebd8eaf4b76d8221f283e59768da6e0347e"
+    },
+    "alias_split": {
+      "size": 192,
+      "sha256": "599c22ad59dac0d753be719314ec4b48caa7f3da9faffd89eba59d85de793ef9"
+    },
+    "xor256_mixed": {
+      "size": 40,
+      "sha256": "92880d38fbbbeb12b2a4a60c853ba82ff0be701e322c0cdf348ee41335682d80",
+      "hex": "2000c03d4100c03d231041a9451841a9001c216e630005ca840006ca0000803d031001a9c0035fd6"
+    },
+    "dense_mixed": {
+      "size": 160,
+      "sha256": "eb288495ebc38b00f66d543641ce2daa205410b46a4ada89b875d223eef6a849"
+    },
+    "spread_mixed": {
+      "size": 160,
+      "sha256": "aa1218c6602af483c9c186e46ec292052d0a31ee5ca06c0c092bbf7e3935cc08"
+    },
+    "rotate_mixed": {
+      "size": 160,
+      "sha256": "1cefe013ccb7cb6e630822ac0d33ad5eaba7e64ef432c26e6fc20b0abea152fe"
+    },
+    "alias_mixed": {
+      "size": 160,
+      "sha256": "bfc8f7138879e2a4fc04f9bf4d031447ddd48c7d575b790f6c82722a84edc25a"
+    },
+    "xor256_neon": {
+      "size": 36,
+      "sha256": "f600bae20a2048b9737165a095b946f74b0e913b4e8d0ce8d6c8d17f8ebc33f9",
+      "hex": "2000c03d4100c03d2204c03d4304c03d001c216e421c236e0000803d0204803dc0035fd6"
+    },
+    "dense_neon": {
+      "size": 144,
+      "sha256": "b2e3ce1ce1897d118e26880e0780ca50cd8a1b9f87eecdf37673811063f40ca5"
+    },
+    "spread_neon": {
+      "size": 144,
+      "sha256": "31c6e76c1c1ba79b9af432e23759d1df602bfede2e46602af026a7641a591a67"
+    },
+    "rotate_neon": {
+      "size": 144,
+      "sha256": "f6d228b159147e45270c3141a69f45d9734bffc5d1a24a1ab17f1d53aa2143da"
+    },
+    "alias_neon": {
+      "size": 144,
+      "sha256": "669fc16fa765fc318bc0db55612941fd29ce21a0100c3011d1fa738af55705ef"
+    },
+    "xor256_stock": {
+      "size": 24,
+      "sha256": "a514263b542770737be46db6aa05e6ee38e11f191af4a7ee4bc3e7a2b32ee2d4",
+      "hex": "200440ad420c40ad611c216e401c206e000400adc0035fd6"
+    },
+    "dense_stock": {
+      "size": 96,
+      "sha256": "d5d6da66b64412fc2035ec1c610f7c0f1d51172c795a0603245ef42ab37ded70"
+    },
+    "spread_stock": {
+      "size": 96,
+      "sha256": "36c0f8bb9f899fa64d8b5ffe162ec6e575bdcb087ccfd3f6b03418d454541e1a"
+    },
+    "rotate_stock": {
+      "size": 96,
+      "sha256": "03c5df79fba2df3c12dfae64c2c725585a5790ed78823f9276593228b7b1336b"
+    },
+    "alias_stock": {
+      "size": 96,
+      "sha256": "9f293a66087eacbf50630853a319d5b0f8c9113590b4f63a31b8e3cda0203d0f"
+    }
+  },
+  "profiles": {
+    "openPipe": {
+      "frontier": [
+        "scalar"
+      ],
+      "forecasts": {
+        "mixed": {
+          "latency": 10,
+          "ticks": 3,
+          "calls": 2,
+          "loop_ticks": 6
+        },
+        "neon": {
+          "latency": 11,
+          "ticks": 3,
+          "calls": 2,
+          "loop_ticks": 6
+        },
+        "scalar": {
+          "latency": 7,
+          "ticks": 3,
+          "calls": 2,
+          "loop_ticks": 6
+        },
+        "split": {
+          "latency": 7,
+          "ticks": 7,
+          "calls": 4,
+          "loop_ticks": 7
+        },
+        "stock": {
+          "latency": 11,
+          "ticks": 3,
+          "calls": 2,
+          "loop_ticks": 6
+        }
+      }
+    },
+    "pairs": {
+      "frontier": [
+        "split",
+        "mixed"
+      ],
+      "forecasts": {
+        "mixed": {
+          "latency": 10,
+          "ticks": 3,
+          "calls": 2,
+          "loop_ticks": 6
+        },
+        "neon": {
+          "latency": 11,
+          "ticks": 3,
+          "calls": 2,
+          "loop_ticks": 6
+        },
+        "scalar": {
+          "latency": 7,
+          "ticks": 2,
+          "calls": 1,
+          "loop_ticks": 8
+        },
+        "split": {
+          "latency": 7,
+          "ticks": 7,
+          "calls": 4,
+          "loop_ticks": 7
+        },
+        "stock": {
+          "latency": 11,
+          "ticks": 3,
+          "calls": 2,
+          "loop_ticks": 6
+        }
+      }
+    },
+    "ports": {
+      "frontier": [
+        "scalar",
+        "mixed"
+      ],
+      "forecasts": {
+        "mixed": {
+          "latency": 10,
+          "ticks": 3,
+          "calls": 2,
+          "loop_ticks": 6
+        },
+        "neon": {
+          "latency": 11,
+          "ticks": 3,
+          "calls": 2,
+          "loop_ticks": 6
+        },
+        "scalar": {
+          "latency": 7,
+          "ticks": 2,
+          "calls": 1,
+          "loop_ticks": 8
+        },
+        "split": {
+          "latency": 7,
+          "ticks": 2,
+          "calls": 1,
+          "loop_ticks": 8
+        },
+        "stock": {
+          "latency": 11,
+          "ticks": 3,
+          "calls": 2,
+          "loop_ticks": 6
+        }
+      }
+    }
+  },
+  "schedules_sha256": "6789e1898cc8b28c7a345c032c7f68ebbc26919331f928736af97da09cbb4df7"
+}

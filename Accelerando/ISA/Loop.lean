@@ -42,4 +42,21 @@ theorem Loop.countdown (inv : Nat → S → Prop)
       obtain ⟨t, tail, post⟩ := ih (by omega) next
       exact ⟨t, .taken valid (by simpa using stop) tail, post⟩
 
+/-- Lift a counted execution to a second machine, preserving safety
+    and the decision at every back edge, including the last one. -/
+theorem Loop.simulate {T : Type} {permitted : T → Prop} {next : T → T}
+    {stop : T → Bool} (pair : S → T → Prop)
+    (tick : ∀ a b, safe a → pair a b →
+      permitted b ∧ pair (step a) (next b) ∧ done (step a) = stop (next b))
+    {s t : S} {n : Nat} (ran : Loop safe step done s n t)
+    {x : T} (start : pair s x) : ∃ y, Loop permitted next stop x n y ∧ pair t y := by
+  induction ran generalizing x with
+  | exit ok last =>
+    obtain ⟨legal,h,eq⟩ := tick _ _ ok start
+    exact ⟨_,.exit legal (eq.symm.trans last),h⟩
+  | taken ok more _ ih =>
+    obtain ⟨legal,h,eq⟩ := tick _ _ ok start
+    obtain ⟨y,tail,final⟩ := ih h
+    exact ⟨y,.taken legal (eq.symm.trans more) tail,final⟩
+
 end Accelerando.ISA

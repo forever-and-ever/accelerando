@@ -7,6 +7,8 @@ meet, the implementation is optimal in that model.
 
 [Research](https://accelerando.eternalist.moe/) · [Library guide](docs/library.md) · [Worked examples](examples/) · [Semantics](semantics.md)
 
+[UTF-8 validation](docs/utf8.md) · [Rust consumer](crates/utf8/)
+
 ## Replay
 
 ```sh
@@ -16,8 +18,8 @@ bin/accelerando list   # kernels and targets
 ```
 
 Use [Elan](https://github.com/leanprover/elan) for the pinned Lean version.
-Full replay uses Linux x86-64 with AVX2, uv, GCC, GNU binutils, LLD and
-Clang with the AArch64 backend. It requires no cloud access.
+Full replay uses Linux x86-64 with AVX2, uv, stable Rust, GCC, GNU binutils,
+LLD and Clang with the AArch64 backend. It requires no cloud access.
 
 `check` verifies that the published evidence reproduces, including
 counterexamples. `validate` asks whether a model met its accuracy target.

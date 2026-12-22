@@ -1,0 +1,41 @@
+{
+  "binary": "c8da5b283ac6504c139f5c235203143659b1f54c1151fe95115d92cd42e48738",
+  "callers": {
+    "auto_array": "4e0888cf4973499db05f2d8249874e9fa2e123f5fc0f14bbf2435a891f8c8fb1",
+    "auto_span": "825f86149e750ae67fdf3745d0d2b63a9fe4b33d8b4535a736944e3be78149d6",
+    "basic_array": "072b10c283fe2a6e62bd63d0cf1e72035bd5be67863d75f128cb6f9ffa9ef970",
+    "basic_span": "9f499e9831e6847a1632e03166c3a3a1dc8b88e119698491a1896ffaada06777",
+    "compat_array": "1291727d5787634e179cbb6c3c36c1b114b8a21d1d162f5d11eabe3921852476",
+    "compat_span": "1573d04dce55792f618b603c1ca23b0dc8b6c37bd8419ce41c9d5cdfa134260a",
+    "cpp_array": "fe5999d0d139073e1b06ddca8c460a6ade80f783511ceb4b81c1a8c8a04a6c1a",
+    "cpp_span": "994fa706c4518b012ce18f25e051ade03cc0c3be21345b9bdc339229525a069a",
+    "dense_array": "78dcdfd9b603c6273b36a25ee280b46f40ca79b2e186b595dee9bfdcecd1699d",
+    "dense_span": "ddaae5624cac7014224938904f1b62c5276a33e8b99099ea9ec83a07c391d0ee",
+    "single_array": "176071cdc8f10880ad7e27fe928a76803ba0ca1f5922d4d31eb02d68722a9f59",
+    "single_span": "d946988271cf60d5157dd6e551d078d6effe622ac1c9295902d0abb6174ddb02",
+    "stock_array": "a5fc3c9852a0547107c1c5886f4f3bc77aa998430bb04ed4f4f5ec606304af76",
+    "stock_span": "8514d3ba4a7c06cf410adf3d1aa369ee5c894f579aaa458571cff55e5a026c1d"
+  },
+  "cases": "7fd9651cc08c6997d7285922b9d8edb8f035bda2d14f653f4722b87e6eec9483",
+  "inputs": {
+    "calibration/utf8/column.c": "d027a31c4d44b05916722d9195b954b3306e52719a3aeda8a780939aa6db2b3e",
+    "calibration/utf8/column.rs": "bce50718a4cdab4f46266efdf3cda67708083a7b4c0f0b18229c125a856277da",
+    "calibration/utf8/counter.c": "a2ed7917b1e3d3c628647a1c70e3e9a62692bad0c246e8df5bd82c120ba7cf93",
+    "calibration/utf8/foreign.rs": "b511b2753cf90b4f877ce96fc425e225ead0d7d1330c71cd995191d9151bb0ee",
+    "calibration/utf8/meter.h": "c4e84b04bf13923c5fc2722178fa0979b4579ac7f0b89bf17cad6bd7f2b9e708",
+    "crates/utf8/src/avx2.S": "a44efc12a6cb70c2dd924654d72f8924efc4731b3d1939e2f08cdbea6df18273",
+    "crates/utf8/src/basic.rs": "653f26b04bf174b47759d3b021ec976648371c32dae9dd2c93e85adb66793472",
+    "crates/utf8/src/dual.S": "9ffe382af1612d84076b70bd983e2d2f20464fd1e9181cf7c7bd674175988208",
+    "crates/utf8/src/lib.rs": "95164e88e4a6fa287ff97c18a986f8d382558ea5c892e3174d463a00a3207b0b",
+    "crates/utf8/src/x86.rs": "4bceca53304a2e8cb1261da02209818d3b31f4dd62c2be90a4c4663c7d331dc0",
+    "tools/column.py": "251d7bf296fd99994fa234fb5a6dafd9699b1b358da64f8bcef70ebc8b33ab54",
+    "tools/escort.py": "bcf25d3015edcd4b2b0dbff8f3ea56e92f2510a05f7ba77d42485741ef3222db",
+    "tools/rustbench.py": "2aa70d2f31ff42bb130a6eea5ef86b99e83079129ac1a84b1636360f7a67df06"
+  },
+  "libraries": {
+    "arrow-data-60.2.0": "d0a7becabdb9bf3fa058b55845c52e0f792bedc88fd0e28d6580c9730a902b60",
+    "simdutf8-0.1.5": "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "simdutf": "9.3.3"
+}

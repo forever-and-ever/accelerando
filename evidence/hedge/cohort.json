@@ -1,0 +1,80 @@
+{
+  "inputs": {
+    "calibration/fold/caller.S": "3a96e7affd85dbc36361eb3e1e5926b8c0301582de671676a1ba54174cc9e03c",
+    "calibration/fold/driver.c": "0820b3414c407dab91b5ac05eba902929741787df342a7d6cb015736e5656cb5",
+    "calibration/schedule/counters.h": "d6c276d2ae603222299f0951b66b7f24560340bd9212a3cfc9c434c112ac23d6",
+    "calibration/schedule/trials.h": "37d2bedd4535d0b0241b21ff90f3f3ce3c13fd4c8263fb89d4be4ea4de725d0d"
+  },
+  "functions": {
+    "accelerando_rake_sum16": {
+      "bytes": 240,
+      "sha256": "b9407e30a87930b26a02226b631cfa5cf1475c7dc93e7fe719466ccaa1bbf54a",
+      "retired": 29
+    },
+    "accelerando_brace_sum16": {
+      "bytes": 240,
+      "sha256": "22add47953703c0de353b0a839a55cfde9c71b3c5801e4a63151f5fa21494e13",
+      "retired": 29
+    },
+    "accelerando_sum16": {
+      "bytes": 240,
+      "sha256": "c406751c0d180ae649ad63373733735080e4488186cdf31f7a59db0c742e6d79",
+      "retired": 29
+    },
+    "plain_sum16": {
+      "bytes": 56,
+      "sha256": "282ea8a114b4566b0708a52dd41ce7150a2fd0962131a150571952e3ca243b98",
+      "retired": 14
+    },
+    "scalar_sum16": {
+      "bytes": 96,
+      "sha256": "527e99ae60ad242632590db14de13a5e5648ea064ab560c8cecf3a9e96eed45a",
+      "retired": 24
+    },
+    "pair_sum16": {
+      "bytes": 96,
+      "sha256": "92f579acfb536ce25eacc7042ba93c9561cf7ba4c94b6a995d548970ebed59c9",
+      "retired": 24
+    },
+    "accelerando_rake_xor16": {
+      "bytes": 240,
+      "sha256": "dc98d165d3a235ea13b95c024d8cb42c41918ed4e0eca331d5d2f62c56996cc5",
+      "retired": 29
+    },
+    "accelerando_brace_xor16": {
+      "bytes": 240,
+      "sha256": "a94f0beb543578f689ecec38272a63337441a73fe73a9dae37df05b4ee574b37",
+      "retired": 29
+    },
+    "accelerando_xor16": {
+      "bytes": 240,
+      "sha256": "9c5def4c95ef8d3f7b69db1bfd6487c77effcc725a8c122a9ed79da19dcf170b",
+      "retired": 29
+    },
+    "plain_xor16": {
+      "bytes": 52,
+      "sha256": "f8851452e7fea0cd4bf02df32a0a3d68a6a5f834a080efcd8dcbae03778541ae",
+      "retired": 13
+    },
+    "scalar_xor16": {
+      "bytes": 96,
+      "sha256": "16bb14ba854b5d22555b1cd683914435edfa593563ae27e553b3eec77f07b6ee",
+      "retired": 24
+    },
+    "pair_xor16": {
+      "bytes": 96,
+      "sha256": "3becbb6d5a1da15aa9b5715b3fccd4ec994ce720bd7ec315085d3bb402253ec5",
+      "retired": 24
+    }
+  },
+  "callers": {
+    "0": "fd7bbea9f35301a9f30300aaf40301aa00000094940600f1c1ffff54f35341a9fd7bc2a8c0035fd6",
+    "1": "fd7bbea9f35301a9f30300aaf40301aae00313aa00000094940600f1a1ffff54f35341a9fd7bc2a8c0035fd6"
+  },
+  "cases": "e8d37ee1def1c05a7deb3caa4fec1dab6c30379523776943ff3665a929ce10f3",
+  "controls": {
+    "kernels/fold/words.S": "c1a787ee6a78eaf5e23b206f18691e2d7e250d1a5f5f56241f3d052de5004e9d",
+    "calibration/fold/pairs.S": "0dd45810cc557657037a1b2d8e560a9b41a1ac3df7764f82b59295a9fd13cc90",
+    "calibration/fold/clang23.tsv": "b5d7c8ba080c2d0104cd648f217d2eb9ac88fc9d649f565c2647502ac06302a5"
+  }
+}

@@ -1,0 +1,182 @@
+{
+  "callers": {
+    "hot": "fd7bbca9f35301a9f55b02a9f30300aaf40301aaf50302aaf60303aae00313aae10314aae20315aa00000094d60600f161ffff54f55b42a9f35341a9fd7bc4a8c0035fd6",
+    "stream": "fd7bbca9f35301a9f55b02a9f30300aaf40301aaf50302aaf60303aaf76303a9170080d2f80304aa6002178b8102178ba202178b00000094f70a4091f702188ad60600f121ffff54f76343a9f55b42a9f35341a9fd7bc4a8c0035fd6"
+  },
+  "compiler": "Clang 23.1.7 (-O3 -mcpu=neoverse-v3)",
+  "inputs": {
+    "calibration/dense/control.c": "b154480b28cd9d211000ce3ebdf3c76d11bfacbdb42da9a58edc267c7ac205f7",
+    "calibration/dense/clang23.tsv": "12f57f1e733890d25bc41a237db5e76459b119a6994ac205d435911cb3231f9a",
+    "calibration/dense/caller.S": "2b9633c576a80d358fdd467ef5c21afdd7079075b50d3baee2b4c9063046fc74",
+    "calibration/dense/driver.c": "8b302b09b1508f4db180b786fe1956af85a52f59523b1105ae1dc782d5cc24a5",
+    "calibration/schedule/counters.h": "d6c276d2ae603222299f0951b66b7f24560340bd9212a3cfc9c434c112ac23d6",
+    "kernels/dense/size.h": "7467c051b8637707d49995808631954b06fc2d46bc1af3b57bd58678215d17f0",
+    "kernels/dense/mask.h": "dc2822f88f09f0311d2ce485c3e4ed94b0cb297009c96565d7daf61a7ca9a1c6",
+    "kernels/dense/mask.S": "8a83d8ab11de540b484f20f20d148b2198f8c39e7716c54ddbcdc00adb720f01"
+  },
+  "functions": {
+    "plain_and": {
+      "bytes": 84,
+      "retired": 1545,
+      "sha256": "1115d1b64c892f74552c58340234978419012348c6105e1bdb9b5e899c99a468"
+    },
+    "words_and": {
+      "bytes": 84,
+      "retired": 1545,
+      "sha256": "a00b1d0d715ba277cefcb3a969fd3f8c52038b01e778114d765a04de890d0c99"
+    },
+    "by8_and": {
+      "bytes": 136,
+      "retired": 1609,
+      "sha256": "25c753b51df233da97f91f21e1c535ee2a406d441303411c134ba38deb6efb7a"
+    },
+    "by16_and": {
+      "bytes": 216,
+      "retired": 1449,
+      "sha256": "c6df33ad2a1347c94cfdd21be1b241672e8a4cbeabc3deb1a4096446952a6856"
+    },
+    "twice_and": {
+      "bytes": 380,
+      "retired": 1370,
+      "sha256": "67a62838f48b5cde4d9412cb89d28b990bf6054ce4eeab7b4679260810ee5578"
+    },
+    "plain_or": {
+      "bytes": 84,
+      "retired": 1545,
+      "sha256": "09e068a9ee65f5c0215b25267ad0f43bfb9861baee58eb51e5dbbb5179ce4e56"
+    },
+    "words_or": {
+      "bytes": 84,
+      "retired": 1545,
+      "sha256": "7edd3d970836b80d1113ca8dfdc3272373c354f39b264b8677431b55263c7752"
+    },
+    "by8_or": {
+      "bytes": 136,
+      "retired": 1609,
+      "sha256": "3981385f31e5c660cc68d1fcdf696858b67cb19e680473b7691d61ab268dc8aa"
+    },
+    "by16_or": {
+      "bytes": 216,
+      "retired": 1449,
+      "sha256": "6d995ee6e293e80226056a31dd4fb2e79d6a5d777006bdcc4750839fb3d48923"
+    },
+    "twice_or": {
+      "bytes": 380,
+      "retired": 1370,
+      "sha256": "b964fbfa90ec307ce4f35738b3adeaaf21a8fea69b5eac13e99160e8b535d979"
+    },
+    "plain_xor": {
+      "bytes": 84,
+      "retired": 1545,
+      "sha256": "43841275e20f71edd66b9655a15cad2cfd221907012d3a368330fbaf164c73b6"
+    },
+    "words_xor": {
+      "bytes": 84,
+      "retired": 1545,
+      "sha256": "cfb0f16f4ac15f506e8bbda11c8f41435e40873c6f2b86a9568b06dc023853fa"
+    },
+    "by8_xor": {
+      "bytes": 136,
+      "retired": 1609,
+      "sha256": "af5327f04e3c4ca90ca2e03c1cefdb1a8d6b8614031754c95b8b6e810bacd493"
+    },
+    "by16_xor": {
+      "bytes": 216,
+      "retired": 1449,
+      "sha256": "7d15cd81f79d5ef790292fa2c651ca1578ece88f847d7c4a59cf44d9a2c4d673"
+    },
+    "twice_xor": {
+      "bytes": 380,
+      "retired": 1370,
+      "sha256": "d6a886529608173464678d6366a18a333a11a857bd9ebaa15057b4eb21234140"
+    },
+    "plain_andnot": {
+      "bytes": 84,
+      "retired": 1545,
+      "sha256": "33768088380dd1899951cdc78c32e17302d65a423708b57fd5653905f973a7b7"
+    },
+    "words_andnot": {
+      "bytes": 84,
+      "retired": 1545,
+      "sha256": "2435243f5123fd71d0a9c53c7e0e66d6fbbedde8a408a607f18423210b64e34e"
+    },
+    "by8_andnot": {
+      "bytes": 136,
+      "retired": 1609,
+      "sha256": "e44944b7ec178cca5fca5291487eeec75b68c6bc2547d7b6a58ccd0eb7ca5b06"
+    },
+    "by16_andnot": {
+      "bytes": 216,
+      "retired": 1449,
+      "sha256": "c537dac3fade4d669a5ba1e7a22141d53cf951ab2d0876a21b75a37ac7d65dec"
+    },
+    "twice_andnot": {
+      "bytes": 380,
+      "retired": 1370,
+      "sha256": "f1d4d6bc9f64401732bbc6ce649fd209139982351001664572762e69695ec0cd"
+    },
+    "accelerando_and_8192": {
+      "bytes": 348,
+      "retired": 1362,
+      "sha256": "2fefee63a4f246b62cba4706f0d2da3471d3494e8d8b754f8e7b705df255cbae"
+    },
+    "accelerando_or_8192": {
+      "bytes": 348,
+      "retired": 1362,
+      "sha256": "d79f3cea2ca55348200890dae94dc175ce82b67b6ec41df933a7d58b5c8a6a95"
+    },
+    "accelerando_xor_8192": {
+      "bytes": 348,
+      "retired": 1362,
+      "sha256": "1c57799783550fc5881a07a3f311729634d69879815f5502989011ff6eb1a43d"
+    },
+    "accelerando_andnot_8192": {
+      "bytes": 348,
+      "retired": 1362,
+      "sha256": "7db58349b2495464ae44e018813df3fa2ff5a9b34169497047fdbfdc496fbbc2"
+    }
+  },
+  "offsets": {
+    "page": [
+      0,
+      0,
+      0
+    ],
+    "skew": [
+      0,
+      32,
+      64
+    ],
+    "half": [
+      64,
+      0,
+      0
+    ],
+    "odd": [
+      0,
+      16,
+      48
+    ],
+    "rotate": [
+      32,
+      64,
+      96
+    ],
+    "shared": [
+      0,
+      64,
+      64
+    ],
+    "cross": [
+      16,
+      0,
+      0
+    ],
+    "shift": [
+      48,
+      16,
+      32
+    ]
+  },
+  "cases": "18d8f90a3562c0c302d8963495df6748b0a3eb6158c6b04cca1672cea66ec08c"
+}

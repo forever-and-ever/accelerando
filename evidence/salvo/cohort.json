@@ -1,0 +1,38 @@
+{
+  "callers": {
+    "0": "fd7bbba9f35301a9f55b02a9f76303a9f92300f9f30300aaf40301aaf50302aaf60303aa170080d2f80304aae00313aae10314aae20315aa00000094d60600f161ffff54f92340f9f76343a9f55b42a9f35341a9fd7bc5a8c0035fd6",
+    "1": "fd7bbba9f35301a9f55b02a9f76303a9f92300f9f30300aaf40301aaf50302aaf60303aa170080d2f80304aa7902178b8102178ba202178be00319aa00000094f7020891f702188ad60600f101ffff54f92340f9f76343a9f55b42a9f35341a9fd7bc5a8c0035fd6",
+    "2": "fd7bbba9f35301a9f55b02a9f76303a9f92300f9f30300aaf40301aaf50302aaf60303aa170080d2f80304aa7902178b8102178ba202178be00319aa0000009437ff40f9f702188ad60600f101ffff54f92340f9f76343a9f55b42a9f35341a9fd7bc5a8c0035fd6"
+  },
+  "compiler": "Clang 23.1.7 (-O3 -mcpu=neoverse-v3)",
+  "inputs": {
+    "calibration/tandem/control.c": "70b1230dfa041306e132dfdcd23d1df821ed4b1797c027b619a8ea9a250e36ce",
+    "calibration/tandem/clang23.tsv": "186a23557cc6932b28e7c1a6cab34c8ec6be8da36cb4b7080816b04dac99a4ef",
+    "calibration/tandem/caller.S": "bc0ad5c96d480262204153a0df367a00fb6db3b80b07ade0eee6a8dc1f72bbcf",
+    "calibration/tandem/driver.c": "dd426e6d35fd8998e06043587807398c7d3c5ec970d88c694e92c064604eaef5",
+    "calibration/schedule/counters.h": "d6c276d2ae603222299f0951b66b7f24560340bd9212a3cfc9c434c112ac23d6"
+  },
+  "functions": {
+    "plain": {
+      "bytes": 324,
+      "retired": 81,
+      "sha256": "3e5c4a1e1c7b157707eb9d587f84f2bb777b42400620b351449495806f27b8c7"
+    },
+    "unrolled": {
+      "bytes": 324,
+      "retired": 81,
+      "sha256": "5dc9a6af8abde107c7aed29f09cbbf7820425220bb2ec79ea90efc8469a3d605"
+    },
+    "accelerando_xor4096": {
+      "bytes": 384,
+      "retired": 96,
+      "sha256": "5438f6ec38abd44eed1827ebcb45be2fdd0565c0932d5315f13667982114f0bd"
+    },
+    "accelerando_xor_512": {
+      "bytes": 348,
+      "retired": 87,
+      "sha256": "0e72ae255ffeb7a9f05e8e3614e480f2560610a43054339550164dc53a08ef31"
+    }
+  },
+  "cases": "080a9c5e2e376ee0b5a9c7a156f06fd6f1962ce63fd4cb541c47069887ba87cd"
+}
