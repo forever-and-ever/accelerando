@@ -34,6 +34,7 @@ import hotbench
 import hotstudy
 import indexbench
 import indexstudy
+import islands
 import lathe
 import maskbench
 import maskstudy
@@ -679,7 +680,9 @@ def main(tmp: Path) -> bool:
         if args.command == "probe":
             utf8study.locked()
             binary = tmp / "worker"
-            if args.cohort == "relay":
+            if args.cohort == "islands":
+                islands.build(tmp, binary, code)
+            elif args.cohort == "relay":
                 utf8study.relay.locked()
                 utf8study.relay.build(tmp, binary, code)
             elif args.cohort == "leads":
@@ -710,6 +713,8 @@ def main(tmp: Path) -> bool:
                 utf8bench.build(tmp, binary, code)
             copy_probe(binary, args.output)
         elif args.command == "validate":
+            if args.cohort == "islands":
+                return islands.score(args.samples, table=args.table)
             if args.cohort == "relay":
                 return utf8study.relay_score(args.samples, table=args.table)
             if args.cohort == "leads":

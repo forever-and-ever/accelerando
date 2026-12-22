@@ -39,6 +39,7 @@ COHORTS = (
     "gears",
     "leads",
     "relay",
+    "islands",
 )
 PAGES = ("ordinary", "huge")
 CHAINS = (1, 2, 4, 8, 12, 16, 20, 24, 28, 32, 40, 48, 64)

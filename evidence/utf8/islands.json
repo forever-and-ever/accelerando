@@ -1,0 +1,184 @@
+{
+  "binary": "27926c9de1de10e0dc898c1fe3d0b71663f897bf7c3ac4464d218d5d0d4530ed",
+  "callers": {
+    "auto_array": "d2a90c39741034577ddb2a099e34d16c9b274138fe44b2e5fe5dfa515a4200b9",
+    "auto_span": "e6aab2cf30240edb25c230c82690c4d33aa89c538c250b588497b6398ecf27ff",
+    "basic_array": "682794c1a2db6a7a29ebaa15761b1995f23625eb7ee5a0f9f44d4626c8304373",
+    "basic_span": "7e222e92f3066b878768f4edd663f1e252459144a263ab2a147c54d094bd07df",
+    "compat_array": "b94a9f4fb93ec0411fab66b586ed7e2e148d3f28e3d765899d7b7474ed1299e0",
+    "compat_span": "b3abe461d21188cd76d94c05e8524b6d0050fa2791abd8a0012cf45aeed4f84f",
+    "cpp_array": "167d9eda95ba0c14124b729ebfd9c0144af77d31ededa3d58b7dfd914c19c8b7",
+    "cpp_span": "f46948d3d1ab20f41f8b0cff95550cbd8cce41341fa2aa284e1edf7dfe29c61b",
+    "dense_array": "f1a230838774a8692dcec9172cb2791b7b14ca6727efceaa6899e59483e6451e",
+    "dense_span": "4482b7fbc72f4aa2289610bfd7be764fd8d0031551c577e9c9a2c455d65ee07e",
+    "single_array": "738b131ba498975c643a9f4222b6695c8fc14319b7bf50c1a74feac18570a940",
+    "single_span": "7b4311493b297343cd8609140d58eaa8987005b8ee4b33ace1cdf5bb02c0e263",
+    "sixteen_array": "dfd70dd6fa04d6827078c0daff6677104d30f0b37ca79b0eaed95bc86fb46b1e",
+    "sixteen_span": "5d20f58d35a772ef585caf25c04d32145af93d0da8f5d83a77610c4521d92666",
+    "stock_array": "f7fde5665faaeca5e5c7880d330be55029f216810c2995c25a69ec592a3418f7",
+    "stock_span": "0f7008a6a9df2084e1f2d076162e74bad4e646dba8e736b717cb1b75b0919fa5",
+    "twelve_array": "d6785dc3b4b24e35bb991589ae2c4008e1b72748bc9536ae470751b7b94b2df9",
+    "twelve_span": "0dd9b45d32ca96350ba227231fe79be82a8b51cc0985e6e2aee080ca963db77d"
+  },
+  "cases": "d423b24a5ce3a3361f283d85295b5bcd15f4870aea452141560286b5993ec002",
+  "corpus": {
+    "csv-1.4.0/examples/data/bench/gtfs-mbta-stop-times.csv": {
+      "digest": "8fbd19f00e471e438827352afa05b52f77940cf8f9fb1d748d18d7bc80528cbf",
+      "dirty128": 0,
+      "rows": 10000,
+      "size": 723504
+    },
+    "csv-1.4.0/examples/data/bench/worldcitiespop.csv": {
+      "digest": "f41fdd110e2e8adc42e6e4c91ea9b26d73190c915018422f482c3c223b9a6560",
+      "dirty128": 1676,
+      "rows": 20001,
+      "size": 955714
+    },
+    "rust-stemmers-1.2.0/test_data/voc_ar.txt": {
+      "digest": "5b03d03ceedfd0a762e7daa38a3943afcca4d0d282884ace6aa066979077560b",
+      "dirty128": 12181,
+      "rows": 91962,
+      "size": 1559104
+    },
+    "rust-stemmers-1.2.0/test_data/voc_en.txt": {
+      "digest": "ee41dc46a87d1564f96711c4f442ea6eb37eeca7877987e269df5f9d02c22b20",
+      "dirty128": 0,
+      "rows": 29417,
+      "size": 254150
+    },
+    "rust-stemmers-1.2.0/test_data/voc_fi.txt": {
+      "digest": "707ee667229435e9dfa71d6f1cafcd246191cc900b06bc43968d34c019176ebe",
+      "dirty128": 2158,
+      "rows": 50000,
+      "size": 575965
+    },
+    "rust-stemmers-1.2.0/test_data/voc_it.txt": {
+      "digest": "fd7d5b1b87fcc28e492d8d7ae2ba856a00578733e79e6bb8c6aabce014366198",
+      "dirty128": 1135,
+      "rows": 35494,
+      "size": 328890
+    },
+    "rust-stemmers-1.2.0/test_data/voc_pt.txt": {
+      "digest": "f207664c28500f53f7d8294c891e842aa99261f4f42da3ec38712d82ea99ad08",
+      "dirty128": 2034,
+      "rows": 32016,
+      "size": 294835
+    },
+    "rust-stemmers-1.2.0/test_data/voc_ro.txt": {
+      "digest": "ae836cf9bd38d3b7be7b37cacd78081367e87ae0144df1fb24c9acc2e58ce0f1",
+      "dirty128": 1675,
+      "rows": 22570,
+      "size": 216162
+    },
+    "time-tz-2.0.0/tz/africa": {
+      "digest": "62cbfb860506c1253e5bf23f027d3688c9fcb122ac430e5df27d04104e82850c",
+      "dirty128": 17,
+      "rows": 1567,
+      "size": 66382
+    },
+    "time-tz-2.0.0/tz/australasia": {
+      "digest": "604ab21b278494d597bbf577a67eb46d8554e77cbcacf8f6e5678d72cc91c9fe",
+      "dirty128": 16,
+      "rows": 2289,
+      "size": 99936
+    },
+    "time-tz-2.0.0/tz/northamerica": {
+      "digest": "d437af6e13a996b8b9cf12e8cd93d05c4222fb2485570daa97a8d89095e8d411",
+      "dirty128": 62,
+      "rows": 3694,
+      "size": 164344
+    },
+    "time-tz-2.0.0/tz/southamerica": {
+      "digest": "20578d46784bb2263650779c0560aa2585e8648e348fdcb7daa1dae82b5b5e01",
+      "dirty128": 80,
+      "rows": 1983,
+      "size": 89981
+    },
+    "unicode-width-0.2.2/tests/emoji-test.txt": {
+      "digest": "1d8a944f88d7952f7ef7c5167fef3c67995bcae24543949710231b03a201acda",
+      "dirty128": 5093,
+      "rows": 5518,
+      "size": 669326
+    }
+  },
+  "inputs": {
+    "image": "9948714900626c18d48e787ccba01ebf93775197e01e13057d425f85e660156f",
+    "inputs": {
+      "calibration/utf8/rows.rs": "c702c5c5f246c1784193bb4cd1351821d6fc16a611596a4c39c53f98741c912d",
+      "crates/utf8/src/avx2.S": "4c21d456f9d73e73f91cec834cd3742567d9d5710ec5b5ba86e206d26267913a",
+      "crates/utf8/src/basic.rs": "653f26b04bf174b47759d3b021ec976648371c32dae9dd2c93e85adb66793472",
+      "crates/utf8/src/brake.S": "47f7cc4fe6bff0cb900c0639dfb82c0cae95981521bf3029444762179c8ef1d2",
+      "crates/utf8/src/lib.rs": "ca7ade138d166bf05e8da61c839ace8c1c5755b2cbc3fead08d41929ad433470",
+      "crates/utf8/src/mosaic.S": "7bff689d894869c866dd535cb98ff065a4b1500b4bcf5001700ea6659d7e89ad",
+      "crates/utf8/src/x86.rs": "ab4cce2fd06c30614b3bd6a8c8978880910c33a28c0ba53c98f753c9b7be4c1a",
+      "tools/islands.py": "769194fa0cc40674610372f0df23729de9c3afd1b330f74feade6eaf0c1f05dc"
+    },
+    "relay": {
+      "arrow": "8c58b21460e2d24f36838fe65ca7597c2ea6c60060ecc82b96afc156363907e7",
+      "cases": "ebaef3433e602399fecdb86c7b989034db47c6bb4a476d914bc5ee029dd366d4",
+      "driver": "3ab7f5b87814fa2eb8c4f2f98e18335c22534849f74aade7d4ccd348cc1dcc09",
+      "gear": {
+        "image": "e228bc4402e9cb983961be3f5a1f9312dfde4356165f36845b99ff1129b73f16",
+        "sources": {
+          "calibration/utf8/column.c": "d027a31c4d44b05916722d9195b954b3306e52719a3aeda8a780939aa6db2b3e",
+          "calibration/utf8/counter.c": "a2ed7917b1e3d3c628647a1c70e3e9a62692bad0c246e8df5bd82c120ba7cf93",
+          "calibration/utf8/gears.c": "bb20aaa7a2d055c8a24a58c3bd3bd1e287aca117d6eb2c86f6b90abd0518fb0a",
+          "calibration/utf8/meter.h": "c4e84b04bf13923c5fc2722178fa0979b4579ac7f0b89bf17cad6bd7f2b9e708",
+          "tools/column.py": "3bd0cf935d0c697e38d9155c938bdacc063b3c05600214cea180f99a29037f11",
+          "tools/escort.py": "bcf25d3015edcd4b2b0dbff8f3ea56e92f2510a05f7ba77d42485741ef3222db",
+          "tools/gears.py": "43e733205745ceacdb667d545725b5f4df321c93d48f9ed3cd547f2c5ec65907"
+        },
+        "test": [
+          [
+            1,
+            15
+          ],
+          [
+            1,
+            100
+          ],
+          [
+            2,
+            65
+          ],
+          [
+            2,
+            100
+          ]
+        ],
+        "train": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            60
+          ],
+          [
+            2,
+            90
+          ]
+        ]
+      },
+      "images": {
+        "auto": "e228bc4402e9cb983961be3f5a1f9312dfde4356165f36845b99ff1129b73f16",
+        "sixteen": "2d46bd7d9c6790958afe0ed9326cf392f6695cea2fd5b70c1c9bb967a1dbf4e2",
+        "twelve": "5eaed7d4526a377970588faea46f088688ced412661e4318a661a420212b4fc7"
+      },
+      "source": "388ef7cb7731c78fd8e817ca779ac661d5fd77e22e0f98e07f7938cdbb70cf1c"
+    },
+    "sources": {
+      "csv-1.4.0": "52cd9d68cf7efc6ddfaaee42e7288d3a99d613d4b50f76ce9827ae0c6e14f938",
+      "rust-stemmers-1.2.0": "e46a2036019fdb888131db7a4c847a1063a7493f971ed94ea82c67eada63ca54",
+      "time-tz-2.0.0": "733bc522e97980eb421cbf381160ff225bd14262a48a739110f6653c6258d625",
+      "unicode-width-0.2.2": "b4ac048d71ede7ee76d585517add45da530660ef4390e49b098733c6e897f254"
+    }
+  },
+  "libraries": {
+    "arrow-data-60.2.0": "d0a7becabdb9bf3fa058b55845c52e0f792bedc88fd0e28d6580c9730a902b60",
+    "simdutf8-0.1.5": "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "simdutf": "9.3.3"
+}
