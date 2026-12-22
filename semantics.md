@@ -6917,6 +6917,37 @@ The reception of one bit or index per event, dispatch of a static
 calendar, branch prediction and checkpoint discard are model
 rules. They do not describe an inferred silicon scheduling policy.
 
+The nominal clock which drops uncommitted work is retained as
+Brake.Offline. On every valid input its cost agrees with the paid
+policy. Use the latter for fault prices. Neither models overlapping
+contexts as a serial caller waiting at each return.
+
+### Generating the branch signal
+
+At tick t take the most recent verdict for each context strictly
+before t, defaulting to ordinary completion. Compute tentative
+start times from those choices. For each context which has not yet
+failed, poll only on a service opening and only at the checkpoint
+whose resolution edge plus tentative start equals the count of
+earlier openings. Emit its index exactly if the test fails.
+Checkpoints have positive, strictly increasing resolution edges.
+Require the generated signal to be unique. Neither a later test
+nor the current signal may affect the decision to poll. The current
+signal may affect issue on this opening. In model time a failure
+is consumed with zero additional delay; delayed kill would require
+a different wrong-path charge.
+
+### The price outside saturation
+
+At physical price P/Q the guarded controller's sustained offer
+price is exactly max(P/Q, 8, τ/R). This formula includes the
+guard's pacing cost; it is not a lower bound on other controllers.
+On the candidate sequential cut (32 lanes held 320 ticks, one held
+seven, transit 320), the physical price is 10 and the three guarded
+prices are 320/11, 320/19 and 10 respectively. Only H = 28 saturates
+there. No measured winner is thereby entitled to the same theorem
+on the same cut.
+
 ## Price of ignorance about error locations
 
 On N distinct keys give key i a nonnegative integer weight mᵢ.

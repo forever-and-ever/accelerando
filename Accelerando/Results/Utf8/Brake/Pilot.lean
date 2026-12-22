@@ -1,4 +1,5 @@
 import Accelerando.Results.Utf8.Brake.Resolve
+import Accelerando.Schedule.Echo
 
 namespace Accelerando.Utf8.Brake.Squash
 open Joint Zen2 Zen2.Weir X86.SysV
@@ -42,6 +43,27 @@ theorem launched (i j : Nat) :
     launch z v b w x (i,j) =
       v.clock.atTick (pilotsAt z b w x big i + (Dual.slot (w i) j+1)*8) :=
   v.sent z.room 24 _ (fun _ => rfl) _ _
+
+def fails (b w : Nat → Nat) (x : Fresh.Stream) (i j : Nat) :=
+  ¬ Dual.surveyed (offset (b i) (x i)) (w i*64) j
+
+theorem sensor :
+    Cutover.Emits (pilots z b w big) v.clock.live (fails b w x) (signals z v b w x big) := by
+  apply Cutover.generate
+  refine ⟨fun i => bound _ _ (big i),?_,?_,fun i j => verdict (b i) (big i)⟩
+  · intro i j _
+    change 0 < poll z (w i) j
+    unfold poll stretch
+    omega
+  intro i j k lt _
+  change poll z (w i) j < poll z (w i) k
+  unfold poll stretch
+  omega
+
+theorem closed (ys : Cutover.Verdicts) :
+    Cutover.Emits (pilots z b w big) v.clock.live (fails b w x) ys ↔
+      ys = signals z v b w x big :=
+  ⟨fun h => Cutover.unique _ h (sensor z v big),fun eq => eq.symm ▸ sensor z v big⟩
 
 /-- The only data-dependent input to the driver is a failed test,
     arriving at the branch's release edge, never the issue tick. -/

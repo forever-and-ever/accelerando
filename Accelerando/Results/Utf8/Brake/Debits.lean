@@ -1,3 +1,4 @@
+import Accelerando.Results.Utf8.Brake.Prior
 import Accelerando.Results.Utf8.Brake.Tight
 
 namespace Accelerando.Utf8.Brake.Squash
@@ -50,7 +51,7 @@ theorem enters (proof : mismatch.Closed) (v : Pacer z.gear s)
     have got := h.pull (useKey:=fun j => j ∈ List.range q ∧ slot q j < spent z b q x)
       (fun j => (0,j)) (fun _ hj => ⟨Nat.zero_lt_one,hj.2⟩) (fun _ _ _ _ a => (Prod.mk.inj a).2)
     have price (w : Nat → Nat) (j : Nat) :
-        v.send z.room 24 ready w (0,j) = v.offer (j+1) := first z v w j
+        v.send z.room 24 ready w (0,j) = v.offer (j+1) := Offline.first z v w j
     simpa only [Function.comp_def,launch,price,ordinal,uniform] using got
   refine ⟨(tripwire z b big).enter v (time z v b q) paid,fun _ => rfl,?_,fun _ _ => rfl⟩
   intro y j
@@ -83,6 +84,38 @@ theorem liable (cover : (z.gear.guard s).Rate p) (big : 512 ≤ q)
     split <;> omega
   rw [List.length_range]
   exact fun j hj => below big (List.mem_range.mp hj)
+
+def cap (q n : Nat) (mass : Nat → Nat) :=
+  Liability.budget (List.range q) (exposure q) z.drain (allowance z) n mass
+
+open Offline (floor risk)
+
+variable {a : Sluice} {r : Pool}
+
+theorem prior (cover : (z.gear.guard s).Rate p) (rival : a.Rate r)
+    (big : 512 ≤ q) (yes : answer (b*64) (q*64) x = 1)
+    (bad : Dual.hidden b q x fault) (other : Dual.Test a b q) (n : Nat) (mass : Nat → Nat) :
+    risk x fault q n mass (cost z s b q)*p.channels ≤ cap z q n mass*p.latency ∧
+    floor q n mass*r.latency ≤ risk x fault q n mass other.deadline*r.channels := by
+  exact (liable z cover big yes bad).prior bad other rival n mass
+
+theorem insured (cover : (z.gear.guard s).Rate p) (rival : a.Rate r)
+    (big : 512 ≤ q) (yes : answer (b*64) (q*64) x = 1)
+    (bad : Dual.hidden b q x fault) (other : Dual.Test a b q) (n : Nat) (mass : Nat → Nat)
+    (room : 10*(cap z q n mass*p.latency)*r.channels ≤ 11*(floor q n mass*r.latency)*p.channels) :
+    10*risk x fault q n mass (cost z s b q) ≤ 11*risk x fault q n mass other.deadline := by
+  exact (liable z cover big yes bad).insure bad other rival n mass room
+
+theorem ordinary (big : 512 ≤ q) (yes : answer (b*64) (q*64) x = 1) :
+    cost z s b q x = Offline.cost z s b q x := by
+  unfold cost time spent Offline.cost Offline.time bill
+  rw [clear big yes,lines,if_neg (Nat.lt_irrefl _),full z big]
+
+theorem inversion (a : Pitch) (order : a.lead ≤ z.lead)
+    (big : 512 ≤ q) (yes : answer (b*64) (q*64) x = 1) :
+    cost z s b q x * (q+13) ≤ cost a s b q x * (q+z.drain) := by
+  rw [ordinary z big yes,ordinary a big yes]
+  exact Offline.inversion a z order big yes
 
 theorem basin (rate : s.Rate p) (cover : (z.gear.guard s).Rate p)
     (big : 512 ≤ q) (yes : answer (b*64) (q*64) x = 1) (bad : Dual.hidden b q x fault)

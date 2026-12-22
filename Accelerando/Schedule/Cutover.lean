@@ -59,7 +59,7 @@ theorem causal {s s' : Nat → Bool} {x y : Verdicts} {t : Nat}
   funext i
   rw [drive,drive,clock,grant _ (Nat.le_refl _),g]
 
-private theorem caught (k date t : Nat) (ok : Prop) [Decidable ok] :
+theorem caught (k date t : Nat) (ok : Prop) [Decidable ok] :
     latch (fun i => if ok ∧ date = i then some k else none) t =
       if ok ∧ date ≤ t then some k else none := by
   induction t with

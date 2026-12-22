@@ -1,6 +1,6 @@
 import Accelerando.Results.Utf8.Brake.Exposure
 
-namespace Accelerando.Utf8.Brake
+namespace Accelerando.Utf8.Brake.Offline
 open Joint
 open Dual (hidden)
 
@@ -44,4 +44,4 @@ theorem uniformRisk (rate : s.Rate p) (cover : (z.gear.guard s).Rate p)
   apply (liable z cover (by omega) yes bad).uniform bad other rate
   all_goals rw [List.length_range]; omega
 
-end Accelerando.Utf8.Brake
+end Accelerando.Utf8.Brake.Offline

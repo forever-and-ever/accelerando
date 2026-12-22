@@ -1,6 +1,6 @@
 import Accelerando.Results.Utf8.Brake.Watch
 
-namespace Accelerando.Utf8.Brake
+namespace Accelerando.Utf8.Brake.Offline
 open Joint
 open Dual (Large Challenge Rivals)
 open Fresh (ready uniform Layout)
@@ -72,4 +72,4 @@ theorem response (rate : (z.gear.guard s).Rate p) (base : Nat) (data : Fresh.Dat
   obtain ⟨_,rule,tight⟩ := rate.tight
   exact (Pacer.phase rate rule tight).late _
 
-end Accelerando.Utf8.Brake
+end Accelerando.Utf8.Brake.Offline

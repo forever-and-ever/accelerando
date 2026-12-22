@@ -35,6 +35,17 @@ theorem header (b : Nat) (big : 512 ≤ q) (fits : u ≤ pairs q) :
   have h := (Dual.prologuePaid z b big).append (repeated z b 0 u big (by omega))
   simpa only [front,Dual.stage,pending,Dual.append] using h
 
+/-- Even a restart reading the last committed version of every
+    register can wait until all older and erased jobs have finished. -/
+theorem drained (u : Nat) :
+    Done (plan (Dual.stage z tile u)) (60+15*u) ∧
+      ∀ a ∈ reel recovery 16 (60+15*u) 1, 60+15*u ≤ a.enter := by
+  refine ⟨(Dual.perform z paid.2 u).drain,?_⟩
+  intro a h
+  simp only [reel,Scoreboard.stretch, List.append_nil,List.mem_map] at h
+  obtain ⟨a,_,rfl⟩ := h
+  exact Nat.le_add_right ..
+
 theorem abort (b : Nat) (big : 512 ≤ q) (fits : u ≤ pairs q) :
     z.motor.Admitted supply (hinted z q u)
       (tagged q b (front z b q u ++ code stop)) (bailout z q u) 0 := by

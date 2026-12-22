@@ -69,6 +69,8 @@ theorem cutLimit (big : 512 ≤ q) (lt : j < q)
   have width : r-fork q*64 < 64*(k-1) := by split at slow <;> omega
   simpa only [Nat.add_sub_of_le place] using finish.2 _ width
 
+namespace Offline
+
 theorem exposureBound (z : Pitch) (big : 512 ≤ q) (lt : j < q)
     (yes : answer (b*64) (q*64) x = 1)
     (agree : ∀ k, k ≠ j → sector 64 x (b+k) = sector 64 y (b+k))
@@ -103,4 +105,5 @@ theorem profile (rate : s.Rate p) (cover : (z.gear.guard s).Rate p)
       (fun j => other.deadline (fault j)*p.channels) ((z.drain+60)*p.latency) := by
   exact (liable z cover big yes bad).dominates bad other rate
 
+end Offline
 end Accelerando.Utf8.Brake

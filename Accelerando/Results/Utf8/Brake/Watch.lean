@@ -91,6 +91,8 @@ theorem latch (b : Nat) (big : 512 ≤ q) :
 variable {s : Sluice} {v : Pacer z.gear s}
   {bases r w : Nat → Nat} {data : Fresh.Stream} {n d : Nat}
 
+namespace Offline
+
 theorem Scheduled.included (large : Dual.Large bases w n)
     (h : Scheduled z v r bases w data n d) : Dual.Challenge s r bases w data n d := by
   obtain ⟨tr,taken⟩ := h.runs
@@ -148,4 +150,5 @@ theorem enters (proof : mismatch.Closed) (v : Pacer z.gear s)
   have lt : bill z b q x ≤ q := (size z big (bound b x big)).2.2.2
   exact and_iff_right_of_imp (fun h => ((Dual.wiring big).range _).mp (Nat.lt_of_lt_of_le h lt))
 
+end Offline
 end Accelerando.Utf8.Brake

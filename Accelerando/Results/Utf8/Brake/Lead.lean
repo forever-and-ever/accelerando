@@ -20,6 +20,8 @@ theorem clear (big : 512 ≤ q) (yes : answer (b*64) (q*64) x = 1) :
   rw [← Dual.count big] at lt
   exact stop.failed lt (passes valid (by omega) lt)
 
+namespace Offline
+
 theorem inversion {s : Sluice} (a z : Pitch) (order : a.lead ≤ z.lead)
     (big : 512 ≤ q) (yes : answer (b*64) (q*64) x = 1) :
     cost z s b q x * (q+13) ≤ cost a s b q x * (q+z.drain) := by
@@ -32,4 +34,5 @@ theorem inversion {s : Sluice} (a z : Pitch) (order : a.lead ≤ z.lead)
   rw [clear big yes,full z big,full a big]
   exact h
 
+end Offline
 end Accelerando.Utf8.Brake

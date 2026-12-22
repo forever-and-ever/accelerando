@@ -37,6 +37,8 @@ structure Flight (v : Pacer z.gear s) (b w : Nat → Nat) (x : Fresh.Stream)
     (Dual.slot (w i) j < widths z b w x i ∧ launch z v b w x (i,j) = t) ↔
       Dispatch.sends (Cutover.drive (pilots z b w big) v.clock.live (signals z v b w x big) t i)
         (Dual.slot (w i) j))
+  circuit : ∀ ys, Cutover.Emits (pilots z b w big) v.clock.live (fails b w x) ys ↔
+    ys = signals z v b w x big
   outcomes : ∀ i j t, signals z v b w x big i t = some j ↔
     j < Dual.pairs (w i) ∧ j ≤ cuts b w x i ∧
     (¬ Dual.surveyed (offset (b i) (x i)) (w i*64) j) ∧
@@ -65,7 +67,7 @@ theorem fly (proof : mismatch.Closed) (v : Pacer z.gear s)
     (fun _ _ => rfl) (fun _ => Nat.le_refl _) (fun i _ => Dual.wiring (big i)) fits
   refine ⟨big,ok,⟨tr,normal,run,blank⟩,fun _ => identifies z big proof,
     fun _ _ => erasure z big proof,
-    h.1,h.2,fun t i _ => driven z v big t i,?_,?_,feedback z v big⟩
+    h.1,h.2,fun t i _ => driven z v big t i,?_,?_,closed z v big,feedback z v big⟩
   · intro t i hi
     have same : plans z v b w x i = (Scoreboard.plan (scores z b w x i).tile).map
         (clocks z v b w x i).warp := h.1.same i hi
@@ -125,7 +127,7 @@ theorem saturation (proof : mismatch.Closed) (rate : s.Rate p)
     (x : Fresh.Stream) (valid : ∀ i, Fresh.result b (uniform q) i (x i) = 1) :
     Slope (Served z (Pacer.eager z.gear s) b (uniform q)) (Challenge s ready b (uniform q) x)
       (q*p.latency) p.channels (z.drain*p.latency) 0 := by
-  have prev := Brake.saturation z proof rate core reach big host x valid
+  have prev := Offline.saturation z proof rate core reach big host x valid
   refine ⟨p.openLane,?_,fun run => run.included z x,prev.lower⟩
   intro n
   have large : Large b (uniform q) n := fun i _ => ⟨big,host i⟩

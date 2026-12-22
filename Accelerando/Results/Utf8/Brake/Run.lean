@@ -56,16 +56,19 @@ theorem bound (b : Nat) {q : Nat} (x : Fresh.Data) (big : 512 ≤ q) :
   have := (checked b x big).within
   rwa [Dual.count big] at this
 
-def widths (b w : Nat → Nat) (x : Fresh.Stream) (i : Nat) := bill z (b i) (w i) (x i)
 def uses (b w : Nat → Nat) (x : Fresh.Stream) (i : Nat) :=
   consumed (w i) (cutAt (b i) (w i) (x i))
-def scores (b w : Nat → Nat) (x : Fresh.Stream) (i : Nat) :=
-  sheet z (w i) (cutAt (b i) (w i) (x i))
 def ordinal (w : Nat → Nat) (i : Nat) := slot (w i)
 
 abbrev Runs := Dual.Executes (validator z)
 
 variable {s : Sluice} {b r w : Nat → Nat} {x : Fresh.Stream} {n d : Nat}
+
+namespace Offline
+
+def widths (b w : Nat → Nat) (x : Fresh.Stream) (i : Nat) := bill z (b i) (w i) (x i)
+def scores (b w : Nat → Nat) (x : Fresh.Stream) (i : Nat) :=
+  sheet z (w i) (cutAt (b i) (w i) (x i))
 
 theorem admitted (proof : mismatch.Closed) (size : Dual.Large b w n)
     {tr : Fresh.Traces} (run : Runs z b w x n tr) (i : Nat) (hi : i < n) :
@@ -116,4 +119,5 @@ theorem schedule (proof : mismatch.Closed) (v : Pacer z.gear s) (size : Dual.Lar
     exact Nat.le_refl _
   exact ⟨ok,⟨tr,ran⟩,_,_,(pay tr ran fits).1,fun actual real => (pay actual real fits).2⟩
 
+end Offline
 end Accelerando.Utf8.Brake
