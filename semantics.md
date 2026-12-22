@@ -7069,3 +7069,35 @@ transit compatible with a median C is at most ⌊(C−8m)/(m+1)⌋.
 Do not infer latency from this test: any premise, including
 freshness, authorization and correspondence of cycles to ticks,
 can be responsible for a breach.
+
+## Hot UTF-8 with non-ASCII islands
+
+Preserve the three checkpoint images. In a fourth image take
+H = 12 and redirect only the large ASCII escape to a new entry
+at the end of the image. Test the two dispatchers separately.
+The new entry, Mosaic, has the same all-length UTF-8 ABI, no
+padding and no trusted state from the caller. Below 704 bytes
+use the single-front entry. Otherwise:
+
+1. Validate the first 64 bytes with the existing two windows.
+   Validate 256 more bytes in eight windows with true predecessors.
+   After every such 256-byte pass, reject any accumulated error.
+   The high nibbles of the last 32 bytes seed the next probe.
+2. At the start of a probe at least 448 bytes remain. Test the
+   sign bits of the next 128 bytes together with the seed. If
+   any are set, validate 256 bytes starting here. Otherwise skip
+   128 and test the next 128. If these contain a high byte,
+   validate 256 starting at the second group. If both probes
+   pass, skip both and carry the reduced second group as seed.
+   Its high bits are clear. On every skip, the preceding three
+   bytes as well as the skipped bytes must be ASCII.
+3. When fewer than 448 bytes remain, return to the original
+   single-front loop with at least 64 bytes remaining. Preserve
+   the accumulator, end pointer and tables. Test for an incomplete
+   final scalar only at the actual end.
+
+For a long entry the checked frontier lies 256 bytes past RDI at
+each choice between probing and finishing. RSI holds end−704 and
+R8 holds end−64. The probe advances RDI before reading and a
+second-group hit advances it another 128. All reads, including
+those on rejected inputs, remain within the slice.

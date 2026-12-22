@@ -22,18 +22,30 @@ structure Rest (e : Slice.Entry) (s : Vex.State) (p n : Nat) : Prop where
   same : s.mem = e.data
   inside : Input e p n
 
+theorem Rest.whereAt (r : Rest e s p n) : Within (Vex.handoff e s) e := by
+  refine ⟨r.stack,rfl,?_⟩
+  change Input e (gpr s.cpu 7) (gpr s.cpu 6)
+  rw [r.ptr,r.count]
+  exact r.inside
+
+theorem Rest.raw (law : LaneLaw) (ok : Legal e) (r : Rest e s p n) :
+    ∃ t tr, Trip e 0 s tr t ∧ gpr t.cpu 0 = answer p n e.data ∧
+      (128 ≤ n → tr = direct p n) := by
+  have space := r.whereAt
+  obtain ⟨t,run,result⟩ := executes law _ (space.legal ok rfl)
+  refine ⟨_,_,Vex.tail space r.pred (r:=0) rfl run body,?_,?_⟩
+  · change gpr t.cpu 0 = answer (gpr s.cpu 7) (gpr s.cpu 6) s.mem at result
+    rw [r.ptr,r.count,r.same] at result
+    exact result
+  intro big
+  have loc : Slice.base (Vex.handoff e s) = p := r.ptr
+  have count : Slice.size (Vex.handoff e s) = n := r.count
+  rw [longTrace (by rw [count]; exact big),loc,count]
+
 theorem Rest.handoff (law : LaneLaw) (ok : Legal e) (r : Rest e s p n) :
     ∃ t tr, Trip e 0 s tr t ∧ gpr t.cpu 0 = answer p n e.data := by
-  have space : Within (Vex.handoff e s) e := by
-    refine ⟨r.stack,rfl,?_⟩
-    change Input e (gpr s.cpu 7) (gpr s.cpu 6)
-    rw [r.ptr,r.count]
-    exact r.inside
-  obtain ⟨t,run,result⟩ := executes law _ (space.legal ok rfl)
-  refine ⟨_,_,Vex.tail space r.pred (r:=0) rfl run body,?_⟩
-  change gpr t.cpu 0 = answer (gpr s.cpu 7) (gpr s.cpu 6) s.mem at result
-  rw [r.ptr,r.count,r.same] at result
-  exact result
+  obtain ⟨t,tr,run,num,_⟩ := r.raw law ok
+  exact ⟨t,tr,run,num⟩
 
 def checked (p : Nat) := Braid.row p probe ++ code flag
 

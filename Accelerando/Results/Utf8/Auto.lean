@@ -17,11 +17,12 @@ def route (e : Slice.Entry) (tr : List Event) :=
 
 set_option maxRecDepth 8192
 
-theorem via {image : List Op} {dst : Nat} (e : Slice.Entry) (ok : Legal e)
+theorem history {image : List Op} {dst : Nat} (e : Slice.Entry) (ok : Legal e)
     (law : LaneLaw) (link : Entry e image dst) :
     ∃ t tr, (cursor e Text.constants).From observe image base (enter e) tr t ∧
       gpr t.cpu 0 = answer (Slice.base e) (Slice.size e) e.data ∧
-      ∀ n, Hot e n → tr = code entry ++ marchTo dst (Slice.base e) n := by
+      (512 ≤ Slice.size e → ∃ tail, tr = code entry ++ tail ∧
+        March e image dst (Slice.base e) (Slice.size e) tail) := by
   let u := step Text.constants (enter e) (.cmpImm 6 512)
   have ready : Rest e u (Slice.base e) (Slice.size e) :=
     ⟨rfl,rfl,rfl,rfl,rfl,Nat.le_refl _,Nat.le_refl _⟩
@@ -36,10 +37,21 @@ theorem via {image : List Op} {dst : Nat} (e : Slice.Entry) (ok : Legal e)
   have head := link.copy init (by decide +kernel)
   split at head
   · obtain ⟨t,tr,ran,result⟩ := ready.small law ok
-    exact ⟨t,_,head.transfer (link.suffix (by decide) ran),result,fun _ h => by have := h.1; omega⟩
+    exact ⟨t,_,head.transfer (link.suffix (by decide) ran),result,fun _ => by omega⟩
   obtain ⟨t,tr,ran,result,log⟩ := loop link ok ready (by omega)
   refine ⟨t,_,head.transfer ran,result,?_⟩
-  exact fun n h => congrArg (code entry ++ ·) (log n h.1 h.2)
+  exact fun _ => ⟨tr,rfl,log⟩
+
+theorem via {image : List Op} {dst : Nat} (e : Slice.Entry) (ok : Legal e)
+    (law : LaneLaw) (link : Entry e image dst) :
+    ∃ t tr, (cursor e Text.constants).From observe image base (enter e) tr t ∧
+      gpr t.cpu 0 = answer (Slice.base e) (Slice.size e) e.data ∧
+      ∀ n, Hot e n → tr = code entry ++ marchTo dst (Slice.base e) n := by
+  obtain ⟨t,tr,go,answer,path⟩ := history e ok law link
+  refine ⟨t,tr,go,answer,?_⟩
+  intro n h
+  obtain ⟨_,rfl,walk⟩ := path (by have := h.1; omega)
+  rw [walk.plain n h.1 h.2]
 
 theorem executes (law : LaneLaw) (e : Slice.Entry) (ok : Legal e) :
     ∃ t tr, run e t tr ∧ gpr t.cpu 0 = answer (Slice.base e) (Slice.size e) e.data ∧

@@ -6,6 +6,7 @@ extern crate std;
 global_asm!(
     include_str!("avx2.S"),
     include_str!("brake.S"),
+    include_str!("mosaic.S"),
     options(raw)
 );
 

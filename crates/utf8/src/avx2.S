@@ -164,7 +164,7 @@ accelerando_utf8_auto:
     vpor ymm0, ymm0, ymm1
     vpmovmskb eax, ymm0
     cmp rax, 0
-    ja .Lbrake
+    ja .Lmosaic
     sub rsi, 512
     je .Lyes
     add rdi, 512
@@ -224,9 +224,4 @@ accelerando_utf8_auto:
     vmovdqu ymm2, [rdi]
     verdict
 .size accelerando_utf8_auto,.-accelerando_utf8_auto
-.purgem window
-.purgem mix
-.purgem tables
-.purgem front
-.purgem verdict
 .popsection

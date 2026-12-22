@@ -18,6 +18,8 @@ RAW = "accelerando_utf8"
 AUTO = RAW + "_auto"
 DUAL = RAW + "_dual"
 BRAKE = RAW + "_brake"
+MOSAIC = RAW + "_mosaic"
+ADAPTIVE = "9948714900626c18d48e787ccba01ebf93775197e01e13057d425f85e660156f"
 IMAGE = "e228bc4402e9cb983961be3f5a1f9312dfde4356165f36845b99ff1129b73f16"
 PITCHES = {
     12: "5eaed7d4526a377970588faea46f088688ced412661e4318a661a420212b4fc7",
@@ -210,6 +212,16 @@ PURE = (
     "Utf8.Switch.brakeSame",
     "Utf8.Switch.machine",
     "Utf8.Switch.charge",
+    "Utf8.Mosaic.linked",
+    "Utf8.Mosaic.sweep",
+    "Utf8.Mosaic.test",
+    "Utf8.Mosaic.fork",
+    "Utf8.Mosaic.journey",
+    "Utf8.Mosaic.machine",
+    "Utf8.Mosaic.raw",
+    "Utf8.Mosaic.brakeSame",
+    "Utf8.Mosaic.traced",
+    "Utf8.Mosaic.charge",
 )
 CHECKED = (
     "Utf8.mismatch.unsat",
@@ -221,6 +233,9 @@ CHECKED = (
     "Utf8.Brake.Squash.optimum",
     "Utf8.Switch.correct",
     "Utf8.Switch.optimum",
+    "Utf8.Mosaic.correct",
+    "Utf8.Mosaic.automatic",
+    "Utf8.Mosaic.optimum",
 )
 
 
@@ -234,6 +249,7 @@ def audit(tmp: Path) -> bytes:
                 "import Accelerando.Schedule.Meter",
                 "import Accelerando.Results.Utf8.Brake.Contrast",
                 "import Accelerando.Results.Utf8.Switch",
+                "import Accelerando.Results.Utf8.Mosaic.Bridge",
                 "import Accelerando.Results.Utf8.Planes",
                 "import Accelerando.Bounds.Exposure",
                 *(f"#print axioms Accelerando.{name}" for name in PURE + CHECKED),
@@ -244,11 +260,12 @@ def audit(tmp: Path) -> bytes:
                 "#eval IO.println (Lean.toJson Dual.bytes).compress",
                 "#eval IO.println (Lean.toJson ([Pitch.h12, .h16, .h28].map",
                 "  fun z => ([z.lead, z.reach, z.drain, Brake.Squash.allowance z], Switch.bytes z))).compress",
+                "#eval IO.println (Lean.toJson Mosaic.bytes).compress",
                 "",
             ]
         )
     )
-    *facts, replay, old, live = lean(source).replace("\n ", " ").splitlines()
+    *facts, replay, old, live, adaptive = lean(source).replace("\n ", " ").splitlines()
     check_axioms(facts[: len(PURE)], PURE)
     for name, line in zip(CHECKED, facts[len(PURE) :], strict=True):
         prefix = f"'Accelerando.{name}' depends on axioms: ["
@@ -272,7 +289,10 @@ def audit(tmp: Path) -> bytes:
         codes[k] = bytes(data)
     if {k: sha256(v).hexdigest() for k, v in codes.items()} != PITCHES:
         raise ValueError("checkpointed UTF-8 bytes changed")
-    return codes[DEFAULT]
+    extended = bytes(json.loads(adaptive))
+    if sha256(extended).hexdigest() != ADAPTIVE:
+        raise ValueError("adaptive image changed")
+    return extended
 
 
 def reach(k: int) -> int:
@@ -285,6 +305,8 @@ def allowance(k: int) -> int:
 
 def pitch(code: bytes) -> int | None:
     digest = sha256(code).hexdigest()
+    if digest == ADAPTIVE:
+        return 12
     return next((k for k, v in PITCHES.items() if v == digest), None)
 
 
@@ -300,7 +322,7 @@ def wire(image: Image, stem: str = RAW) -> bytes:
     ):
         raise ValueError("linked UTF-8 layout differs")
     data = image.text[base : base + 256] + raw + auto
-    for name in (stem + "_dual", stem + "_brake"):
+    for name in (stem + "_dual", stem + "_brake", stem + "_mosaic"):
         if name in image.symbols:
             if image.symbols[name] != base + len(data):
                 raise ValueError(f"unexpected entry address: {name}")
@@ -431,12 +453,15 @@ def receipt(tmp: Path, export: Path | None, code: bytes) -> dict[str, object]:
     }
     lead = pitch(code)
     live = lead is not None
+    adaptive = sha256(code).hexdigest() == ADAPTIVE
     transit = reach(lead or 28)
     drain = transit + 12
     brake = {
         "model": dual["model"],
         "implementation": "Accelerando.Utf8.Brake.validator",
-        "entry": "Accelerando.Utf8.Switch.brakeSame",
+        "entry": "Accelerando.Utf8.Mosaic.brakeSame"
+        if adaptive
+        else "Accelerando.Utf8.Switch.brakeSame",
         "competitor": dual["competitor"],
         "pitch": lead,
         "eligible": f"64q bytes, aligned to 64, q ≥ 512; rate P/Q ≥ 8 ticks, transit ≤ {transit}P/Q",
@@ -469,7 +494,18 @@ def receipt(tmp: Path, export: Path | None, code: bytes) -> dict[str, object]:
         "extra_axiom": NATIVE,
         "symbols": {
             **({BRAKE: brake} if live else {DUAL: dual} if len(code) > 1362 else {}),
+            **(
+                {
+                    MOSAIC: {
+                        "implementation": "Accelerando.Utf8.Mosaic.validator",
+                        "theorem": "Accelerando.Utf8.Mosaic.correct",
+                    }
+                }
+                if adaptive
+                else {}
+            ),
             RAW: {
+                **({"entry": "Accelerando.Utf8.Mosaic.raw"} if adaptive else {}),
                 "model": "zen2/weir-v1",
                 "implementation": "Accelerando.Utf8.validator",
                 "competitor": "Accelerando.Utf8.Fresh.Challenge (per batch) and Rivals (worst case)",
@@ -480,7 +516,9 @@ def receipt(tmp: Path, export: Path | None, code: bytes) -> dict[str, object]:
             },
             AUTO: {
                 "model": "zen2/weir-v1",
-                "implementation": "Accelerando.Utf8.Switch.validator"
+                "implementation": "Accelerando.Utf8.Mosaic.auto"
+                if adaptive
+                else "Accelerando.Utf8.Switch.validator"
                 if live
                 else "Accelerando.Utf8.Guard.validator",
                 "competitor": "Accelerando.Utf8.Hot.Rival",
@@ -499,6 +537,8 @@ def report(code: bytes) -> None:
         f"  {RAW}: fresh 64q bytes, aligned 64, q ≥ 80: qL/H per call (H ≤ 16, L ≥ 9H)"
     )
     print(f"  {AUTO}: hot 512m ASCII bytes, aligned 32, m ≥ 1: 8m + ½ per call")
+    if sha256(code).hexdigest() == ADAPTIVE:
+        print(f"  {MOSAIC}: 128-byte probes with 256-byte validation on re-entry")
     if len(code) > 1362:
         lead = pitch(code)
         name = f"{BRAKE} (lead {lead})" if lead else DUAL

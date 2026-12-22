@@ -7,17 +7,25 @@ unsafe extern "C" {
     fn accelerando_utf8(data: *const u8, n: usize) -> u64;
     fn accelerando_utf8_auto(data: *const u8, n: usize) -> u64;
     fn accelerando_utf8_brake(data: *const u8, n: usize) -> u64;
+    fn accelerando_utf8_mosaic(data: *const u8, n: usize) -> u64;
 }
 
 fn compare(b: &[u8]) {
     let expected = str::from_utf8(b);
     let valid = expected.is_ok();
     if std::is_x86_feature_detected!("avx2") {
-        // SAFETY: this CPU supports AVX2 and all three functions take any live slice.
+        // SAFETY: this CPU supports AVX2 and all entries take any live slice.
         unsafe {
             assert_eq!(accelerando_utf8(b.as_ptr(), b.len()), u64::from(valid));
             assert_eq!(accelerando_utf8_auto(b.as_ptr(), b.len()), u64::from(valid));
-            assert_eq!(accelerando_utf8_brake(b.as_ptr(), b.len()), u64::from(valid));
+            assert_eq!(
+                accelerando_utf8_brake(b.as_ptr(), b.len()),
+                u64::from(valid)
+            );
+            assert_eq!(
+                accelerando_utf8_mosaic(b.as_ptr(), b.len()),
+                u64::from(valid)
+            );
         }
     }
     assert_eq!(is_valid(b), valid);
@@ -71,7 +79,7 @@ fn main() {
         bytes[at..at + 4].fill(b'a');
     }
     for n in [
-        32, 33, 34, 35, 65, 127, 128, 510, 511, 512, 513, 1599, 1600, 2176,
+        32, 33, 34, 35, 65, 127, 128, 510, 511, 512, 513, 703, 704, 705, 1599, 1600, 2176,
     ] {
         for i in 0..n {
             let start = i % 64;
@@ -80,12 +88,12 @@ fn main() {
             bytes[start + i] = b'a';
         }
     }
-    // A four-byte scalar can cross either sweep front or the tail handoff.
+    // Cross the probe, both sweep fronts and the tail with a four-byte scalar.
     let mut field = vec![b'x'; 33344];
     for n in 32767..=33024 {
         let seam = n - 3584 - 64 * ((n - 3521) / 128);
         let src = &mut field[n % 64..][..n];
-        for cut in [64, seam, n - 3584, n - 64] {
+        for cut in [64, 320, 448, 576, seam, n - 3584, n - 64] {
             for k in 1..4 {
                 let start = cut - k;
                 src[start..start + 4].copy_from_slice("𐀀".as_bytes());
