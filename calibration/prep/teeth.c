@@ -2,7 +2,12 @@
 #include "counters.h"
 #include "prep.h"
 
+#ifdef PREP_CROSS
+// Table index 2*k or 2*k+1: physical slot, both at byte 4*k mod 64.
+enum { arms = 32, offsets = 2, rounds = 7, calls = 131072 };
+#else
 enum { arms = 256, offsets = 2, rounds = 7, calls = 32768 };
+#endif
 extern prep_fn *const variants[arms];
 static byte plane[2][8192] __attribute__((aligned(4096)));
 static int16_t canvas[4096 + 128] __attribute__((aligned(4096)));
@@ -39,7 +44,7 @@ static void series(prep_fn *fn, const byte *other, unsigned n) {
 }
 
 struct reading {
-    unsigned mask, offset;
+    unsigned arm, offset;
     u64 ns, cycles, instructions, enabled, running;
 };
 
@@ -61,8 +66,8 @@ static void sweep(void) {
             order[j] = i;
         }
         for (unsigned i = 0; i < arms * offsets; ++i) {
-            unsigned mask = order[i] % arms, delta = (order[i] / arms) * 1024;
-            prep_fn *fn = variants[mask];
+            unsigned arm = order[i] % arms, delta = (order[i] / arms) * 1024;
+            prep_fn *fn = variants[arm];
             const byte *other = plane[1] + delta;
             fill(delta);
             fn(tmp, plane[0], 64, 64, 64, 0, 0);
@@ -76,7 +81,7 @@ static void sweep(void) {
             u64 ns = now() - start;
             struct counts b = read_group(leader);
             samples[r][i] = (struct reading){
-                mask, delta, ns, b.cycles - a.cycles, b.insns - a.insns,
+                arm, delta, ns, b.cycles - a.cycles, b.insns - a.insns,
                 b.enabled - a.enabled, b.running - a.running};
             check(other);
         }
@@ -99,7 +104,7 @@ _Noreturn void begin(void) {
             field(64, '\t');
             field(s->offset, '\t');
             field(r, '\t');
-            field(s->mask, '\t');
+            field(s->arm, '\t');
             field(calls, '\t');
             field(s->ns, '\t');
             field(s->cycles, '\t');

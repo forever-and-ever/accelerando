@@ -11,8 +11,11 @@
     .set site, site+1
 .endm
 
-.macro prep name, rows, split=0
+.macro prep name, rows, split=0, skew=0
 .p2align 6
+.if \skew
+    .space \skew
+.endif
 .global \name
 .type \name,%function
 \name:

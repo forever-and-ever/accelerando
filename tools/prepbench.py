@@ -107,15 +107,29 @@ def worker(tmp: Path, dav1d: Path, body: bytes, *, pressure: bool = False) -> Pa
     return target
 
 
-def teeth(tmp: Path) -> tuple[Path, list[bytes]]:
-    names = [SYMBOL, *(f"teeth_{mask}" for mask in range(1, 256))]
-    source = tmp / "teeth.S"
+def split(slot: int, reverse: bool) -> int:
+    return (0x55, 0xC6)[(slot % 2) ^ reverse]
+
+
+def teeth(tmp: Path, cross: bool | None = None) -> tuple[Path, list[bytes]]:
+    if cross is None:
+        names = [SYMBOL, *(f"teeth_{mask}" for mask in range(1, 256))]
+        bodies = [f"prep {name}, 2, {i}" for i, name in enumerate(names) if i]
+        stem = "teeth"
+    else:
+        names = [f"site_{i}" for i in range(32)]
+        bodies = [
+            f"prep {name}, 2, {split(i, cross)}, {4 * (i // 2)}"
+            for i, name in enumerate(names)
+        ]
+        stem = "reverse" if cross else "cross"
+    source = tmp / f"{stem}.S"
     source.write_text(
         "\n".join(
             [
                 '#include "prep.S"',
                 ".text",
-                *(f"prep {name}, 2, {i}" for i, name in enumerate(names) if i),
+                *bodies,
                 ".section .rodata",
                 ".p2align 3",
                 ".global variants",
@@ -125,13 +139,14 @@ def teeth(tmp: Path) -> tuple[Path, list[bytes]]:
             ]
         )
     )
-    target = tmp / "teeth"
+    target = tmp / stem
     run(
         [
             *BULK,
             "clang",
             *PROBE_FLAGS,
             "-mcpu=neoverse-v3",
+            *(["-DPREP_CROSS"] if cross is not None else []),
             "-I",
             ROOT / "calibration/schedule",
             "-I",
