@@ -9,6 +9,13 @@ extern prep_fn group1, group4, group8;
 extern prep_fn first, odd, even, split;
 extern prep_fn prep_enemy_sheet0, prep_enemy_trail;
 extern prep_fn prep_enemy_lace2, prep_enemy_clot2;
+#ifdef PREP_PRESSURE
+extern prep_fn prep_enemy_gulp, prep_enemy_spit, prep_enemy_feast;
+extern prep_fn prep_enemy_clmul, prep_enemy_zipper;
+extern prep_fn prep_probe_anvil, prep_probe_ballast, prep_probe_freight;
+extern prep_fn prep_probe_husk, prep_probe_huskx, prep_probe_huskq;
+extern prep_fn prep_probe_ferry, prep_probe_weld, prep_probe_berth;
+#endif
 
 static void compiler(int16_t *restrict tmp, const byte *restrict src,
                      ptrdiff_t stride, int w, int h, int mx, int my) {
@@ -30,30 +37,65 @@ static void selected(int16_t *tmp, const byte *src, ptrdiff_t stride,
 struct trial {
     const char *name;
     prep_fn *fn;
+#ifdef PREP_PRESSURE
+    int synthetic;
+#endif
 };
 static const struct trial panel[] = {
-    {"regular", dav1d_prep_8tap_regular_8bpc_neon_i8mm},
-    {"bilin", dav1d_prep_bilin_8bpc_neon},
-    {"clang", compiler},
-    {"prep", accelerando_prep64},
-    {"guard", selected},
-    {"group1", group1},
-    {"group4", group4},
-    {"group8", group8},
-    {"sheet", prep_enemy_sheet0},
-    {"trail", prep_enemy_trail},
-    {"lace", prep_enemy_lace2},
-    {"clot", prep_enemy_clot2},
-    {"first", first},
-    {"odd", odd},
-    {"even", even},
-    {"split", split},
+    {.name = "regular", .fn = dav1d_prep_8tap_regular_8bpc_neon_i8mm},
+    {.name = "bilin", .fn = dav1d_prep_bilin_8bpc_neon},
+    {.name = "clang", .fn = compiler},
+    {.name = "prep", .fn = accelerando_prep64},
+    {.name = "guard", .fn = selected},
+    {.name = "group1", .fn = group1},
+    {.name = "group4", .fn = group4},
+    {.name = "group8", .fn = group8},
+    {.name = "sheet", .fn = prep_enemy_sheet0},
+    {.name = "trail", .fn = prep_enemy_trail},
+    {.name = "lace", .fn = prep_enemy_lace2},
+    {.name = "clot", .fn = prep_enemy_clot2},
+    {.name = "first", .fn = first},
+    {.name = "odd", .fn = odd},
+    {.name = "even", .fn = even},
+    {.name = "split", .fn = split},
+#ifdef PREP_PRESSURE
+    {.name = "gulp", .fn = prep_enemy_gulp},
+    {.name = "spit", .fn = prep_enemy_spit},
+    {.name = "feast", .fn = prep_enemy_feast},
+    {.name = "clmul", .fn = prep_enemy_clmul},
+    {.name = "zipper", .fn = prep_enemy_zipper},
+    // These isolate a resource. None computes the predictor.
+    {.name = "probe_anvil", .fn = prep_probe_anvil, .synthetic = 1},
+    {.name = "probe_ballast", .fn = prep_probe_ballast, .synthetic = 1},
+    {.name = "probe_freight", .fn = prep_probe_freight, .synthetic = 1},
+    {.name = "probe_husk", .fn = prep_probe_husk, .synthetic = 1},
+    {.name = "probe_huskx", .fn = prep_probe_huskx, .synthetic = 1},
+    {.name = "probe_huskq", .fn = prep_probe_huskq, .synthetic = 1},
+    {.name = "probe_ferry", .fn = prep_probe_ferry, .synthetic = 1},
+    {.name = "probe_weld", .fn = prep_probe_weld, .synthetic = 1},
+    {.name = "probe_berth", .fn = prep_probe_berth, .synthetic = 1},
+#endif
 };
 
+static int predictor(unsigned index) {
+#ifdef PREP_PRESSURE
+    return !panel[index].synthetic;
+#else
+    (void)index;
+    return 1;
+#endif
+}
+
 enum { moving = 64 };
-static const struct layout {
+struct layout {
     unsigned pitch, offset;
-} layouts[] = {{64, 0}, {128, 0}, {1920, 0}, {1920, 13}, {3840, 0}, {1920, moving}};
+};
+static const struct layout layouts[] = {
+    {64, 0},
+#ifndef PREP_PRESSURE
+    {128, 0}, {1920, 0}, {1920, 13}, {3840, 0}, {1920, moving},
+#endif
+};
 enum {
     count = sizeof panel / sizeof *panel,
     shapes = sizeof layouts / sizeof *layouts,
@@ -151,6 +193,8 @@ static void edges(void) {
         if (invoke(226, (long)(guarded + y * step + 4096), 4096, 1, 0, 0))
             quit(14);
     for (unsigned j = 0; j < count; ++j) {
+        if (!predictor(j))
+            continue;
         for (unsigned side = 0; side < 2; ++side) {
             const byte *p = guarded + (side ? step - 64 : 4096);
             for (unsigned i = 0; i < 4096; ++i)
@@ -198,7 +242,8 @@ static void probe(void) {
                 for (unsigned a = 0; a < 2; ++a) {
                     const byte *p = offset == moving ? blocks[a] : planes[a] + offset;
                     fn(tmp, p, pitch, 64, 64, 0, 0);
-                    check(p, pitch);
+                    if (predictor(order[j]))
+                        check(p, pitch);
                 }
                 series(fn, pitch, offset, calls * 5 / 8);
                 struct counts a = read_group(leader);
@@ -209,7 +254,8 @@ static void probe(void) {
                 samples[l][r][j] = (struct reading){
                     order[j], ns, b.cycles - a.cycles, b.insns - a.insns,
                     b.enabled - a.enabled, b.running - a.running};
-                check(offset == moving ? blocks[1023] : planes[1] + offset, pitch);
+                if (predictor(order[j]))
+                    check(offset == moving ? blocks[1023] : planes[1] + offset, pitch);
             }
         }
     }
@@ -219,6 +265,12 @@ static void probe(void) {
 
 asm(".text\n.global _start\n_start:\n b begin");
 _Noreturn void begin(void) {
+#ifdef PREP_PRESSURE
+    u64 vl;
+    asm volatile("cntb %0" : "=r"(vl));
+    if (vl != 16)
+        quit(17);
+#endif
     singleton();
     for (unsigned i = 0; i < sizeof canvas / sizeof *canvas; i++)
         canvas[i] = -1;

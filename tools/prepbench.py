@@ -78,7 +78,7 @@ def assemble(target: Path) -> bytes:
     return executable(target).function(SYMBOL)
 
 
-def worker(tmp: Path, dav1d: Path, body: bytes) -> Path:
+def worker(tmp: Path, dav1d: Path, body: bytes, *, pressure: bool = False) -> Path:
     objects = stock(dav1d, tmp / "dav1d")
     target = tmp / "panel"
     run(
@@ -95,6 +95,7 @@ def worker(tmp: Path, dav1d: Path, body: bytes) -> Path:
             KERNEL / "prep.S",
             PANEL / "panel.c",
             PANEL / "enemy.S",
+            *(["-DPREP_PRESSURE", PANEL / "maul.S"] if pressure else []),
             *objects,
             "-o",
             target,
