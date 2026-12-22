@@ -970,6 +970,8 @@ def main(tmp: Path) -> bool:
     if args.command == "check":
         utf8proof.certify(tmp)
         utf8study.compare(tmp)
+        if not islands.score():
+            raise ValueError("UTF-8 re-entry fails the Arrow gate")
         if not utf8study.relay_score():
             raise ValueError("UTF-8 lead selection disagrees with frozen sweeps")
         paced = salvo.certify(tmp)
