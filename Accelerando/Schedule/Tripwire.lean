@@ -19,6 +19,16 @@ namespace Tripwire
 variable {read : X → K → V} {answer : X → A} {keys : List K} {rank : K → Nat}
   {bill : X → Nat} (v : Pacer g s)
 
+/-- An order-preserving extension can pay extra wrong-path
+    requests without moving a decision earlier. -/
+theorem extend {next : X → Nat} {r : Nat}
+    (w : Tripwire read answer keys rank bill r)
+    (more : ∀ x, bill x ≤ next x) (order : ∀ x y, next y < next x → bill y < bill x) :
+    Tripwire read answer keys rank next r :=
+  ⟨w.unique,fun x y eq => w.replay x y fun k h lt => eq k h (Nat.lt_of_lt_of_le lt (more x)),
+   fun x y lt eq => w.split x y (order x y lt) fun k h past =>
+     eq k h (Nat.lt_of_lt_of_le past (more y))⟩
+
 def enter (w : Tripwire read answer keys rank bill g.reach) (deadline : X → Nat) (paid : ∀ x, s.Fits (fun k => k ∈ keys ∧ rank k < bill x)
     (fun k => v.offer (rank k+1)) (deadline x)) : Acquisition s read answer where
   keys x := keys.filter (fun k => decide (rank k < bill x))

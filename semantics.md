@@ -6916,3 +6916,70 @@ causal execution, including start times of all later contexts.
 The reception of one bit or index per event, dispatch of a static
 calendar, branch prediction and checkpoint discard are model
 rules. They do not describe an inferred silicon scheduling policy.
+
+## Price of ignorance about error locations
+
+On N distinct keys give key i a nonnegative integer weight mᵢ.
+Let M be the sum. Use unnormalized masses; every rational prior
+has this form. Let G be the sum of |mᵢ−mⱼ| over unordered pairs.
+When NM > 0, G/(NM) is the Gini coefficient of the key weights.
+
+Counting observations starting at one, the cheapest order pays
+T = M + ∑ᵢ<ⱼ min(mᵢ,mⱼ). Then
+
+    2T + G = (N+1)M.
+
+Any order costs at most T+G. This is sharp: reversing a cheapest
+order changes each position r into N+1−r. The difference between
+the best and worst orders is exactly G. A key's position in the
+witness need not be its address or the rank of its first request.
+Any injective tag from 0 through N−1 that majorizes its cost will do.
+
+Suppose the witness pays at most N+D line prices on any input and
+at most tag(i)+1+E when a fault at i changes the answer on a valid
+base. Give the base weight V. Charge every causal competitor for
+the distinct observations it needs to distinguish these trials.
+For each such strategy the rival floor is VN+T, and the witness
+budget is at most VN+T+VD+ME+G. Use the respective line prices of
+the two machines. With equal prices a sufficient condition for
+at most 1.10× mean time, independent of the arrangement, is
+
+    20(VD + ME) + 21G ≤ 2VN + (N+1)M.
+
+No independence between fault weights, base content and the
+witness order is required. Conditional guarantees can be summed
+with nonnegative weights. Do not apply the single-key floor to a
+malformed input outside the specified fault family.
+
+On the checkpointed UTF-8 path N = q. If the first failed check
+is k (or k is the number of pairs on completion), 2k is at most
+the exposure tag plus 3. Ordinary launch count is at most 2k+58.
+With speculation it is at most 2k+max(58,2H+4), including a
+possible overlap at the split. Thus E = D+2+max(58,2H+4). For the
+12- and 16-pair calendars this is the original allowance; the
+28-pair calendar pays two more line prices. A sufficient
+length for a uniform fault location and any mixture with its
+valid base is q+1 ≥ 20E. These are single-call bounds in the
+saturation envelope, not measured time predictions.
+
+### No fault-location model
+
+For arbitrary rejected inputs give the competitor a rejection for
+free. Take a finite rational mixture of ready batches, including
+singletons. In each batch let W and V be total and valid input
+volume in lines. Let P/Q be the price of the guarded witness
+machine and R/Q the price of the rival's service. They can vary
+with the batch; normalize the rational quotations to any common
+denominator. A witness invoice is at most (W+D)P, while the rival
+owes at least VR. Add these bounds with the mixture weights.
+They include one drain per batch, even on failure.
+
+For H = 12 this gives a 1.10 ratio if at most 5% of the priced
+volume is rejected and the witness price is no higher. With
+P ≤ 1.05R, it suffices that at most 2% of the priced volume is
+rejected and mean total volume per drain is at least 1,024 lines.
+Weight volumes and the count of drains by R as well as probability.
+With constant rival price these reduce to byte share and 64 KiB.
+There is no condition on the arrangement or number of corrupt
+bytes in a rejected input. Require nonempty batches for both
+statements. These price envelopes are hypotheses, not fits.

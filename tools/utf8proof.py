@@ -112,6 +112,27 @@ PURE = (
     "Dominates.tail",
     "PairTax.minimum",
     "PairTax.price",
+    "PairTax.gini",
+    "PairTax.sharp",
+    "PairTax.regret",
+    "Joint.Liability.dominates",
+    "Joint.Liability.prior",
+    "Joint.Liability.insure",
+    "Joint.Liability.excess",
+    "Joint.Liability.basin",
+    "Joint.Liability.uniform",
+    "Invoice.market",
+    "Joint.Tripwire.extend",
+    "Utf8.Brake.Squash.tripwire",
+    "Utf8.Brake.Squash.serial",
+    "Utf8.Brake.Squash.enters",
+    "Utf8.Brake.Squash.liable",
+    "Utf8.Brake.Squash.response",
+    "Utf8.Brake.Squash.uniformRisk",
+    "Utf8.Brake.Squash.basin",
+    "Utf8.Brake.Squash.invoice",
+    "Utf8.Brake.Squash.mixed",
+    "Utf8.Brake.Squash.stressed",
     "Joint.Sluice.scatter",
     "ISA.Cursor.Enclave.equal",
     "Utf8.Hot.original",
@@ -177,6 +198,7 @@ CHECKED = (
     "Utf8.Guard.correct",
     "Utf8.Dual.correct",
     "Utf8.Brake.correct",
+    "Utf8.Brake.Squash.optimum",
     "Utf8.Switch.correct",
     "Utf8.Switch.optimum",
 )
@@ -192,7 +214,7 @@ def audit(tmp: Path) -> bytes:
                 "import Accelerando.Schedule.Meter",
                 "import Accelerando.Results.Utf8.Brake.Prior",
                 "import Accelerando.Results.Utf8.Brake.Count",
-                "import Accelerando.Results.Utf8.Brake.Tight",
+                "import Accelerando.Results.Utf8.Brake.Market",
                 "import Accelerando.Results.Utf8.Switch",
                 "import Accelerando.Results.Utf8.Planes",
                 "import Accelerando.Bounds.Exposure",
@@ -203,7 +225,7 @@ def audit(tmp: Path) -> bytes:
                 "#eval mismatch.check",
                 "#eval IO.println (Lean.toJson Dual.bytes).compress",
                 "#eval IO.println (Lean.toJson ([Pitch.h12, .h16, .h28].map",
-                "  fun z => ([z.lead, z.reach, z.drain], Switch.bytes z))).compress",
+                "  fun z => ([z.lead, z.reach, z.drain, Brake.Squash.allowance z], Switch.bytes z))).compress",
                 "",
             ]
         )
@@ -227,7 +249,7 @@ def audit(tmp: Path) -> bytes:
         raise ValueError("frozen UTF-8 bytes changed")
     codes = {}
     for k, (rule, data) in zip(PITCHES, json.loads(live), strict=True):
-        if rule != [k, reach(k), reach(k) + 12]:
+        if rule != [k, reach(k), reach(k) + 12, allowance(k)]:
             raise ValueError("UTF-8 transit or drain changed")
         codes[k] = bytes(data)
     if {k: sha256(v).hexdigest() for k, v in codes.items()} != PITCHES:
@@ -237,6 +259,10 @@ def audit(tmp: Path) -> bytes:
 
 def reach(k: int) -> int:
     return min(40, 2 * k - 13)
+
+
+def allowance(k: int) -> int:
+    return reach(k) + 14 + max(58, 2 * k + 4)
 
 
 def pitch(code: bytes) -> int | None:
@@ -398,12 +424,18 @@ def receipt(tmp: Path, export: Path | None, code: bytes) -> dict[str, object]:
         "eligible": f"64q bytes, aligned to 64, q ≥ 512; rate P/Q ≥ 8 ticks, transit ≤ {transit}P/Q",
         "sustained": dual["sustained"],
         "policy": "Cutover: service openings and resolved checkpoint failures; pay wrong-path work and resume after drain",
-        "theorems": [
-            "Accelerando.Utf8.Brake.Squash.saturation",
-            "Accelerando.Utf8.Brake.Squash.peak",
-        ],
+        "theorem": "Accelerando.Utf8.Brake.Squash.optimum",
         "serial": f"≤ (q+{drain})P/Q for one call, charging abandoned hints",
-        "corruption": f"Offline calendar: ≤ 1.10 × mean at ≥{20 * (drain + 60)} lines for a mixture of a valid base and a uniform single faulty line; causal rivals",
+        "corruption": f"≤ 1.10 × mean at ≥{20 * allowance(lead or 28) - 1} lines for any mixture of a valid base and a uniform single faulty line; causal rivals",
+        "skew": "Accelerando.Utf8.Brake.Squash.basin",
+        **(
+            {
+                "mixed": "≤ 1.10 × mean at ≤5% rejected volume priced at rival rates; witness price no higher",
+                "stress": "≤ 1.10 × at ≥64 KiB mean and ≤2% rejected volume, weighted by rival price, ≤5% price disadvantage",
+            }
+            if lead == 12
+            else {}
+        ),
     }
     return {
         "abi": "Linux x86-64 / System V AMD64 + AVX2",
