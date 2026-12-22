@@ -18,10 +18,11 @@ For a validity check use `is_valid`; for a string without detailed
 errors use `basic::from_utf8`. The dense variants skip the ASCII
 search from 128 bytes. Try them for mostly multibyte text.
 
-Validation may read the whole slice even on failure. From 32 KiB
-the dense path scans at two positions at once. It can encounter
-an error near the middle before an earlier one. Use `from_utf8`
-to get the first error.
+On AVX2 the default scans for ASCII, then alternates 128-byte
+probes with 256-byte validation passes. At 32 MiB it switches to
+two scan positions. The dense path makes that switch at 32 KiB.
+Either path may read the whole slice on failure or find a later
+error first. Benchmark with your actual mix of errors and text.
 
 On Linux x86-64, the default `std` feature detects AVX2 at runtime.
 Without it, the SIMD path requires AVX2 at compile time. Other targets

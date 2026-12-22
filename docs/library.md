@@ -147,6 +147,40 @@ then takes the realized trace, its read count, the target capacity law
 and equality of price and floor. Only the transfer width and rate change
 in the lower-bound calculation: 32 × 2 on Zen 2, 16 × 3 on Neoverse V3 hot-v1.
 
+## Prove a sustained rate
+
+A [`Slope`](../Accelerando/Core/Slope.lean) certificate with work P,
+rate Q, fill F and burst B proves three things at every batch size n:
+a witness deadline t with Qt ≤ nP+F, inclusion in the rival game,
+and Qd+B ≥ nP for every rival deadline d. The additive terms do not
+grow with n. This excludes even a faster subsequence with bounded
+startup. To compare unequal clocks, `Sustains.prices` reduces the
+question to bounded cumulative price difference.
+
+1. [Expose](../Accelerando/Bounds/Exposure.lean) the initial cells an
+   interleaved execution can read before overwrite. Discharge
+   `Port.replays` by showing that each live cell is constant or
+   determined by a paid observation, with no input advice at entry
+   or hidden return channel. The same proof feeds a
+   [slot](../Accelerando/Bounds/Chute.lean),
+   [reservation](../Accelerando/Bounds/Sluice.lean) or
+   [cumulative](../Accelerando/Bounds/Intake.lean) price.
+2. Check the core and service plan together. For buffered inputs,
+   use [`Spool`](../Accelerando/Schedule/Spool.lean) to check demand
+   issue between fill and eviction. Translate each permitted step
+   into a work charge and funding. [`Move.bursts`](../Accelerando/Core/Valuation.lean)
+   turns the global bound on every path into one local potential
+   inequality per step. See the [UTF-8 scan](utf8.md).
+3. To claim causality, generate the plan from past observations.
+   [`Cutover`](../Accelerando/Schedule/Cutover.lean) changes the
+   command stream on a resolved failure; [the controller proof](../Accelerando/Results/Utf8/Brake/Tight.lean)
+   connects commands, launches and speculative execution.
+4. For mixtures, bound each witness from above and its rival from
+   below in the same units with [`Invoice`](../Accelerando/Core/Invoice.lean).
+   [`Robust.exact`](../Accelerando/Core/Robust.lean) finds the sharp
+   frequency spread for a ratio of sums. `Robust.covered` transfers
+   a win on the conservative bills to the actual times they enclose.
+
 ## Prove a joint floor
 
 Independent worst cases cannot be added. Find **one execution** on
