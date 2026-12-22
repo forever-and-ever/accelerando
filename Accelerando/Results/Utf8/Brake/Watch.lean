@@ -109,7 +109,8 @@ theorem first (v : Pacer z.gear s) (w : Nat → Nat) (j : Nat) :
     rw [Pool.Booking.full] at a
     change w 0+0 = _ at a
     omega
-  unfold launch Convoy.fill Convoy.index
+  change v.clock.atTick (z.motor.fill (v.clock.count ∘ ready) w (0,j)).start = _
+  unfold Convoy.fill Convoy.index
   simp only [zero,Nat.zero_add]
   exact v.openAt (drain:=z.drain) z.room 24 j
 

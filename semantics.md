@@ -6858,3 +6858,61 @@ bounds. The clock may depend on the workload and co-readers, but
 not on which lead is chosen. A reproducible larger inversion on
 silicon cannot be fitted exactly by changing that common clock.
 This test does not exclude a model with bounded prediction error.
+
+## Checkpoints with paid speculation
+
+Use the same service and Weir resources. All invocations are
+independent, released at zero; lengths, layouts and loop counts
+are public. A context exposes only the live bit of the service
+clock and the index of a failed checkpoint at its resolution.
+The controller may retain past signals. A policy must issue the
+same commands on equal histories, even on the failing input up
+to (but not including) the first observable divergence.
+
+Predict that each checkpoint continues. In the local, unstretched
+calendar, checkpoint i's turn starts at 46+15i. Rename its vector
+test and branch at offset zero; issue them at offsets 11 and 14.
+The branch completes at offset 15. Consume the outcome on that
+edge, before issuing another turn. Use the stretched date of the
+edge, further delayed by the live service clock. No checkpoint
+guards the final tail. Branches on public lengths and loop counts
+need no verdict input.
+
+If checkpoint k fails, pay the prefix through turn k inclusive:
+u = k+1 complete turns. Keep the wrong-path operations after the
+branch in the paid schedule and erase them from architectural
+execution. Their addresses follow the same fixed continuation as
+on success. They cannot commit, and they release reorder entries
+on the same schedule as live operations. Do not cancel their
+requests. Pay B = hinted(q,u) launches, even if u is the final
+turn. In particular, do not issue or charge the tail on failure
+of the final checkpoint. Resume at the two-instruction rejection
+exit 14 local ticks after resolution, once even the speculative
+core work has drained. This allows immediate kill and delayed
+redirection. A successful run still pays for all q lines and the
+entire ordinary tail, whether its final answer is yes or no.
+
+Use the same stretch and 24-tick hole as before with the paid B.
+The next context can start at 8B. The failed branch must have
+resolved by then and by the first change to the local clock.
+Charge the core on the complete physical transcript. Require its
+projection onto surviving instructions to be the architectural
+trace. In particular restart after a squash with the committed
+register versions. Use the same answer replay and indistinguishable
+input requirements and the same rival relaxation.
+
+A command history up through an opening records the local clock
+progress, renamed instructions with their local issue schedule
+and I/O labels, launch prefix and handoff. Release follows rename
+by 15 local ticks. None of the recorded instructions may issue
+before rename. Knowing progress identifies which local issues
+and releases are due; knowing input layout and rank identifies
+each launch address. No future wall timestamp is an output.
+Between openings stall. Check the history for the entire batch,
+not only in isolation. A schedule computed with the stopping
+position as an argument is a certificate only if it equals this
+causal execution, including start times of all later contexts.
+
+The reception of one bit or index per event, dispatch of a static
+calendar, branch prediction and checkpoint discard are model
+rules. They do not describe an inferred silicon scheduling policy.

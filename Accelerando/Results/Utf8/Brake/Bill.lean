@@ -70,10 +70,12 @@ theorem announced (big : 512 ≤ q) (fits : k ≤ pairs q) (long : 2*z.lead+2 �
     have := step z (i:=k) big fits
     exact ⟨k,by omega,by omega,by omega⟩
 
+theorem hinted_grows (le : i ≤ k) : hinted z q i ≤ hinted z q k := by
+  unfold hinted; omega
+
 theorem member {v : Probe Nat} (under : i < k) (event : (v,t) ∈ ports z q i) :
-    (v,46+15*i+t) ∈ docket z q k := by
-  refine List.mem_append_left _ (List.mem_append_right _ (Station.event.mpr
-    ⟨i,Nat.zero_le _,by omega,?_⟩))
+    (v,46+15*i+t) ∈ pending z q k := by
+  refine List.mem_append_right _ (Station.event.mpr ⟨i,Nat.zero_le _,by omega,?_⟩)
   exact List.mem_map.mpr ⟨_,event,rfl⟩
 
 end Accelerando.Utf8.Brake

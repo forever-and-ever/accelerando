@@ -18,24 +18,31 @@ set_option maxRecDepth 8192 in
 private theorem only : ∀ e ∈ Dual.announced z, ∃ j ∈ List.range (2*z.lead+2), e.1 = Probe.request j := by
   cases z <;> decide +kernel
 
-theorem delivered (big : 512 ≤ q) (fits : k ≤ pairs q)
-    (mem : (.demand ks,t) ∈ docket z q k) (hit : j ∈ ks) :
-    j < charge z q k ∧ 8+(j+z.reach)*8 ≤ wall z q k t := by
-  have amount := size z big fits
-  simp only [docket,List.mem_append] at mem
-  rcases mem with ((front|head)|body)|last
+theorem waiting {n : Nat} (big : 512 ≤ q) (fits : k ≤ pairs q)
+    (mem : (.demand ks,t) ∈ pending z q k) (hit : j ∈ ks) :
+    j < hinted z q k ∧ 8+(j+z.reach)*8 ≤ gauge z q n t := by
+  have amount := amount z big fits
+  simp only [pending,List.mem_append] at mem
+  rcases mem with (front|head)|body
   · obtain ⟨_,_,no⟩ := only z _ front
     contradiction
   · obtain ⟨u,touch,rfl⟩ := Dual.unshift head
     have eq : ks = [0] := by simp [Dual.reads] at touch; grind
     subst ks
     simp at hit; subst j
-    exact ⟨by omega,by unfold wall stretch; (repeat' split) <;> omega⟩
+    exact ⟨by omega,by unfold gauge stretch; (repeat' split) <;> omega⟩
   · obtain ⟨i,_,lt,atTime⟩ := Station.event.mp body
     obtain ⟨u,touch,rfl⟩ := Dual.unshift atTime
     have delay := Dual.ranks (i:=i) big (by omega) (visits touch hit)
     have := Dual.split big
     exact delayed z big fits (by omega) delay
+
+theorem delivered (big : 512 ≤ q) (fits : k ≤ pairs q)
+    (mem : (.demand ks,t) ∈ docket z q k) (hit : j ∈ ks) :
+    j < charge z q k ∧ 8+(j+z.reach)*8 ≤ wall z q k t := by
+  rcases List.mem_append.mp mem with main|last
+  · have h := waiting z (n:=charge z q k) big fits main hit
+    exact ⟨Nat.lt_of_lt_of_le h.1 (covered z big fits),h.2⟩
   unfold suffix at last
   split at last
   · contradiction
@@ -65,16 +72,16 @@ theorem seen (big : 512 ≤ q) (fits : k ≤ pairs q) (key : j < consumed q k) :
   · obtain ⟨i,_,lt,atTime⟩ := Station.event.mp work
     obtain ⟨t,touch,rfl⟩ := Dual.unshift atTime
     obtain ⟨v,ok⟩ := sameRow z touch
-    exact ⟨_,_,member z (by omega) ok,inKeys⟩
+    exact ⟨_,_,List.mem_append_left _ (member z (by omega) ok),inKeys⟩
   · exact ⟨ls,u,List.mem_append_right _ (by simp [suffix,Dual.outflow,home]),inKeys⟩
   exact ⟨ls,u,List.mem_append_right _ (by simp [suffix,Dual.outflow,endAt]),inKeys⟩
 
 /-- Even hints the core never consumes are in the paid prefix. -/
-theorem billed (big : 512 ≤ q) (fits : k ≤ pairs q)
-    (mem : (.request j,t) ∈ docket z q k) : j < charge z q k := by
-  have := size z big fits
-  simp only [docket,List.mem_append] at mem
-  rcases mem with ((front|head)|body)|last
+theorem counted (big : 512 ≤ q) (fits : k ≤ pairs q)
+    (mem : (.request j,t) ∈ pending z q k) : j < hinted z q k := by
+  have := amount z big fits
+  simp only [pending,List.mem_append] at mem
+  rcases mem with (front|head)|body
   · obtain ⟨l,b,eq⟩ := only z _ front
     have : j = l := Probe.request.inj eq
     have := List.mem_range.mp b
@@ -87,9 +94,13 @@ theorem billed (big : 512 ≤ q) (fits : k ≤ pairs q)
       simp [ports,probes] at touch
       grind
     have := step z (i:=i) big (by omega)
-    have := covered z big (k:=i+1) (by omega)
-    have := grows z big fits (i:=i+1) (by omega)
+    have := hinted_grows z (q:=q) (i:=i+1) (k:=k) (by omega)
     omega
+
+theorem billed (big : 512 ≤ q) (fits : k ≤ pairs q)
+    (mem : (.request j,t) ∈ docket z q k) : j < charge z q k := by
+  rcases List.mem_append.mp mem with main|last
+  · exact Nat.lt_of_lt_of_le (counted z big fits main) (covered z big fits)
   unfold suffix at last
   split at last
   · contradiction
@@ -113,8 +124,8 @@ theorem admit (b : Nat) (big : 512 ≤ q) (fits : k ≤ pairs q) :
       charge z q k*8+24 ≤ wall z q k t
     have := size z big fits
     have := z.bounds
-    intro t _; unfold wall; (repeat' split) <;> omega
+    intro t _; unfold wall gauge; (repeat' split) <;> omega
   change ∀ t, _ → wall z q k t < z.drain*8 → wall z q k t < 24
-  intro t _; unfold wall stretch Pitch.drain; (repeat' split) <;> omega
+  intro t _; unfold wall gauge stretch Pitch.drain; (repeat' split) <;> omega
 
 end Accelerando.Utf8.Brake

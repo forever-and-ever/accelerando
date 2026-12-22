@@ -42,7 +42,7 @@ theorem turnPaid (b : Nat) (big : 512 ≤ q) (lt : i < pairs q) :
   rw [tail,head]
   exact labels ..
 
-private theorem main (b i n : Nat) (big : 512 ≤ q) (lt : i+n ≤ pairs q) :
+theorem repeated (b i n : Nat) (big : 512 ≤ q) (lt : i+n ≤ pairs q) :
     Receipt (tagged q b (turns z (b*64) (q*64) i n)) (reel tile 15 (46+15*i) n)
       (journal (fun j => 46+15*j) (ports z q) i n) := by
   induction n generalizing i with
@@ -60,9 +60,10 @@ def span (q k : Nat) := if k < pairs q then 76+15*k else Dual.span k
 
 def suffix (q k : Nat) := if k < pairs q then [] else Dual.outflow q
 
-def docket (q k : Nat) :=
-  Dual.announced z ++ shift 24 Dual.reads ++ journal (fun i => 46+15*i) (ports z q) 0 k ++
-    suffix q k
+def pending (q k : Nat) :=
+  Dual.announced z ++ shift 24 Dual.reads ++ journal (fun i => 46+15*i) (ports z q) 0 k
+
+def docket (q k : Nat) := pending z q k ++ suffix q k
 
 theorem actual (b : Nat) (big : 512 ≤ q) (fits : k ≤ pairs q) :
     Receipt (tagged q b (route z (b*64) (q*64) k)) (strip z q k) (docket z q k) := by
@@ -73,8 +74,8 @@ theorem actual (b : Nat) (big : 512 ≤ q) (fits : k ≤ pairs q) :
       cases z <;> exact Motif.once quitPaid.1 _ _
     rw [show k = pairs q by omega]
     exact Dual.exitPaid b big
-  have pay := ((Dual.prologuePaid z b big).append (main z b 0 k big (by omega))).append last
-  simpa only [route,strip,Dual.stage,docket,append] using pay
+  have pay := ((Dual.prologuePaid z b big).append (repeated z b 0 k big (by omega))).append last
+  simpa only [route,strip,Dual.stage,docket,pending,append] using pay
 
 theorem placed (q k : Nat) : Strip supply 15 0 (span q k) (strip z q k) := by
   have prefixPaid := Dual.perform z paid.2 k

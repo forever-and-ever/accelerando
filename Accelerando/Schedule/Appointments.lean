@@ -94,7 +94,7 @@ theorem Valid.complete (ok : g.Valid) (atTime : X → Nat) (xs : List X) :
     (Nat.add_le_add_right (Nat.div_le_div_right (Nat.add_le_add_right bound _)) _)
 
 omit [DecidableEq R] in
-private theorem future {a b : Plan R} {t : Nat} (later : From (t+1) b) :
+theorem future {a b : Plan R} {t : Nat} (later : From (t+1) b) :
     decisions (a ++ b) t = decisions a t := by
   rw [decisions,List.zipIdx_append,List.filterMap_append,decisions]
   suffices h : (b.zipIdx (0+a.length)).filterMap (fun p =>

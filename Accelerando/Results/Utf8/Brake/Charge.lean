@@ -32,20 +32,26 @@ private theorem fromTail (big : 512 ≤ q)
   unfold stretch Dual.secondPhase i
   omega
 
-theorem issued (big : 512 ≤ q) (fits : k ≤ pairs q) (active : j < charge z q k) :
-    ∃ t, (.request j,t) ∈ docket z q k ∧ wall z q k t < 8+j*8 := by
+theorem prompt {n : Nat} (big : 512 ≤ q) (fits : k ≤ pairs q) (bound : j < hinted z q k)
+    (active : j < n) :
+    ∃ t, (.request j,t) ∈ pending z q k ∧ gauge z q n t < 8+j*8 := by
   by_cases short : j < 2*z.lead+2
   · obtain ⟨t,r,mem,lt⟩ := warmup z j (List.mem_range.mpr short)
-    refine ⟨t,List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ mem)),?_⟩
-    rw [wall,if_pos (List.mem_range.mp r)]
+    refine ⟨t,List.mem_append_left _ (List.mem_append_left _ mem),?_⟩
+    rw [gauge,if_pos (List.mem_range.mp r)]
     exact lt
-  by_cases bound : j < hinted z q k
-  · obtain ⟨i,under,long,here⟩ := announced z big fits (by omega) bound
-    rcases here with xside|yside
-    · have mem : (Probe.request j,5) ∈ ports z q i := by simp [ports,probes,xside]
-      exact ⟨_,member z under mem,early z big fits under (by decide) long active⟩
-    have mem : (Probe.request j,8) ∈ ports z q i := by simp [ports,probes,yside]
+  obtain ⟨i,under,long,here⟩ := announced z big fits (by omega) bound
+  rcases here with xside|yside
+  · have mem : (Probe.request j,5) ∈ ports z q i := by simp [ports,probes,xside]
     exact ⟨_,member z under mem,early z big fits under (by decide) long active⟩
+  have mem : (Probe.request j,8) ∈ ports z q i := by simp [ports,probes,yside]
+  exact ⟨_,member z under mem,early z big fits under (by decide) long active⟩
+
+theorem issued (big : 512 ≤ q) (fits : k ≤ pairs q) (active : j < charge z q k) :
+    ∃ t, (.request j,t) ∈ docket z q k ∧ wall z q k t < 8+j*8 := by
+  by_cases bound : j < hinted z q k
+  · obtain ⟨t,mem,lt⟩ := prompt z big fits bound active
+    exact ⟨t,List.mem_append_left _ mem,lt⟩
   have eq : k = pairs q := by unfold charge at active; split at active <;> omega
   subst k
   rw [full z big] at active
