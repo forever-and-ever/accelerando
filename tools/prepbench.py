@@ -105,3 +105,43 @@ def worker(tmp: Path, dav1d: Path, body: bytes, *, pressure: bool = False) -> Pa
     if executable(target).function(SYMBOL) != body:
         raise ValueError("predictor bytes changed in the worker")
     return target
+
+
+def teeth(tmp: Path) -> tuple[Path, list[bytes]]:
+    names = [SYMBOL, *(f"teeth_{mask}" for mask in range(1, 256))]
+    source = tmp / "teeth.S"
+    source.write_text(
+        "\n".join(
+            [
+                '#include "prep.S"',
+                ".text",
+                *(f"prep {name}, 2, {i}" for i, name in enumerate(names) if i),
+                ".section .rodata",
+                ".p2align 3",
+                ".global variants",
+                "variants:",
+                *(f".quad {name}" for name in names),
+                "",
+            ]
+        )
+    )
+    target = tmp / "teeth"
+    run(
+        [
+            *BULK,
+            "clang",
+            *PROBE_FLAGS,
+            "-mcpu=neoverse-v3",
+            "-I",
+            ROOT / "calibration/schedule",
+            "-I",
+            KERNEL,
+            source,
+            PANEL / "teeth.c",
+            "-o",
+            target,
+        ],
+        check=True,
+    )
+    image = executable(target)
+    return target, [image.function(name) for name in names]
