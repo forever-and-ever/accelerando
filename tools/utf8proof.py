@@ -57,6 +57,7 @@ PURE = (
     "Joint.Sluice.Rival.floor",
     "Joint.Sluice.slope",
     "Joint.Sluice.Rate.lift",
+    "Store.Port.replays",
     "Store.Port.rival",
     "Joint.Overhang.exact_iff",
     "Joint.Overhang.Safe.least",

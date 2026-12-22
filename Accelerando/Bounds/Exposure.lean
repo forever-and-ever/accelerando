@@ -52,15 +52,12 @@ theorem Port.determine (e : Experiment c a) (ok : Implements (p.framed restore) 
 
 open Joint
 
-/-- Pay once per distinct key, not per machine read. Project any
-    interleaving of the calls to the same acquisition relaxation. -/
-theorem Port.rival {J W : Type} {pool : Pool} {r : Nat → Nat} {n d : Nat}
-    {need : Nat × J → Prop} {fills} {read : Nat → X → J → W} {answer : Nat → X → A}
+variable {J W : Type} {n : Nat} {need : Nat × J → Prop}
+    {read : Nat → X → J → W} {answer : Nat → X → A}
     (e : Experiment c (fun z : Nat → X => fun i : Fin n => answer i (z i)))
     (ok : Implements (p.framed restore) c)
     {x : Nat → X} {t y es}
     (run : p.machine.Returns (p.enter (e.start x)) (p.load (e.start x)) t y es)
-    (budget : pool.Ledger r n d need fills)
     (context : ∀ z, p.enter (e.start z) = p.enter (e.start x))
     (source : ∀ k, p.machine.Exposes k es →
       (∀ z, p.load (e.start x) k = p.load (e.start z) k) ∨
@@ -68,14 +65,23 @@ theorem Port.rival {J W : Type} {pool : Pool} {r : Nat → Nat} {n d : Nat}
         p.load (e.start x) k = p.load (e.start z) k)
     (exit : ∀ z edits,
       e.extract (restore (e.start x) (p.leave t (overlay (p.load (e.start x)) edits))) =
-      e.extract (restore (e.start z) (p.leave t (overlay (p.load (e.start z)) edits)))) :
-    pool.Rival r read answer x n d := by
-  refine ⟨need,fills,budget,?_⟩
+      e.extract (restore (e.start z) (p.leave t (overlay (p.load (e.start z)) edits))))
+
+include ok run context source exit
+
+/-- Charge exposed input cells locally. No constraint on issue order,
+    spill traffic or how the machine interleaves its calls. The same
+    transcript can be priced by any service law on the paid keys. -/
+theorem Port.replays : Pool.Replays read answer x n need := by
   intro z same i hi
   refine congrFun (determine e ok run z (context z) ?_ (exit z)) (⟨i,hi⟩ : Fin n)
   intro k live
   rcases source k live with fixed|⟨a,j,h,known⟩
   · exact fixed z
   exact known z (same (a,j) h)
+
+theorem Port.rival {pool : Pool} {r : Nat → Nat} {d : Nat} {fills}
+    (budget : pool.Ledger r n d need fills) : pool.Rival r read answer x n d :=
+  ⟨need,fills,budget,replays e ok run context source exit⟩
 
 end Accelerando.Store
