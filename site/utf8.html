@@ -1,12 +1,62 @@
 UTF-8 at memory speed? · Accelerando
-An AVX2 validator has to catch malformed sequences across vector boundaries. Can it do that as fast as fresh cache lines arrive?
+A validator cut time in an Arrow caller. A faster way to read the same data defeated the argument that it was near the hardware limit.
 <h1>UTF-8 at memory speed?</h1>
-<p class="lead">Given any byte string, return one bit: is the entire string well-formed <a href="https://www.rfc-editor.org/rfc/rfc3629#section-4">UTF-8</a>?</p>
-<p><span class="tape live">In progress</span> x86-64 · AVX2 · System V AMD64</p>
+<p class="lead">A validator reduced time in an Apache Arrow caller. The case for a hardware speed limit failed when a simple reader fetched the same bytes in a different order.</p>
+<p><span class="tape">Preliminary</span> Ryzen 9 3900XT · Zen 2 · x86-64 · AVX2</p>
 
 <div class="spread">
 <section>
-<h2>A character split across two loads</h2>
+<h2>What got faster</h2>
+<p>Arrow checks whether a span of bytes is valid <a href="https://www.rfc-editor.org/rfc/rfc3629#section-4">UTF-8</a>. On success it borrows the same bytes as text. It discards the error on failure, so the replacement needn’t report the bad byte’s position. Arrow still checks individual row boundaries.</p>
+<p>We changed one call in <code>arrow-data 60.2.0</code> and timed the whole <code>ArrayData::try_new</code> constructor through drop, on existing buffers.</p>
+<table class="ledger figures">
+<caption>Candidate time ÷ control time · lower is better</caption>
+<thead><tr><th scope="col">Control</th><th scope="col">First</th><th scope="col">Reverse</th><th scope="col">Wins / 26</th></tr></thead>
+<tbody>
+<tr><th scope="row">Stock Arrow</th><td>0.4768</td><td>0.4761</td><td>26, 26</td></tr>
+<tr><th scope="row">simdutf8 basic</th><td>0.9135</td><td>0.9145</td><td>25, 25</td></tr>
+<tr><th scope="row">simdutf</th><td>0.9429</td><td>0.9441</td><td>22, 22</td></tr>
+</tbody>
+</table>
+<p>Thirteen held-out files at offsets 0 and 13, split into rows at line endings. Two sweeps in opposite order. Each column is the geometric mean of 26 median paired elapsed-time ratios, 15 shuffled rounds per case. The SIMD controls were Rust <code>simdutf8 0.1.5</code> and C++ <code>simdutf 9.3.3</code>.</p>
+<h3>Would a different mix reverse the result?</h3>
+<p>For each case, take our slower median and Rust basic’s faster median. On that table, total time falls by at least 5% for every mix where the most frequent case occurs at most five times as often as the least frequent.</p>
+<p>At 6:1 that guarantee fails. Give both offsets of <code>gtfs-mbta-stop-times</code>, <code>voc_en</code>, <code>voc_it</code> and <code>voc_pt</code> six times the weight of each other case. Savings fall to 4.66%. This tests sensitivity to the mix after the experiment, not future workloads.</p>
+<details>
+<summary>Check the 5:1 cutoff</summary>
+<p>Divide each sweep’s median batch times by its call count. For each case let <code>d</code> be our higher time minus 95% of basic’s lower time. To make a 5% saving hardest, give each positive <code>d</code> weight 5 and each negative one weight 1. Their weighted sum is still negative.</p>
+</details>
+<p><a href="/data/arrow.csv" download>Case medians and paired ratios (CSV)</a></p>
+</section>
+
+<section>
+<h2>What broke</h2>
+<p>On a valid string, change any byte to <code>FF</code>. The answer flips. A validator that missed that byte couldn’t distinguish the inputs. Without prior information, it must observe every byte.</p>
+<p>That doesn’t mean a conventional sequential reader sets the limit. On reused 24 MiB buffers, starting at four or eight positions at once gave the processor more independent work.</p>
+<table class="ledger figures">
+<caption>One 24 MiB case · median user cycles per pass</caption>
+<thead><tr><th scope="col">Operation</th><th scope="col">Cycles</th><th scope="col">÷ best read</th></tr></thead>
+<tbody>
+<tr><th scope="row">Eight streams</th><td>3,957,802</td><td>1.00×</td></tr>
+<tr><th scope="row">Sequential</th><td>5,091,308</td><td>1.29×</td></tr>
+<tr><th scope="row">Validator</th><td>5,557,193</td><td>1.40×</td></tr>
+</tbody>
+</table>
+<p>The validator used only 9.2% more cycles than the sequential reader here. Against the fastest reader it used 40% more. This was the largest gap in twelve comparisons; the smallest was 24%.</p>
+<p>The readers only XOR bytes. That’s enough to refute the proposed memory ceiling, but it doesn’t tell us whether a faster validator exists.</p>
+<details>
+<summary>Reproduce the comparison</summary>
+<p>Take the lower of <code>linear</code> and <code>one</code> for sequential reads. For the fastest read also allow two, four or eight streams and a prefetch variant (<code>look</code>). Each cell is the median of 15 shuffled rounds.</p>
+<p>The table shows sweep A, burst 1. Each burst groups 96-byte runs of accented text in consecutive 256-byte tiles, keeping the total fixed. The plain control has none.</p>
+</details>
+<p><a href="/data/readers.csv" download>Both sweeps, six input patterns (CSV)</a></p>
+</section>
+</div>
+
+<div class="spread">
+<section>
+<h2>What the proof covers</h2>
+<p>The development proof checks a 3,195-byte image with four AVX2 entries against a Boolean specification for every legal slice, including empty, short and malformed inputs. No padding. The Rust adapter and Arrow caller sit outside that proof.</p>
 <figure>
 <table class="bytes" aria-label="Hex bytes across a 32-byte vector boundary">
 <thead><tr><th scope="col">Offset</th><th scope="col">31</th><th scope="col">32</th><th scope="col">33</th><th scope="col">34</th></tr></thead>
@@ -15,28 +65,19 @@ An AVX2 validator has to catch malformed sequences across vector boundaries. Can
 <tr><th scope="row">Overlong</th><td>F0</td><td class="bad">8F</td><td>80</td><td>80</td></tr>
 </tbody>
 </table>
-<figcaption>The vector ends at offset 31. After <code>F0</code>, the next byte must lie in <code>90–BF</code> (hex). The second row encodes a value in four bytes when three suffice.</figcaption>
+<figcaption>The first vector ends at offset 31. After <code>F0</code> the next byte must be in <code>90–BF</code> (hex), even across that boundary.</figcaption>
 </figure>
-<p>The validator checks each byte against the previous three, even across a vector boundary. A final check rejects an unfinished character. Short inputs use private scratch space; the caller supplies no padding.</p>
-<h3>Two tests, one threshold</h3>
-<p>If the byte two places back is at least <code>E0</code>, or the byte three places back is at least <code>F0</code>, both the previous and current bytes must be continuations.</p>
-<p>The AVX2 instruction <code>VPAVGB</code> averages unsigned bytes, rounding up. Average the first of those two earlier bytes with <code>FF</code>:</p>
-<pre>avg(DF, FF) = EF
-avg(E0, FF) = F0</pre>
-<p>Now both tests use <code>F0</code>. Take the larger of the average and the byte three places back, then compare once. The vector handles 32 positions in parallel.</p>
+<p>Lean reduces the packed byte check to one question: can any four-byte window make the vector circuit disagree with the local rule? The resulting SAT problem has 1,148 variables and 2,781 clauses. Lean checks a certificate that no such window exists, trusting native execution of its LRAT checker. Z3 independently reports unsatisfiable.</p>
+<p>That query checks correctness. It does not search for faster assembly.</p>
 </section>
-
 <section>
-<h2>The speed limit</h2>
-<p>Consider a batch of independent 8 KiB buffers, all ready at the start and aligned to 64 bytes. Each contains 128 cache lines. The input is fresh; code and constants are hot. No cached copy or prior summary can reveal the bytes.</p>
-<p>On any valid string, replacing even one byte with <code>FF</code> changes the answer. A correct rival therefore needs every line, however it branches or orders its reads.</p>
-<p>Suppose each 64-byte line occupies one of <code>H</code> channels for <code>L</code> cycles. Fetching <code>Q</code> lines by cycle <code>D</code> requires</p>
-<p class="equation"><code>Q × L ≤ D × H</code></p>
-<p>The left side counts channel time the validator needs. The right side counts all the channel time available. This bound even gives a rival free computation between reads.</p>
-<h3>Proof status</h3>
-<p>The development version has a Lean correctness proof for every slice length, including zero. Lean reduces the vector check to a finite SAT query: is there any four-byte window where the circuit disagrees with the local rule? A checked unsatisfiability certificate rules that out. The proof trusts native execution of the checker.</p>
-<p>The timing model allows up to 16 channels and assumes <code>L ≥ 9H</code>. The prototype schedules requests, line arrivals, vector work and returns together. Its decisions depend on lengths, not byte values. The target is <code>L/H</code> cycles per line over a long stream, with a fixed allowance for startup and drain.</p>
-<p>Does that clock describe AMD Zen 2? A reader that outruns the predicted limit would refute it as a physical floor. The inequality says nothing about buffers already in cache.</p>
-<p><a href="/theory/">How to certify a time minimum</a></p>
+<h2>Same bandwidth, different winner</h2>
+<p>In the <code>weir-v1</code> timing study, give both model machines one 64-byte line every ten ticks. Scan the same 32 MiB of valid text: 48 copies of <code>é</code> and 4,000 spaces per 4 KiB. The validator requests data 12 pairs of lines ahead.</p>
+<h3>10 channels · 100 ticks in transit</h3>
+<p>A <a href="/theory/">level 7</a> controller chooses what to request without seeing future bytes. It reaches the sustained lower bound of <code>5,242,880</code> ticks per call plus at most 230 ticks once per batch. Even one call is within 0.01% of the bound.</p>
+<h3>32 channels · 320 ticks in transit</h3>
+<p>Look ahead 28 pairs instead. With 150 reorder entries, one such schedule beats every 12-pair schedule by over 10%. With 224 entries the proven gap is over 5%.</p>
+<p>Both calculations require explicit requests. Real prefetchers can start earlier. The recorded short-lead runs were faster than the long-transit model allowed.</p>
+<p>The development results describe the modeled callee on independent inputs. The public <a href="/theory/#replay">replay examples</a> cover the scheduling method, not this validator.</p>
 </section>
 </div>

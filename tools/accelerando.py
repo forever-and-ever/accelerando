@@ -22,6 +22,7 @@ from gate import (
     assemble,
     build,
     certify,
+    check_axioms,
     check_laws,
     lean,
 )
@@ -236,6 +237,7 @@ def main(tmp: Path) -> bool:
         calls.replay(tmp, image)
         run([sys.executable, ROOT / "tools/legacy.py"], check=True)
         run([sys.executable, ROOT / "tools/press.py", tmp / "site"], check=True)
+        check_axioms(lean(ROOT / "site/Prep.lean").splitlines(), ("Prep.margin",))
         lean(ROOT / "tools/Historical.lean")
         check_laws(tmp)
         if diagnose(tmp, image, cases, axes) != (EVIDENCE / "ranking.tsv").read_text():

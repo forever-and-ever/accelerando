@@ -1,36 +1,156 @@
-Accelerando · Superoptimization with Lean
-A fast benchmark tells you who won. A proof of optimality has to exclude every correct rival, including programs nobody has written.
-<h1>Superoptimization with Lean</h1>
-<p class="lead">How fast can a correct program run? Accelerando pairs a machine-code implementation with a proof that no correct rival can beat its time in a specified processor model.</p>
-
-<div class="spread">
+Accelerando · Can we rule out a 10% speedup?
+Superoptimization with Lean. Six video decoder kernels, two processors and a proposed test: what physical limit would faster code have to break?
+<div class="opening">
 <section>
-<h2>What would a proof have to show?</h2>
-<p>For a deadline of four cycles, it takes two arguments. The proposed code must return the right answer by cycle four on every input. For each correct rival, there must be an input where three cycles cannot suffice.</p>
-<p>Counting reads alone would let a program waste a million register additions and still tie for first. Accelerando requires a <a href="/theory/">level 6 clock or stronger</a>: the instructions must fit together in one legal schedule.</p>
-<h2>Can UTF-8 validation keep up with memory?</h2>
-<p><span class="tape live">In progress</span> AVX2 on AMD Zen 2</p>
-<p>Take a valid UTF-8 string. Change any byte to <code>FF</code> and it becomes invalid. A validator that skipped that byte would give the same answer twice.</p>
-<p>Every byte has to reach the validator. Can it check a stream of fresh buffers as fast as it can fetch them?</p>
-<p><a href="/utf8/">Inside the UTF-8 experiment</a></p>
+<h1>Can we rule out a 10% speedup?</h1>
+<p class="lead">Take one assembly routine on one processor. Could any correct replacement do over <code>1.10×</code> as much work in the same time?</p>
+<p>Accelerando aims to prove a time minimum in Lean under a processor model, then identify the physical limit a faster rival would have to break. A benchmark can disprove that limit. It can’t establish it.</p>
+<p><a href="/theory/">The proposed test</a> · <a href="/utf8/">Where it failed for UTF-8</a></p>
 </section>
 
-<section>
-<h2>Why three cycles become four</h2>
-<p>Instruction A takes two cycles. Three one-cycle instructions need its result, but only two can start per cycle.</p>
+<article class="card pilot" aria-labelledby="pilot">
+<header>
+<h2 id="pilot">Widen 1,024 integers · u32 → u64</h2>
+<span class="tape">Pilot</span>
+</header>
+<p class="cpu">Graviton5 · c9g.medium · AArch64 · SVE</p>
+<div class="metrics">
+<div><span class="lbl">Cycles per call</span>259.1–265.5</div>
+<div><span class="lbl">Best rival</span>1.0362×</div>
+<div><span class="lbl">Proposed win</span>&gt;1.10×</div>
+</div>
 <figure>
-<table class="timing" aria-label="Earliest legal schedule">
-<thead><tr><th scope="col">Cycle</th><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th><th scope="col">4</th></tr></thead>
+<table class="race" aria-label="Best rival throughput relative to the reference on each VM">
+<thead><tr><th scope="col">VM</th><th scope="col">Best</th><th scope="col">Throughput →</th></tr></thead>
 <tbody>
-<tr><th scope="row">Producer</th><td colspan="2" class="running">A</td><td></td><td></td></tr>
-<tr><th scope="row">Unit 1</th><td></td><td></td><td class="done">B</td><td class="done">D</td></tr>
-<tr><th scope="row">Unit 2</th><td></td><td></td><td class="done">C</td><td></td></tr>
+<!-- widening trials -->
 </tbody>
+<tfoot aria-hidden="true"><tr><td colspan="2"></td><td><div class="scale"><span>0.8</span><span>0.9</span><span>1.0</span><span>1.1</span><span>1.2</span></div></td></tr></tfoot>
 </table>
-<figcaption>Only two slots remain after A finishes if the deadline is cycle three. B, C and D need three slots.</figcaption>
+<figcaption>32 rivals per VM · hot buffers · calls per user cycle</figcaption>
 </figure>
-<p>Every dependency chain fits in three cycles. Each unit has enough capacity over those three cycles. The problem is <em>when</em> that capacity is available.</p>
-<p>Lean checks that the schedule above works and no shorter schedule exists for these four operations. Excluding faster programs that use different operations takes a separate proof.</p>
-<p><a href="source:Accelerando/Schedule/Examples.lean">Read the proof</a> · <a href="/theory/#replay">Replay it</a></p>
-</section>
+<p><a href="/stores/#pilot">What would it take to cross the line?</a></p>
+</article>
+</div>
+
+<div class="heading" id="video">
+<h2>Video decoding</h2>
+<span class="lbl">Proposals · no open challenges</span>
+</div>
+<p class="intro">Each card targets one 8-bit decoder path, including call and return. The first two test write limits. The last two need a way to prove that arithmetic is unavoidable. <a href="/theory/#rules">Proposed rules</a></p>
+
+<div class="cards">
+<article class="card" id="prep">
+<header>
+<h3><a href="#prep">AV1 · Prepare a predictor</a></h3>
+<span class="tape managed">First pick</span>
+</header>
+<p class="cpu">Graviton5 · c9g.medium · AArch64 · SVE2</p>
+<div class="metrics">
+<div><span class="lbl">Block</span>64×64</div>
+<div><span class="lbl">Output</span>8 KiB</div>
+<div><span class="lbl">To beat</span>&gt;1.10×</div>
+</div>
+<p>With no fractional motion, multiply each pixel by 16 and pack the results as signed 16-bit samples.</p>
+<dl>
+<dt>Limit</dt><dd>Force a change every 16 bytes across the output.</dd>
+<dt>Attack</dt><dd>Mix scalar and vector stores to exceed the proposed rate.</dd>
+</dl>
+<p><a href="/stores/#prep">Why aim for 270 cycles?</a> · <a href="https://github.com/videolan/dav1d/blob/b546257f770768b2c88258c533da38b91a06f737/src/mc_tmpl.c#L63-L75">dav1d · prep_c</a></p>
+</article>
+
+<article class="card" id="vertical">
+<header>
+<h3><a href="#vertical">AV1 · Vertical prediction</a></h3>
+<span class="tape">Draft</span>
+</header>
+<p class="cpu">Graviton5 · c9g.medium · AArch64 · SVE2</p>
+<div class="metrics">
+<div><span class="lbl">Block</span>64×64</div>
+<div><span class="lbl">Top edge</span>64 B</div>
+<div><span class="lbl">To beat</span>&gt;1.10×</div>
+</div>
+<p>Copy the row above the block into all 64 rows of the destination.</p>
+<dl>
+<dt>Limit</dt><dd>Writing 4 KiB from one row of register data.</dd>
+<dt>Attack</dt><dd>Test whether repeating a row beats the rate for distinct rows.</dd>
+</dl>
+<p><a href="https://github.com/videolan/dav1d/blob/b546257f770768b2c88258c533da38b91a06f737/src/ipred_tmpl.c#L220-L230">dav1d · ipred_v_c</a></p>
+</article>
+
+<article class="card" id="half">
+<header>
+<h3><a href="#half">AV1 · Half-pixel interpolation</a></h3>
+<span class="tape">Draft</span>
+</header>
+<p class="cpu">Ryzen 9 3900XT · Zen 2 · x86-64 · AVX2</p>
+<div class="metrics">
+<div><span class="lbl">Block</span>32×32</div>
+<div><span class="lbl">Source</span>33×32</div>
+<div><span class="lbl">To beat</span>&gt;1.10×</div>
+</div>
+<p>For a horizontal half-pixel shift, average each adjacent pair of pixels, rounding up.</p>
+<dl>
+<dt>Limit</dt><dd>Every row needs one more byte than fits in a vector.</dd>
+<dt>Attack</dt><dd>Two overlapping loads and one <code>VPAVGB</code> can avoid a shuffle.</dd>
+</dl>
+<p><a href="https://github.com/videolan/dav1d/blob/b546257f770768b2c88258c533da38b91a06f737/src/mc_tmpl.c#L434-L489">dav1d · put_bilin_c</a> · <code>mx=8, my=0</code></p>
+</article>
+
+<article class="card" id="average">
+<header>
+<h3><a href="#average">AV1 · Compound average</a></h3>
+<span class="tape">Draft</span>
+</header>
+<p class="cpu">Ryzen 9 3900XT · Zen 2 · x86-64 · AVX2</p>
+<div class="metrics">
+<div><span class="lbl">Block</span>64×64</div>
+<div><span class="lbl">Inputs</span>2 × 8 KiB</div>
+<div><span class="lbl">To beat</span>&gt;1.10×</div>
+</div>
+<p>Combine two signed predictors. Compute <code>(a + b + 16) &gt;&gt; 5</code> and clip to a byte.</p>
+<dl>
+<dt>Limit</dt><dd>Can packing keep up with both input streams?</dd>
+<dt>Attack</dt><dd>Use the predictor range to stay in 16-bit lanes throughout.</dd>
+</dl>
+<p><a href="https://github.com/videolan/dav1d/blob/b546257f770768b2c88258c533da38b91a06f737/src/mc_tmpl.c#L628-L643">dav1d · avg_c</a> · <code>−5132…9212</code></p>
+</article>
+
+<article class="card" id="transform">
+<header>
+<h3><a href="#transform">H.264 · Inverse transform</a></h3>
+<span class="tape">Draft</span>
+</header>
+<p class="cpu">Ryzen 9 3900XT · Zen 2 · x86-64 · AVX2</p>
+<div class="metrics">
+<div><span class="lbl">Block</span>8×8</div>
+<div><span class="lbl">Coefficients</span>64 × i16</div>
+<div><span class="lbl">To beat</span>&gt;1.10×</div>
+</div>
+<p>Apply the integer transform, add to the prediction, clip the pixels and clear all coefficients.</p>
+<dl>
+<dt>Limit</dt><dd>Prove which dependencies survive a different factorization.</dd>
+<dt>Attack</dt><dd>Exploit sparse inputs or avoid a transpose between passes.</dd>
+</dl>
+<p><a href="https://github.com/FFmpeg/FFmpeg/blob/140fd653aed8cad774f991ba083e2d01e86420c7/libavcodec/h264idct_template.c#L69-L141">FFmpeg · ff_h264_idct8_add</a></p>
+</article>
+
+<article class="card" id="direction">
+<header>
+<h3><a href="#direction">AV1 · CDEF direction search</a></h3>
+<span class="tape">Draft</span>
+</header>
+<p class="cpu">Graviton5 · c9g.medium · AArch64 · SVE2</p>
+<div class="metrics">
+<div><span class="lbl">Block</span>8×8</div>
+<div><span class="lbl">Directions</span>8</div>
+<div><span class="lbl">To beat</span>&gt;1.10×</div>
+</div>
+<p>Find the strongest edge direction. Keep the first tie and report the score gap to the perpendicular, shifted right by ten.</p>
+<dl>
+<dt>Limit</dt><dd>How many scores must a correct search evaluate?</dd>
+<dt>Attack</dt><dd>Share partial sums or rule out directions without scoring them.</dd>
+</dl>
+<p><a href="https://github.com/videolan/dav1d/blob/b546257f770768b2c88258c533da38b91a06f737/src/cdef_tmpl.c#L238-L304">dav1d · cdef_find_dir_c</a></p>
+</article>
 </div>

@@ -1,5 +1,6 @@
 """Render the research site from this checkout: site/build OUT."""
 
+import csv
 import re
 import shutil
 import subprocess
@@ -14,7 +15,36 @@ GITHUB = "https://github.com/forever-and-ever/accelerando"
 REVISION = subprocess.check_output(
     ["git", "-C", ROOT, "rev-parse", "HEAD"], text=True
 ).strip()
-NAV = {"/": "Accelerando", "/utf8/": "UTF-8", "/theory/": "Theory"}
+NAV = {
+    "/": "Accelerando",
+    "/theory/": "Method",
+    "/stores/": "Stores",
+    "/utf8/": "UTF-8",
+}
+
+
+def race() -> str:
+    """Plot all 32 widening alternatives against each guest's own reference."""
+    with (SITE / "data/stores.csv").open() as file:
+        trials = list(csv.DictReader(file))
+    rows = []
+    for guest in "ABC":
+        times = {
+            r["variant"]: int(r["user_cycles"]) / int(r["calls"])
+            for r in trials
+            if r["guest"] == guest and r["test"] in {"reference", "rival"}
+        }
+        base = times.pop("strip_p8_u32_64")
+        rates = sorted(base / time for time in times.values())
+        if len(rates) != 32 or not 0.8 <= rates[0] <= rates[-1] <= 1.2:
+            raise ValueError(f"guest {guest}: widening trial count or plot range")
+        ticks = "".join(f'<i style="left:{250 * (r - 0.8):.3f}%"></i>' for r in rates)
+        rows.append(
+            f'<tr><th scope="row">{guest}</th><td>{rates[-1]:.4f}×</td>'
+            f'<td><span class="meter track" aria-hidden="true">'
+            f'<span class="run"></span>{ticks}</span></td></tr>'
+        )
+    return "\n".join(rows)
 
 
 def source(match: re.Match[str]) -> str:
@@ -90,6 +120,7 @@ def publish(out: Path) -> None:
             raise SystemExit(f"{out} is not a previous build")
         shutil.rmtree(out)
     shutil.copytree(SITE / "draught", out / "draught")
+    shutil.copytree(SITE / "data", out / "data")
     for name in ("press.css", "favicon.svg"):
         shutil.copyfile(SITE / name, out / name)
     (out / "CNAME").write_text(f"{HOST}\n")
@@ -97,6 +128,8 @@ def publish(out: Path) -> None:
     for route in NAV:
         name = route.strip("/") or "index"
         title, summary, body = copy(SITE / f"{name}.html")
+        if route == "/":
+            body = body.replace("<!-- widening trials -->", race())
         target = out / route.strip("/")
         target.mkdir(exist_ok=True)
         (target / "index.html").write_text(page(route, title, summary, body))

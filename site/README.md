@@ -4,6 +4,11 @@
 lines of each HTML source supply the page title and description. Links
 of the form `source:docs/library.md` resolve at the published commit.
 
+`site/Prep.lean` checks the proposed AV1 stress case. It assumes a
+limit on writes; it does not certify an implementation or a processor.
+`./check` replays it. The widening plot uses the pooled cycle totals
+in `site/data/stores.csv`, normalized to each guest’s reference.
+
 To require an author's approval before an agent edits a passage, enclose it
 in the following comments. They may also surround part of a line, the
 title or the description.
