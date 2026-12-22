@@ -39,6 +39,7 @@ import islands
 import lathe
 import maskbench
 import maskstudy
+import mixture
 import neoverse as nv
 import rate
 import recency
@@ -743,7 +744,10 @@ def main(tmp: Path) -> bool:
             if args.cohort == "reflux":
                 return reflux.score(args.samples, table=args.table)
             if args.cohort == "islands":
-                return islands.score(args.samples, table=args.table)
+                passed = islands.score(args.samples, table=args.table)
+                if args.samples is None:
+                    mixture.audit(tmp)
+                return passed
             if args.cohort == "relay":
                 return utf8study.relay_score(args.samples, table=args.table)
             if args.cohort == "leads":
@@ -1001,6 +1005,7 @@ def main(tmp: Path) -> bool:
         utf8study.compare(tmp)
         if not islands.score():
             raise ValueError("UTF-8 re-entry fails the Arrow gate")
+        mixture.audit(tmp)
         if reflux.score():
             raise ValueError("expected the multi-front reader counterexample")
         if not utf8study.relay_score():

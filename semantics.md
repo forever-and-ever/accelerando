@@ -7304,3 +7304,28 @@ In the second test a one-call separation by H28 against all H12
 explicit-request schedules with 150 reorder entries. The service
 examples test the effect of changing latency at fixed throughput;
 neither is a fit to hardware.
+
+### Sensitivity to the caller mix
+
+A secondary analysis of the recorded `islands` panel, independent
+of the original adoption gate. Use all 26 whole-array cases. Per
+implementation and launch take the middle of the 15 elapsed times
+in each case, divided by calls. Use the more expensive launch for
+the candidate and the cheaper launch for each rival, independently
+at every row. Retain exact rational nanoseconds; no pairing across
+rounds in this calculation.
+
+Let aᵢ and bᵢ be candidate and rival charges in a common unit. Test
+p ∑wᵢaᵢ ≤ q ∑wᵢbᵢ at p:q = 1:1 and 20:19. Give the caller arbitrary
+nonnegative integer weights subject only to lo·wᵢ ≤ hi·wⱼ for every
+pair, 0 ≤ lo ≤ hi and hi > 0. Common scaling covers rational priors.
+All priors are allowed at lo = 0. With L the sum of positive parts
+of p·aᵢ − q·bᵢ, and G the sum of negative magnitudes, require
+
+    hi·L ≤ lo·G.
+
+This must characterize the whole weight region, in both directions.
+The rejecting mix puts high weight on every loss and low weight
+elsewhere. A passing test also covers every actual price table
+bounded above on the candidate side and below on the rival side
+by these quotes. Only the archived medians have been enclosed.

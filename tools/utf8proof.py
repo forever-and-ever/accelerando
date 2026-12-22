@@ -37,6 +37,8 @@ PURE = (
     "Underwrite.insure",
     "Margin.weighted",
     "Margin.compete",
+    "Robust.exact",
+    "Robust.covered",
     "Joint.Pool.basin",
     "Joint.Pool.leeway",
     "Joint.Pool.Leeway.compete",
@@ -294,6 +296,7 @@ def audit(tmp: Path) -> tuple[bytes, bytes]:
         "\n".join(
             [
                 "import Accelerando.Core.Underwrite",
+                "import Accelerando.Core.Robust",
                 "import Accelerando.Schedule.Meter",
                 "import Accelerando.Results.Utf8.Switch",
                 "import Accelerando.Results.Utf8.Mosaic.Gauge",
