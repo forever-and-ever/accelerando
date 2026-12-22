@@ -7277,3 +7277,30 @@ the same nonnegative masses. A sufficient 10:11 test, with no
 additive slack, is 40D ≤ X, 49X ≤ 50Y and 20Y ≤ 21Z. Any distribution
 meeting the aggregate bounds qualifies. This test allows the clocks,
 lengths, offsets and potential bounds to vary across batches.
+
+### Release entries
+
+Treat the four annotated entry points of the adaptive image as
+one family of total implementations of the same slice contract.
+A selector may choose any member for a legal entry without changing
+the input state. It must enter at that symbol. Charge the trace of
+the selected callee; a feature check, selection code, caller and
+non-AVX2 fallback remain outside this boundary. For transfer of the
+checkpoint price require equality of the sets of executed batch
+traces at that symbol, including on malformed inputs.
+
+### Matched-price control
+
+Use the same valid 32 MiB input at address 65536 in both service
+instances. Repeat the accent page above. Hold the issue bottleneck
+at ten ticks per line with one seven-tick lane plus one of:
+
+* ten channels, each held for the entire 100-tick transit;
+* 32 channels, each held for the entire 320-tick transit.
+
+Use the H12 release entry. In the first model test pointwise sustained
+attainment and a 10000:10001 comparison for every nonempty ready batch.
+In the second test a one-call separation by H28 against all H12
+explicit-request schedules with 150 reorder entries. The service
+examples test the effect of changing latency at fixed throughput;
+neither is a fit to hardware.

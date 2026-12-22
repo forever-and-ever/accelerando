@@ -639,8 +639,13 @@ def bitmap(tmp: Path, args: argparse.Namespace) -> bool:
 def main(tmp: Path) -> bool:
     args = arguments()
     if args.command == "gauge":
+        if not args.file.is_file():
+            raise ValueError("expected a regular UTF-8 file")
+        snapshot = tmp / "input"
+        with args.file.open("rb") as source:
+            snapshot.write_bytes(source.read(32 << 20))
         build()
-        return gauge.report(args.file, args.offset, args.room, table=args.table)
+        return gauge.report(snapshot, args.offset, args.room, table=args.table)
     if args.command == "list":
         print("Time · ABI functions · level 6 or higher")
         print(

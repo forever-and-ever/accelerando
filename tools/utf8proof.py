@@ -215,6 +215,9 @@ PURE = (
     "Utf8.Switch.brakeSame",
     "Utf8.Switch.machine",
     "Utf8.Switch.charge",
+    "ISA.decode.agree",
+    "Utf8.Mosaic.release",
+    "Utf8.Mosaic.implements",
     "Utf8.Mosaic.linked",
     "Utf8.Mosaic.sweep",
     "Utf8.Mosaic.test",
@@ -265,6 +268,7 @@ CHECKED = (
     "Utf8.Switch.correct",
     "Utf8.Switch.optimum",
     "Utf8.Mosaic.correct",
+    "Utf8.Mosaic.dispatch",
     "Utf8.Mosaic.automatic",
     "Utf8.Mosaic.optimum",
     "Utf8.Mosaic.sustained",
@@ -276,6 +280,10 @@ CHECKED = (
     "Utf8.Mosaic.constant",
     "Utf8.Mosaic.stressed",
     "Utf8.Mosaic.Example.keepsPace",
+    "Utf8.Mosaic.Transit.ascii",
+    "Utf8.Mosaic.Transit.saturates",
+    "Utf8.Mosaic.Transit.finite",
+    "Utf8.Mosaic.Transit.loses",
 )
 
 
@@ -287,9 +295,9 @@ def audit(tmp: Path) -> tuple[bytes, bytes]:
             [
                 "import Accelerando.Core.Underwrite",
                 "import Accelerando.Schedule.Meter",
-                "import Accelerando.Results.Utf8.Brake.Contrast",
                 "import Accelerando.Results.Utf8.Switch",
                 "import Accelerando.Results.Utf8.Mosaic.Gauge",
+                "import Accelerando.Results.Utf8.Mosaic.Transit",
                 "import Accelerando.Results.Utf8.Planes",
                 "import Accelerando.Bounds.Exposure",
                 *(f"#print axioms Accelerando.{name}" for name in PURE + CHECKED),
@@ -498,15 +506,17 @@ def receipt(tmp: Path, export: Path | None, code: bytes) -> dict[str, object]:
     drain = transit + 12
     brake = {
         "model": dual["model"],
-        "implementation": "Accelerando.Utf8.Brake.validator",
-        "entry": "Accelerando.Utf8.Mosaic.brakeSame"
+        "implementation": "Accelerando.Utf8.Mosaic.stream"
+        if adaptive
+        else "Accelerando.Utf8.Brake.validator",
+        "entry": "Accelerando.Utf8.Mosaic.release"
         if adaptive
         else "Accelerando.Utf8.Switch.brakeSame",
         "competitor": dual["competitor"],
         "pitch": lead,
         "eligible": f"64q bytes, aligned to 64, q ≥ 512; rate P/Q ≥ 8 ticks, transit ≤ {transit}P/Q",
         "sustained": "qP/Q ticks per ready, independent fresh call, valid inputs or worst case",
-        "price": f"max(physical price, 8, transit/{transit}) ticks/line",
+        "price": f"max(service price, 8, transit/{transit}) ticks/line for this controller",
         "policy": "Cutover: service openings and resolved checkpoint failures; pay wrong-path work and resume after drain",
         "theorem": "Accelerando.Utf8.Brake.Squash.optimum",
         "serial": f"≤ (q+{drain})P/Q for one call, charging abandoned hints",
@@ -532,6 +542,20 @@ def receipt(tmp: Path, export: Path | None, code: bytes) -> dict[str, object]:
         "reduction": PURE,
         "native_replay": CHECKED,
         "extra_axiom": NATIVE,
+        **(
+            {
+                "selector": "Accelerando.Utf8.Mosaic.dispatch",
+                "control": {
+                    "theorem": "Accelerando.Utf8.Mosaic.Transit",
+                    "input": "32 MiB valid, aligned 64; 48 U+00E9 then 4000 spaces per 4 KiB",
+                    "service": "10 ticks/line in each model",
+                    "transit_100": "H12 ≤ 1.0001 × every rival for every nonempty ready batch",
+                    "transit_320": "H28 beats every explicit H12 schedule by >10% at 150 reorder entries",
+                },
+            }
+            if adaptive
+            else {}
+        ),
         "symbols": {
             **({BRAKE: brake} if live else {DUAL: dual} if len(code) > 1362 else {}),
             **(
@@ -562,8 +586,11 @@ def receipt(tmp: Path, export: Path | None, code: bytes) -> dict[str, object]:
                             "implementation": "Accelerando.Utf8.Mosaic.auto",
                             "theorem": "Accelerando.Utf8.Mosaic.optimal",
                             "competitor": "Accelerando.Utf8.Mosaic.Rival",
-                            "eligible": "Profile at spacing s, peak B, N physical 64-byte lines, N ≥ 4(B+226), (W−33)s ≥ 2(B+226)",
+                            "eligible": "Profile at integral spacing s ≥ 2 (≥ 3 unless 32-byte aligned), peak B, N physical 64-byte lines, N ≥ 4(B+226), (W−33)s ≥ 2(B+226)",
                             "sustained": "sN ticks per independent valid call; initial transit + 32s + B + 245 once",
+                            "spread": "Mosaic.spread: bounded cumulative calendar deficit iff sustained comparison against the relaxation",
+                            "stress": "Mosaic.stressed: ≤ 1.10 × at ≤2.5% startup, ≤2% rejected cost and ≤5% aggregate service disadvantage on accepted work",
+                            "transfer": "reflux failed against multi-front readers",
                             "example": "Mosaic.Example.keepsPace: 8196 ticks for unaligned 128 KiB; W=179, s=4, fill=450",
                         }
                     }
@@ -587,12 +614,13 @@ def receipt(tmp: Path, export: Path | None, code: bytes) -> dict[str, object]:
 
 
 def report(code: bytes) -> None:
+    adaptive = sha256(code).hexdigest() == ADAPTIVE
     print("UTF-8 · Linux x86-64 AVX2 · all lengths · Zen 2 weir-v1 model ticks")
     print(
         f"  {RAW}: fresh 64q bytes, aligned 64, q ≥ 80: qL/H per call (H ≤ 16, L ≥ 9H)"
     )
     print(f"  {AUTO}: hot 512m ASCII bytes, aligned 32, m ≥ 1: 8m + ½ per call")
-    if sha256(code).hexdigest() == ADAPTIVE:
+    if adaptive:
         print(
             f"  {AUTO}: sequential circular supply, Profile-qualified: s ticks per line"
         )
@@ -604,5 +632,9 @@ def report(code: bytes) -> None:
         print(
             f"  {name}: fresh 64q bytes, aligned 64, q ≥ 512: qP/Q per call (P ≥ 8Q, transit ≤ {transit}P/Q)"
         )
-    print("  Sustained rates. The physical random-chain calibration failed.")
+    print("  Sustained rates. The random-chain calibration failed.")
+    if adaptive:
+        print(
+            "  The sequential bandwidth assumption failed against multi-front readers."
+        )
     print(f"  Native Lean LRAT replay · DIMACS sha256 {QUERY}")

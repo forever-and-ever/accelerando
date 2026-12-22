@@ -29,8 +29,8 @@ import Accelerando.Results.Raid5.Spill
 import Accelerando.Results.Salvo.Receipt
 import Accelerando.Results.Sieve.Receipt
 import Accelerando.Results.Turn.Receipt
-import Accelerando.Results.Utf8.Brake.Contrast
 import Accelerando.Results.Utf8.Mosaic.Gauge
+import Accelerando.Results.Utf8.Mosaic.Transit
 import Accelerando.Results.Utf8.Planes
 import Accelerando.Results.Utf8.Switch
 import Accelerando.Results.Widen.Receipt

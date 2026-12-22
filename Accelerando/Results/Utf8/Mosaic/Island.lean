@@ -70,12 +70,15 @@ private theorem stream (i m : Nat) (even : i%2 = 0) :
       show page (i+1) = 32 by rw [page,if_neg (by omega)]]
     exact .one (by decide) (.one (by decide) rest)
 
+theorem pageValid (m : Nat) : Valid (Stencil.block (2*m) page) := by
+  simpa only [Nat.zero_add] using stream 0 m rfl
+
 theorem accepted : Accept field := by
   unfold Accept answer
   rw [if_pos]
   change Valid (Stencil.block 131072 (content field))
   rw [text]
-  simpa only [Nat.zero_add] using stream 0 65536 rfl
+  exact pageValid 65536
 
 theorem scattered : isolated (content field) (Slice.size field) := by
   rw [text]
