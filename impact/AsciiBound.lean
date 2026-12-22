@@ -33,7 +33,8 @@ theorem minCycles {base c : Nat} (offset : base % 32 = 16)
       simpa only [sector, Accelerando.sector, Nat.mul_comm 32 k] using congrFun (same k h) i
     exact ((agrees _).mp (by simp [allAscii])).trans
       ((agrees _).mp (identical.mp (by simp [allAscii]))).symm
-  simp [d, Accelerando.Scan.asciiBasis, Accelerando.Scan.basis, Accelerando.sectors] at paid
+  change (Accelerando.sectors 32 base 4096).length ≤ 2*c at paid
+  simp [Accelerando.sectors] at paid
   omega
 
 end Ascii
