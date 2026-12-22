@@ -5,5 +5,6 @@
   "region": "us-east-1",
   "sha256": "fc995c54ef8c19015b6343557fdeed94a22f7e65888ddf5ead57a0ca33aba70a",
   "name": "al2023-ami-2023.12.20261219.0-kernel-6.18-arm64",
-  "rows": 576
+  "rows": 576,
+  "samples_sha256": "9e9babfae0567ca82c12ea84063044f4851ac26c457a74216fa162ed3a2a4973"
 }
