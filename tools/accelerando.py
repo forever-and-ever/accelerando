@@ -676,7 +676,11 @@ def main(tmp: Path) -> bool:
     targets = ("Historical",) if args.command == "check" else ()
     build(*targets)
     if getattr(args, "result", None) == "utf8":
-        code = utf8proof.certify(tmp, getattr(args, "elf", None))
+        code = utf8proof.certify(
+            tmp,
+            getattr(args, "elf", None),
+            archive=args.command == "probe" and args.cohort == "leads",
+        )
         if args.command == "probe":
             utf8study.locked()
             binary = tmp / "worker"

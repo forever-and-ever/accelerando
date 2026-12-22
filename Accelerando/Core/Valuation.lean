@@ -173,5 +173,50 @@ theorem excludes (start goal : X → Bool) (K : Nat)
   rw [init x s,last y g] at this
   omega
 
+/-- Reverse the observation direction, not the currency. A bound on
+    future deficits becomes a bound on accumulated debt. -/
+def reverse (e : Move X) : Move X := fun x y w c => e y x w c
+
+theorem Path.reverse (p : Path e x y w c) : Path e.reverse y x w c := by
+  induction p with
+  | empty => exact .empty _
+  | @step x y z w c u v h _ ih =>
+    have one : Path e.reverse y x w c := Path.step (e:=e.reverse) (x:=y) (y:=x) h (.empty _)
+    rw [Nat.add_comm w,Nat.add_comm c]
+    exact ih.link one
+
+theorem bursts {peak : Nat} :
+    (∀ ⦃x y w c⦄, Path e x y w c → w ≤ c+peak) ↔
+    ∃ u : X → Nat, (∀ x, u x ≤ peak) ∧ (∀ ⦃x y w c⦄, e x y w c → u x+w ≤ u y+c) := by
+  constructor
+  · intro ok
+    have safe : Safe e.reverse (fun _ => 0) (fun _ => peak) :=
+      fun _ _ _ _ p => ok p.reverse
+    obtain ⟨u,⟨paid,limit⟩,_⟩ := safe.least
+    exact ⟨u,fun i => (limit i).2,fun x y w c h => by have := @paid y x w c h; omega⟩
+  rintro ⟨u,bounded,paid⟩ x y w c p
+  have ok : Funds e.reverse u :=
+    fun x y w c h => by have := @paid y x w c h; omega
+  have := ok.path p.reverse
+  have := bounded y
+  omega
+
+/-- Project any inductive bound on running debt to a scalar
+    Lyapunov function. A transition may forget its entire history. -/
+theorem compress {peak : Nat} (inv : X → Nat → Prop)
+    (reset : ∀ x, inv x 0) (cap : ∀ x k, inv x k → k ≤ peak)
+    (advance : ∀ ⦃x y w c⦄, e x y w c → ∀ k, inv x k → ∃ j, inv y j ∧ k+w ≤ j+c) :
+    ∃ u : X → Nat, (∀ x, u x ≤ peak) ∧ (∀ ⦃x y w c⦄, e x y w c → u x+w ≤ u y+c) := by
+  apply bursts.mp
+  intro x y w c path
+  suffices ∀ k, inv x k → k+w ≤ c+peak by simpa using this 0 (reset x)
+  induction path with
+  | empty => intro k h; simpa using cap _ _ h
+  | step edge _ ih =>
+    intro k h
+    obtain ⟨j,after,paid⟩ := advance edge _ h
+    have := ih j after
+    omega
+
 end Move
 end Accelerando

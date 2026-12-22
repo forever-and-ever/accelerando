@@ -51,6 +51,33 @@ private theorem source {ks t} {p : Plan R} (m : (Probe.demand ks,t) ∈ Station.
   obtain ⟨v,hv,rfl⟩ := List.mem_map.mp right
   exact ⟨⟨_,hx,by simpa [eq_comm] using probe⟩,_,hv,rfl⟩
 
+omit [DecidableEq G] [DecidableEq R] in
+theorem issued {z : Tile G R} {ks : List Nat} {d : Nat}
+    (pathEq : path z = Station.core xs) (done : Done (plan z) d)
+    (log : s.Holds (Station.log xs (plan z)))
+    {x} (hit : x ∈ xs) (read : x.probe = .demand ks) :
+    ∀ k ∈ ks, s.clock.atTick (k+1) ≤ d := by
+  have size : (Station.marks xs).length = ((plan z).map Slot.start).length := by
+    have := congrArg List.length pathEq
+    simp only [path,Station.core,List.length_map] at this
+    simp [Station.marks,plan,List.length_flatMap,List.map_const',List.sum_replicate_nat,this]
+  have member : Probe.demand ks ∈ Station.marks xs :=
+    List.mem_flatMap.mpr ⟨_,hit,by simp [read]⟩
+  obtain ⟨i,hi,eq⟩ := List.mem_iff_getElem.mp member
+  have count : i < ((plan z).map Slot.start).length := by omega
+  let t := ((plan z).map Slot.start)[i]
+  have tick : t ∈ (plan z).map Slot.start := List.getElem_mem count
+  have stamp : (Probe.demand ks,t) ∈ Station.log xs (plan z) := by
+    refine List.mem_filter.mpr ⟨List.mem_iff_getElem.mpr ⟨i,?_,?_⟩,rfl⟩
+    · rw [List.length_zip];omega
+    rw [List.getElem_zip,eq]
+  intro k mem
+  have := (log _ _ stamp _ mem).1
+  obtain ⟨v,hv,time⟩ := List.mem_map.mp tick
+  have final := done v hv
+  unfold Slot.finish at final
+  omega
+
 /-- Charge a block at any price covering its core schedule. The
     residence test need only cover the paid work, not any trailing idle. -/
 theorem segment {price : Nat}

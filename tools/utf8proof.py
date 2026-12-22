@@ -222,6 +222,27 @@ PURE = (
     "Utf8.Mosaic.brakeSame",
     "Utf8.Mosaic.traced",
     "Utf8.Mosaic.charge",
+    "Move.bursts",
+    "Move.compress",
+    "Joint.Scoreboard.Fare.loop",
+    "Joint.Scoreboard.Fare.shrink",
+    "Joint.Spool.procession",
+    "Joint.Cadence.intake",
+    "X86.Vex.observed",
+    "Zen2.Weir.observed",
+    "Utf8.Mosaic.Budget.scheduled",
+    "Utf8.Mosaic.envelope",
+    "Utf8.Mosaic.floor",
+    "Utf8.Mosaic.attain",
+    "Utf8.Mosaic.Witness.service",
+    "Utf8.Mosaic.reserveTicket",
+    "Utf8.Mosaic.bursts",
+    "Utf8.Mosaic.spaced",
+    "Utf8.Mosaic.slow",
+    "Utf8.Mosaic.narrow",
+    "Utf8.Mosaic.anywhere",
+    "Utf8.Mosaic.Example.accepted",
+    "Utf8.Mosaic.Example.feasible",
 )
 CHECKED = (
     "Utf8.mismatch.unsat",
@@ -236,10 +257,16 @@ CHECKED = (
     "Utf8.Mosaic.correct",
     "Utf8.Mosaic.automatic",
     "Utf8.Mosaic.optimum",
+    "Utf8.Mosaic.sustained",
+    "Utf8.Mosaic.optimal",
+    "Utf8.Mosaic.deadline",
+    "Utf8.Mosaic.within",
+    "Utf8.Mosaic.mixed",
+    "Utf8.Mosaic.Example.keepsPace",
 )
 
 
-def audit(tmp: Path) -> bytes:
+def audit(tmp: Path) -> tuple[bytes, bytes]:
     source = tmp / "Utf8.lean"
     cnf, proof = tmp / "utf8.cnf", tmp / "utf8.lrat"
     source.write_text(
@@ -249,7 +276,7 @@ def audit(tmp: Path) -> bytes:
                 "import Accelerando.Schedule.Meter",
                 "import Accelerando.Results.Utf8.Brake.Contrast",
                 "import Accelerando.Results.Utf8.Switch",
-                "import Accelerando.Results.Utf8.Mosaic.Bridge",
+                "import Accelerando.Results.Utf8.Mosaic.Island",
                 "import Accelerando.Results.Utf8.Planes",
                 "import Accelerando.Bounds.Exposure",
                 *(f"#print axioms Accelerando.{name}" for name in PURE + CHECKED),
@@ -292,7 +319,7 @@ def audit(tmp: Path) -> bytes:
     extended = bytes(json.loads(adaptive))
     if sha256(extended).hexdigest() != ADAPTIVE:
         raise ValueError("adaptive image changed")
-    return extended
+    return extended, codes[28]
 
 
 def reach(k: int) -> int:
@@ -426,12 +453,12 @@ def exercise(tmp: Path, code: bytes) -> None:
     run([*BULK, exe], check=True, stdout=sys.stderr)
 
 
-def certify(tmp: Path, elf: Path | None = None) -> bytes:
-    code = audit(tmp)
+def certify(tmp: Path, elf: Path | None = None, *, archive: bool = False) -> bytes:
+    code, control = audit(tmp)
     if elf is not None:
         return wire(linked(elf, code))
     exercise(tmp, code)
-    return code
+    return control if archive else code
 
 
 def receipt(tmp: Path, export: Path | None, code: bytes) -> dict[str, object]:
@@ -515,6 +542,21 @@ def receipt(tmp: Path, export: Path | None, code: bytes) -> dict[str, object]:
                 "serial": "≤ 1.10 × at ≥32 KiB mean and ≤5% of bytes in malformed calls",
             },
             AUTO: {
+                **(
+                    {
+                        "buffered": {
+                            "model": "weir-v1 core + ideal sequential supply, offline",
+                            "implementation": "Accelerando.Utf8.Mosaic.auto",
+                            "theorem": "Accelerando.Utf8.Mosaic.optimal",
+                            "competitor": "Accelerando.Utf8.Mosaic.Rival",
+                            "eligible": "Profile at spacing s, peak B, N physical 64-byte lines, N ≥ 4(B+226), (W−33)s ≥ 2(B+226)",
+                            "sustained": "sN ticks per independent valid call; initial transit + 32s + B + 245 once",
+                            "example": "Mosaic.Example.keepsPace: 8196 ticks for unaligned 128 KiB; W=179, s=4, fill=450",
+                        }
+                    }
+                    if adaptive
+                    else {}
+                ),
                 "model": "zen2/weir-v1",
                 "implementation": "Accelerando.Utf8.Mosaic.auto"
                 if adaptive
@@ -538,6 +580,9 @@ def report(code: bytes) -> None:
     )
     print(f"  {AUTO}: hot 512m ASCII bytes, aligned 32, m ≥ 1: 8m + ½ per call")
     if sha256(code).hexdigest() == ADAPTIVE:
+        print(
+            f"  {AUTO}: sequential circular supply, Profile-qualified: s ticks per line"
+        )
         print(f"  {MOSAIC}: 128-byte probes with 256-byte validation on re-entry")
     if len(code) > 1362:
         lead = pitch(code)

@@ -7149,7 +7149,7 @@ start and duration constraints, the resource invoice including overlaps,
 register readiness and the exact job count.
 
 Write x for the byte position relative to the slice, r(x) for its line
-rank, and F(x) ≥ A(r(x)+32) be any nondecreasing timestamp. A potential u(x) ≥ 0 is only needed at
+rank, and let F(x) ≥ A(r(x)+32) be any nondecreasing timestamp. A potential u(x) ≥ 0 is only needed at
 x = 64 mod 128, with x ≥ 320. Use zero elsewhere. The following are
 sufficient for a deadline D including retirement:
 
@@ -7187,3 +7187,39 @@ be F(0)+sN. A decreasing delay of F relative to the service clock can
 absorb the constant end allowance without a per-call tax. In a finite
 serial test keep the startup and the last retirement. The argument
 does not identify fixed service spacing with measured clock cycles.
+
+A constant-price instance takes s ≥ 2 (wide: ≥ 3), a peak B and
+M = B+226. Use at least 4M input lines and (W−33)s ≥ 2M with
+W ≥ 33. Set F(x) = A(r(x)+32) + max(0,M−⌊r(x)/4⌋). Allow one
+potential value per 128-byte cell through the active grid; lower
+bounds on the rise of F over 256 and 384 bytes are 4s−1 and 6s−2.
+Consequently the relative budget check is independent of absolute
+placement, except for the alignment profile. The exact sustained
+charge is s per input line, the once-per-batch allowance is the
+initial transit plus 32s+M+19 ticks.
+
+View the budget as a graph of cell indices. From each eligible i,
+always include i→i+2 with work c+3 and funding 4s. A high byte in
+the first probe with carry adds an edge i→i+2 with work 81 and
+funding 4s. A high byte in the second probe with its preceding
+32 bytes adds i→i+3 with work 82 and funding 6s. No path in this
+graph may spend more than its funding plus B. This is equivalent to
+existence of a potential with peak B. The graph admits extra paths;
+the equivalence concerns the budget test, not machine optimality.
+
+For example, allow any cluster of high bytes with at most 96
+bytes of separation from first to last, with a distance of at
+least 4000 between different clusters. This suffices at s=3,
+B=69 for 32-byte aligned slices and at s=4, B=65 regardless of
+alignment. A checked instance has 48 copies of U+00E9 followed
+by 4000 spaces every 4 KiB, starting 13 bytes into a line.
+At 128 KiB, s=4, W=179, initial transit 12, pay 8196 ticks per
+ready invocation plus 450 once. For a single invocation retain
+that 450. With no restriction on density s=21, B=0 suffices.
+
+For a given profile, accepted batches are within 1.10 of the
+relaxation in one finite run when the cost through the last fill
+is at least ten times the additive charge excluding initial transit.
+For mixed batches allow 5% of lines in arbitrary rejections if that
+charge is at most 4.5% of the running line price and all calls fit
+the profile. No timing guarantee on short slices follows.
