@@ -7223,3 +7223,34 @@ is at least ten times the additive charge excluding initial transit.
 For mixed batches allow 5% of lines in arbitrary rejections if that
 charge is at most 4.5% of the running line price and all calls fit
 the profile. No timing guarantee on short slices follows.
+
+### Prospective transfer test: reflux
+
+For a given file, offset and W, the critical spacing is the least
+integral s in 2…21 meeting the buffered profile. Compute the least
+peak by a forward scan. Include length and room requirements. No
+passing spacing is possible below 904 lines under this profile.
+
+Keep high-byte volume fixed. For 256 KiB, 4 MiB and 24 MiB, plant
+one 96-byte accent per 64 tiles of 256 bytes, grouped into bursts of
+1, 2, 4, 8 or 16 consecutive tiles; include a plain control. Also
+test the literal unaligned 128 KiB example and a mixed 2 MiB stressor
+with short irregular runs. Use ordinary pages, repeated buffers,
+fifteen shuffled rounds, two launches in opposite case order. Allow a
+warm-up per arm. Keep the Rust call boundary.
+
+Test the extra physical hypothesis that the validator keeps pace
+with plain sequential reads. Define the sequential price as the
+better median user cycles per line of two single-front XOR loops.
+Take the best of those and two-, four-, eight-front and hinted XOR
+as the comparison price. Neither price is a proved hardware limit.
+At W=256 and W=512 separately, score cells where the sequential
+price is at least the critical spacing. Require nonempty sets,
+multiplicative error at most 1.20 against the sequential price,
+and at most 1.10 times the comparison price in each eligible cell
+of both launches. Count sequential price disadvantages over 5%.
+Use the full matrix, without eligibility filtering, for elapsed
+time comparisons against validators (median same-round ratios
+then geometric mean). This deliberately tests an extrapolation:
+independent constant supply need not describe a real prefetcher,
+and an integral spacing need not describe its measured rate.

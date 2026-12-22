@@ -243,6 +243,11 @@ PURE = (
     "Utf8.Mosaic.anywhere",
     "Utf8.Mosaic.Example.accepted",
     "Utf8.Mosaic.Example.feasible",
+    "Utf8.Mosaic.Gauge.linear",
+    "Utf8.Mosaic.Gauge.exact",
+    "Utf8.Mosaic.Gauge.capacity",
+    "Utf8.Mosaic.Gauge.cached",
+    "Utf8.Mosaic.Gauge.admits",
 )
 CHECKED = (
     "Utf8.mismatch.unsat",
@@ -276,7 +281,7 @@ def audit(tmp: Path) -> tuple[bytes, bytes]:
                 "import Accelerando.Schedule.Meter",
                 "import Accelerando.Results.Utf8.Brake.Contrast",
                 "import Accelerando.Results.Utf8.Switch",
-                "import Accelerando.Results.Utf8.Mosaic.Island",
+                "import Accelerando.Results.Utf8.Mosaic.Gauge",
                 "import Accelerando.Results.Utf8.Planes",
                 "import Accelerando.Bounds.Exposure",
                 *(f"#print axioms Accelerando.{name}" for name in PURE + CHECKED),

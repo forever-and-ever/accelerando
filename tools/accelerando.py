@@ -26,6 +26,7 @@ import factory
 import fold
 import forge
 import forgestudy
+import gauge
 import graviton
 import headroom
 import hedge
@@ -41,6 +42,7 @@ import maskstudy
 import neoverse as nv
 import rate
 import recency
+import reflux
 import rust
 import salvo
 import sieve
@@ -115,6 +117,15 @@ def arguments() -> argparse.Namespace:
     )
     emit.add_argument("--json", action="store_true")
     emit.add_argument("output", type=Path, metavar="NEW.S")
+    profile = commands.add_parser(
+        "gauge", help="check buffered UTF-8 timing eligibility"
+    )
+    profile.add_argument("file", type=Path)
+    profile.add_argument("--offset", type=int, default=0, help="address modulo 64")
+    profile.add_argument(
+        "--room", type=int, required=True, help="resident 64-byte lines"
+    )
+    profile.add_argument("--table", action="store_true")
     history = commands.add_parser(
         "history", help="test store-history predictions for repeated XOR loops"
     )
@@ -249,6 +260,8 @@ def arguments() -> argparse.Namespace:
         elif name == "measure":
             cmd.add_argument("measure", type=Path, metavar="NEW.tsv")
     args = parser.parse_args()
+    if args.command == "gauge":
+        return args
     if args.command == "emit":
         if args.result == "cascade" and (args.op is None) != (args.words is None):
             parser.error("specify --op and --words together")
@@ -625,10 +638,13 @@ def bitmap(tmp: Path, args: argparse.Namespace) -> bool:
 
 def main(tmp: Path) -> bool:
     args = arguments()
+    if args.command == "gauge":
+        build()
+        return gauge.report(args.file, args.offset, args.room, table=args.table)
     if args.command == "list":
         print("Time · ABI functions · level 6 or higher")
         print(
-            "utf8  zen2/weir-v1 + sluice  crates/utf8/src/{avx2,brake}.S  hot ASCII and fresh bytes"
+            "utf8  zen2/weir-v1  crates/utf8/src  hot ASCII, buffered and fresh streams"
         )
         print(f"braid  {braidstudy.MODEL}  emit braid  AAPCS64  32-byte patterns")
         print(f"lathe  {lathe.MODEL}  crates/widen/src/lathe.S  ≥16 sectors, aligned")
@@ -684,7 +700,9 @@ def main(tmp: Path) -> bool:
         if args.command == "probe":
             utf8study.locked()
             binary = tmp / "worker"
-            if args.cohort == "islands":
+            if args.cohort == "reflux":
+                reflux.build(tmp, binary, code)
+            elif args.cohort == "islands":
                 islands.build(tmp, binary, code)
             elif args.cohort == "relay":
                 utf8study.relay.locked()
@@ -717,6 +735,8 @@ def main(tmp: Path) -> bool:
                 utf8bench.build(tmp, binary, code)
             copy_probe(binary, args.output)
         elif args.command == "validate":
+            if args.cohort == "reflux":
+                return reflux.score(args.samples, table=args.table)
             if args.cohort == "islands":
                 return islands.score(args.samples, table=args.table)
             if args.cohort == "relay":
