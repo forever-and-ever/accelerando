@@ -7101,3 +7101,89 @@ each choice between probing and finishing. RSI holds end−704 and
 R8 holds end−64. The probe advances RDI before reading and a
 second-group hit advances it another 128. All reads, including
 those on rejected inputs, remain within the slice.
+
+### Buffered service
+
+A timing instance between the L1 and explicit-request experiments.
+Use one System V call to the adaptive entry with arbitrary initial
+alignment and length ≥512. Count setup, all dynamically reached work
+and return. Use the same weir-v1 jobs and ports, ideal control prediction,
+and retire in order on a straight clock 19 ticks after rename, up to
+five instructions per tick. The input alone starts outside the core.
+Constants, stack and return link are hot.
+
+Number the physical 64-byte input lines from zero, starting with the
+line containing the first byte. A supply calendar A gives deadlines in
+ticks for successive lines. A(0) includes initial transit. By t at
+most i distinct lines may be observed if t < A(i+1). A sequential
+reader may take line i into a W-line circular buffer at A(i+1). It can
+issue any demand hitting that line from then until just before
+A(i+1+W), with no extra service for a repeat. The window is on the
+issue of the load; subsequent execution uses its captured bytes. After
+the last line, extend the calendar for eviction accounting. Hints do
+not confer additional bandwidth. Mark every charged line on a split
+load. This is a continuously supplied stream with a finite lookahead;
+it assumes a separate engine can keep up, not that a particular CPU
+prefetcher will do so. W limits residence, not total input length.
+
+Grant the rival arbitrary access order, permanent retention and free
+computation, including prediction of control but not of unobserved
+data. On a valid input it must distinguish changing any single byte to
+FF with the rest of the caller fixed, hence pay through the last line.
+Compare the same calendar, initial state and input. A proved upper
+bound requires an attainable core schedule with demand times extracted
+from the same jobs as the executed machine trace. The scheduler may
+know the path; this experiment targets offline schedules.
+
+A sufficient certificate can overreserve execution resources and
+latency without changing rename groups or producers. The actual plan
+must still pay the exact jobs. Concatenate intervals at drained
+boundaries. Registers retain their values, but no readiness or port
+obligation survives the boundary. Retirement can overlap it.
+
+Use two alignment profiles. Narrow requires a 32-byte aligned base.
+Wide allows any base. In either profile the clamped last guard, dense
+validation and tail may charge every data load as split. A generator
+can propose arbitrary calendars; the kernel checks rename order, all
+start and duration constraints, the resource invoice including overlaps,
+register readiness and the exact job count.
+
+Write x for the byte position relative to the slice, r(x) for its line
+rank, and F(x) ≥ A(r(x)+32) be any nondecreasing timestamp. A potential u(x) ≥ 0 is only needed at
+x = 64 mod 128, with x ≥ 320. Use zero elsewhere. The following are
+sufficient for a deadline D including retirement:
+
+* F(x)+226+u(x) ≤ D−19 and ≤ A(r(x)+W−1) through the slice.
+* Advancing F by 512 bytes supplies at least 2c+5 ticks, where c is
+  4 in narrow and 8 in wide.
+* For every eligible probe (the above grid with x+448 ≤ length),
+  F+u must increase by at least c+2 to x+256. If any sign bit is
+  set in [x−32,x+128), require at least 80 instead. If one is
+  set in [x+96,x+256), require at least 80 to x+384 as well.
+
+Only constraints at possible boundaries matter. Ignoring a possible
+branch outcome needs proof; requiring every outcome is safe. A run
+of seven clean tiles retires its shared timing overhead out of the
+two extra ticks per tile. For shorter runs a single tail allowance
+of 14 ticks suffices. A dirty tile costs at most 64 plus two for the
+next branch. The potential can rise when validation falls behind and
+fall again as clear spans recover. Its peak controls the buffer needed,
+not its integral or the cumulative number of non-ASCII bytes.
+
+For a batch, lines are distinct (call, line) pairs, even if two
+buffers would have the same numerical address. Make independent
+inputs available from tick zero. Supply the slices in call order,
+with the next slice taking over the unused slots of the same circular
+buffer; extend each local clock through overwrites by later slices.
+The aspirant must pay for the whole service prefix. Rivals may
+reorder, speculate, retain and fuse without restriction subject to
+the same information and supply limits.
+
+With fixed spacing s and N input lines, exact sustained price sN
+requires a core interval of only sN ticks including setup and the
+terminal path. Retirement can cross the boundary. Use the initial
+slack F(0) as a common startup cost and require the core deadline to
+be F(0)+sN. A decreasing delay of F relative to the service clock can
+absorb the constant end allowance without a per-call tax. In a finite
+serial test keep the startup and the last retirement. The argument
+does not identify fixed service spacing with measured clock cycles.
