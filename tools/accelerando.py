@@ -41,6 +41,9 @@ import maskbench
 import maskstudy
 import mixture
 import neoverse as nv
+import portstudy
+import prep
+import prepstudy
 import rate
 import recency
 import reflux
@@ -166,6 +169,7 @@ def arguments() -> argparse.Namespace:
                     "crucible",
                     "lathe",
                     "braid",
+                    "prep",
                 )
             )
         if proof:
@@ -197,6 +201,9 @@ def arguments() -> argparse.Namespace:
             )
         if name == "probe":
             cmd.add_argument(
+                "--dav1d", type=Path, help="dav1d 1.5.3 source for prep controls"
+            )
+            cmd.add_argument(
                 "--target",
                 choices=[*nv.CORES, "zen2", *braidstudy.DEPTHS],
                 required=True,
@@ -205,6 +212,7 @@ def arguments() -> argparse.Namespace:
                 "--cohort",
                 choices=[
                     graviton.PILOT,
+                    *prepstudy.COHORTS,
                     "anchor",
                     "lapse",
                     *nv.SUITES,
@@ -243,6 +251,7 @@ def arguments() -> argparse.Namespace:
             cmd.add_argument(
                 "--cohort",
                 choices=[
+                    *prepstudy.COHORTS,
                     "sonar",
                     "hammer",
                     "battery",
@@ -271,6 +280,27 @@ def arguments() -> argparse.Namespace:
             parser.error("--profile selects one --op and --words combination")
         return args
     cohort = getattr(args, "cohort", None)
+    if getattr(args, "result", None) == "prep":
+        if (
+            args.target not in (None, "neoverse-v3")
+            or getattr(args, "scope", None) == "region"
+            or any(
+                getattr(args, f, None) is not None
+                for f in ("bytes", "op", "panel", "clock", "model", "export_query")
+            )
+            or (cohort and cohort not in prepstudy.COHORTS)
+        ):
+            parser.error("prep uses the neoverse-v3 function contract")
+        args.cohort = cohort or "panel"
+        if args.command == "probe" and (args.dav1d is not None) != (
+            args.cohort in ("panel", "pressure")
+        ):
+            parser.error(
+                "--dav1d PATH is required only for prep panel and pressure probes"
+            )
+        return args
+    if getattr(args, "dav1d", None) or cohort in prepstudy.COHORTS:
+        parser.error("use prep with --dav1d or this cohort")
     if getattr(args, "result", None) == "utf8":
         if (
             args.target not in (None, "zen2")
@@ -650,6 +680,7 @@ def main(tmp: Path) -> bool:
         return gauge.report(snapshot, args.offset, args.room, table=args.table)
     if args.command == "list":
         print("Time · ABI functions · level 6 or higher")
+        print("prep  neoverse-v3/cast-v1 + kiln-v1  kernels/prep/prep.S  AV1 64×64")
         print(
             "utf8  zen2/weir-v1  crates/utf8/src  hot ASCII, buffered and fresh streams"
         )
@@ -698,6 +729,22 @@ def main(tmp: Path) -> bool:
         rust.gate("verify")
     targets = ("Historical",) if args.command == "check" else ()
     build(*targets)
+    if getattr(args, "result", None) == "prep":
+        if args.command == "probe":
+            path = prep.probe(tmp, args)
+            copy_probe(path, args.output)
+            print(f"{args.output}  SHA-256 {sha256(path.read_bytes()).hexdigest()}")
+            return True
+        if args.command == "validate":
+            return prepstudy.validate(args.cohort, args.samples, table=args.table)
+        result = prep.certify(tmp, getattr(args, "elf", None))
+        if getattr(args, "json", False):
+            print(json.dumps(result, indent=2))
+        else:
+            print("prep64  AAPCS64 function  140 bytes  1058 instructions")
+            print("Independent calls: cast-v1 256 ticks, kiln-v1 2304/8 = 288 ticks")
+            print("A64 projection assumed. Hardware tests: validate prep")
+        return True
     if getattr(args, "result", None) == "utf8":
         code = utf8proof.certify(
             tmp,
@@ -1002,6 +1049,7 @@ def main(tmp: Path) -> bool:
     if proof.receipt() != json.loads((EVIDENCE / "raid5.json").read_text()):
         raise ValueError("receipt does not match evidence/raid5.json")
     if args.command == "check":
+        prep.replay(tmp)
         utf8proof.certify(tmp)
         utf8study.compare(tmp)
         if not islands.score():
@@ -1041,6 +1089,7 @@ def main(tmp: Path) -> bool:
         for run_x86 in indexstudy.replay(lathe.certify(tmp)):
             run_x86.report()
         proof = crucible.certify(tmp)
+        portstudy.replay(tmp, proof)
         for host in forgestudy.replay(tmp, proof):
             host.report()
         for trial in headroom.replay(proof):

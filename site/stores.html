@@ -4,7 +4,7 @@ An AV1 prediction block and an integer conversion both produce 8 KiB. A conditio
 <p class="lead">An AV1 decoder and an integer conversion have something in common: the caller needs a new 8 KiB array on return. Can that obligation alone rule out a 10% speedup?</p>
 <div class="spread">
 <section id="prep">
-<h2>Proposed · AV1 predictor preparation</h2>
+<h2>AV1 · The 270-cycle target</h2>
 <p><a href="/#prep">Graviton5 · 64×64 · 8-bit luma</a></p>
 <p>To combine predictions from two reference frames, dav1d can first prepare a temporary plane for each. With <a href="https://github.com/videolan/dav1d/blob/b546257f770768b2c88258c533da38b91a06f737/src/mc_tmpl.c#L533-L586">integer motion and no scaling</a>, each input byte <code>x</code> becomes the 16-bit value <code>16x</code>. The extra four bits let later stages retain fractions.</p>
 <h3>Force 512 changes</h3>
@@ -26,7 +26,7 @@ An AV1 prediction block and an integer conversion both produce 8 KiB. A conditio
 <p>That’s at least <code>246.15</code> cycles per block. If the reference averages at most <code>270</code>, a win requires less than <code>245.46</code>. The two intervals don’t meet.</p>
 <p><a href="source:site/Prep.lean">Lean proof of the conditional margin</a></p>
 <pre>lean site/Prep.lean</pre>
-<p>The proof checks the byte count and the inequality. The store limit is a hypothesis. There’s no decoder timing yet, and ordinary video need not change all 512 marks.</p>
+<p>The proof checks the byte count and the inequality. The store limit is a hypothesis. The <a href="/prep/#reference">reference took 317–331 cycles</a>, so even granting the limit leaves room for a 10% win.</p>
 </section>
 
 <section id="pilot">
@@ -43,6 +43,18 @@ An AV1 prediction block and an integer conversion both produce 8 KiB. A conditio
 </tbody>
 </table>
 <p>Two aligned inputs with complementary bytes alternated into one hot destination. Each number pools six windows of 131,072 calls, including the call loop. No allocation or dispatch. The fastest rival is selected separately on each VM.</p>
+<div class="pilot">
+<figure>
+<table class="race" aria-label="Best rival throughput relative to the reference on each VM">
+<thead><tr><th scope="col">VM</th><th scope="col">Best</th><th scope="col">Throughput →</th></tr></thead>
+<tbody>
+<!-- widening trials -->
+</tbody>
+<tfoot aria-hidden="true"><tr><td colspan="2"></td><td><div class="scale"><span>0.8</span><span>0.9</span><span>1.0</span><span>1.1</span><span>1.2</span></div></td></tr></tfoot>
+</table>
+<figcaption>32 rivals per VM · hot buffers · calls per user cycle</figcaption>
+</figure>
+</div>
 <h3>How much headroom?</h3>
 <p>At mark <code>j</code> the byte was <code>(j + 1) mod 256</code> or its complement. All 512 marks changed; two ended at zero. With 510 paid patches and the same allowance, the conditional floor is <code>245.18</code> cycles per call, rounded down. The largest possible speedup on these recorded reference times would be under <code>1.083×</code>.</p>
 <h3>What could break it?</h3>

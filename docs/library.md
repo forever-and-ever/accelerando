@@ -313,6 +313,15 @@ latter, no predictor on those features fits. Otherwise q/p times each
 class maximum is a feasible rational prediction. This is a diagnostic
 for lost information, not a prescription to memorize class maxima.
 
+For a clock that must respect a preorder, use
+[`Validation.monotone_iff`](../Accelerando/Validation/Collision.lean).
+Take the maximum over all measured predecessors, including ties.
+The same squared-tolerance test is necessary and sufficient. For
+example, if inserting unused work cannot reduce the predicted price,
+yet a padded binary takes less than 1/1.07² times as long as the
+original, no such clock fits both within 1.07×. The [AV1
+controls](../evidence/prep/cut.md) exhibit this on both clocks.
+
 The CLI groups traces and computes medians outside Lean. It asks the
 kernel to check the exact incompatible-interval arithmetic for the
 resulting pairs. The Neoverse replay also verifies equality of the

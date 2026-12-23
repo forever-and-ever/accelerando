@@ -25,7 +25,7 @@ A minimum in a processor model and a speed challenge on silicon require differen
 <p>First test the proposed reference against the decoder’s existing assembly, including <a href="https://github.com/videolan/dav1d/blob/b546257f770768b2c88258c533da38b91a06f737/tests/checkasm/mc.c#L773-L785">dav1d’s checkasm tests</a> where applicable. A slow baseline makes a poor challenge.</p>
 <p>Freeze the reference binary, input mix, CPU features and scoring rule in advance. Keep real decoder traces separate from synthetic stress tests. Run both functions on identical changing blocks, one core, stock clocks. Include setup, calls and returns. No precomputed answers. Each output must be available before the next block.</p>
 <p>We’d require over <code>1.10×</code> throughput in both blocks per second and blocks per user cycle, reproduced in paired runs on fresh launches. Compare ratios of totals for the fixed mix; report the worst cases too. A decoder-wide speedup needs its own measurement, including dispatch.</p>
-<p>No contest is open. Each <a href="/#video">candidate</a> still needs a fixed workload, a certified implementation and an independent attempt to beat it.</p>
+<p>No contest is open. Our first <a href="/prep/">decoder experiment</a> found a pair of provably tied functions separated by more than the proposed margin.</p>
 </section>
 </div>
 <div class="spread">
@@ -100,6 +100,7 @@ lake build Accelerando.Schedule.Prophecy</pre>
 <p>Suppose a <a href="source:Accelerando/Schedule/Policy.lean">controller</a> must obey the level 6 scheduling rules. It can lose options by having to decide early, but it cannot gain any. The lower bound survives. The implementation still has to meet it under the controller.</p>
 <p>The levels describe what a clock models, not how accurately it predicts a processor.</p>
 <h3>Testing the model</h3>
+<p>For <a href="/prep/">AV1 prediction</a>, changing how stores are grouped leaves our level 6 graph exactly the same. A more sophisticated scheduler on that graph would still see a tie.</p>
 <p>Freeze the clock, predict unseen implementations and report the misses. A faster run on silicon can expose an overly strict constraint even if the theorem still holds.</p>
 <p>Check the workload too. A hot buffer, a new buffer on each call and a sequence of calls that depend on one another are three different experiments.</p>
 </section>

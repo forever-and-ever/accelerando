@@ -7,7 +7,7 @@ meet, the implementation is optimal in that model.
 
 [Research](https://accelerando.eternalist.moe/) · [Library guide](docs/library.md) · [Worked examples](examples/) · [Semantics](semantics.md)
 
-[UTF-8 validation](docs/utf8.md) · [Rust consumer](crates/utf8/)
+[AV1 predictor preparation](docs/prep.md) · [UTF-8 validation](docs/utf8.md) · [Rust consumer](crates/utf8/)
 
 ## Replay
 

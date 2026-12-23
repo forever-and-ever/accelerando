@@ -83,6 +83,23 @@ footer { margin: 0 var(--gutter); padding: 8px 0; border-top: 1px solid var(--ru
 .card > p:last-child { margin-top: auto; font-size: 15px; }
 .pilot .metrics { grid-template-columns: 1.2fr 1fr 1fr; }
 .pilot figure { margin: 0 0 .25em; width: 100%; }
+.pilot .pairs { table-layout: auto; }
+.pairs :is(th,td) { border: 0; font: 14px var(--mono); text-align: right; white-space: nowrap; }
+.pairs thead th { font: 11px var(--label); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.pairs :is(th,td):first-child { width: 3.4em; text-align: left; }
+.pairs :is(th,td):nth-child(2) { text-align: left; width: 56%; }
+.pairs :is(th,td):nth-last-child(-n+2) { padding-left: 8px; }
+.order { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; height: 16px; }
+.order i { background: var(--ink); }
+.order .single { background: linear-gradient(to right, var(--managed) calc(50% - 1px), transparent 0 calc(50% + 1px), var(--managed) 0); }
+.sweep .track::before { left: 0; }
+.sweep .race thead th { white-space: nowrap; }
+.sweep .race tr > th:first-child { width: 3.5em; }
+.sweep .race tr > :nth-child(2) { width: 5.6rem; }
+.sweep .track i:last-child { width: 1px; }
+.sweep .scale span:nth-child(4) { color: var(--muted); }
+.sweep .scale span:first-child { color: var(--managed); }
+.sweep tr:nth-child(5) .track i { background: var(--managed); width: 2px; }
 .race { table-layout: auto; }
 .race :is(td, th) { padding: 2px 0; border: 0; }
 .race tr > th:first-child { width: 2em; text-align: left; }
@@ -118,8 +135,13 @@ footer { margin: 0 var(--gutter); padding: 8px 0; border-top: 1px solid var(--ru
   .metrics .lbl { white-space: normal; }
   .figures :is(th, td) { padding-right: 5px; }
   .figures td { font-size: 12px; }
+  .order { gap: 3px; height: 13px; }
+  .pairs :is(th,td):nth-child(2) { width: auto; }
+  .pairs :is(th,td) { font-size: 12px; }
+  .pairs thead th, .sweep .race thead th { font-size: 10px; }
+  .sweep .race tr > :nth-child(2) { padding-right: 6px; }
 }
-@media (max-width: 390px) {
+@media (max-width: 460px) {
   .bezel { flex-wrap: wrap; }
   .bezel nav { margin: 0; min-height: 30px; }
   .bezel .mark { min-height: 28px; }

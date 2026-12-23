@@ -1,0 +1,85 @@
+AV1 · A proven tie, broken by 33% · Accelerando
+A 256-way experiment on AWS Graviton5. Two AV1 kernels tie for the modeled minimum, down to the instruction counts. Swapping their addresses leaves the hardware gap intact.
+<div class="opening">
+<section>
+<h1>Eight places to split a store</h1>
+<p class="lead">In a video decoder, take a 64×64 block from a reference frame and prepare it for blending. Each 8-bit pixel becomes a 16-bit number, multiplied by 16.</p>
+<p>One Arm instruction can write two registers. Or two instructions can write one each. Our model charges the same two transfers either way. What if we change which stores use which form?</p>
+</section>
+<article class="card pilot">
+<header>
+<h2>Same function · same counts</h2>
+<span class="tape">Graviton5</span>
+</header>
+<p class="cpu">Two rows per lap · 32 laps · 1,186 instructions</p>
+<!-- store order -->
+<p><code>55</code> and <code>c6</code> are hexadecimal masks. Read the low bit first. A set bit splits one <code>STP</code> into two <code>STR</code>s.</p>
+</article>
+</div>
+
+<div class="spread">
+<section>
+<h2>All 256 combinations</h2>
+<p>We built every version of this loop. Lean checks the bytes, the result for every legal input, and the same <a href="/theory/">level 6</a> minimum for all of them: <strong>256 model ticks</strong> per independent block in a long batch.</p>
+<!-- split sweep -->
+<p>Look at the row with four splits. Counting paired and single stores can move the whole row. It can’t put some versions at 384 cycles and others at 512.</p>
+</section>
+<section id="rematch">
+<h2>Does the gap follow the code?</h2>
+<p>We picked <code>55</code> and <code>c6</code> from the sweep, then <a href="source:evidence/prep/cross.md">fixed the test</a> before launching four fresh single-core <code>c9g.medium</code> guests. Both functions occupy 156 bytes. They execute the same multiset of instructions after ignoring store displacements.</p>
+<!-- address crossover -->
+<p>We tried all 16 instruction alignments in a 64-byte line and two offsets for the second input. In <strong>128 of 128</strong> matched comparisons, <code>55</code> delivered over 26% more blocks per second <em>and</em> per user cycle.</p>
+<p>We also swapped the code at the same virtual addresses across guests. The minimum advantage was again over 26%. We haven’t isolated the circuit responsible.</p>
+<p><a href="/data/prep.csv" download>Download all pooled timings</a> · <a href="source:calibration/prep/teeth.c">Harness</a></p>
+</section>
+</div>
+<div class="spread">
+<section id="extra">
+<h2>Adding work makes it faster</h2>
+<p>Insert eight shifts per lap into <code>c6</code>. Throw away their results. That’s <strong>256 more instructions</strong> per block. On three new guests the loop got faster, whether the extra shifts came before the useful ones or after their stores.</p>
+<!-- isolated operations -->
+<p>Putting eight integer adds before the shifts didn’t help. Even with the extra shifts, <code>c6</code> still lost to <code>55</code>.</p>
+</section>
+<section>
+<h2>What causes the gap?</h2>
+<p>We <a href="source:evidence/prep/cut.md">changed the loop</a> to store two preloaded registers instead of the shift results. The gap survived. It even survived removing the loads inside the loop. These controls write a repeated pattern instead of preparing a predictor.</p>
+<p>Replace the shifts with integer adds, keeping the instruction count and stores fixed, and the gap disappears. It also disappears with stores and loop control alone. The arrangement of shifts and stores matters here, even without a dependence between them.</p>
+<p>We don’t know which part of the chip causes this. We do know what it rules out: <a href="source:Accelerando/Validation/Collision.lean">any clock</a> that says adding the unused shifts can only cost time must miss at least one of the two timings by a factor greater than 1.07.</p>
+</section>
+</div>
+<div class="spread">
+<section id="proof">
+<h2>Why the tie is provable</h2>
+<p><strong>Lower bound.</strong> Fill the old destination with <code>FF</code>. No output byte can stay that way: the high byte is at most 15 and the low byte is a multiple of 16. Any correct implementation must change 8,192 bytes.</p>
+<p>Grant the rival arbitrary computation. If each paid write covers at most 16 bytes and at most two writes fit per tick, the <a href="source:Accelerando/Results/Prep/Limit.lean">floor</a> is 256 ticks. Applying this accounting to every Arm instruction is an assumption.</p>
+<p><strong>Attainment.</strong> In the <a href="source:Accelerando/Results/Prep/Calendar.lean">joint schedule</a>, load 16 bytes each tick. Six ticks later, widen and shift both halves. Two ticks after that, store both results. The stages overlap.</p>
+<p>Lean checks dependencies, dispatch, port capacity, loop control and return. For <code>n</code> independent calls, the <a href="source:Accelerando/Results/Prep/Optimal.lean">bounds</a> are <code>256n</code> and <code>256n + 9</code>. The minimum is a sustained rate, not single-call latency.</p>
+</section>
+<section>
+<h2>Where the model loses information</h2>
+<p>The <code>cast-v1</code> clock splits every paired store into two operations before scheduling. Exactly the same list reaches the scheduler for all 256 programs. No search over that list can recover which stores were paired.</p>
+<p>Even adding instruction counts won’t suffice. The slow and fast versions differ by more than <code>1.14²</code> in cycles in every matched comparison. <a href="source:Accelerando/Results/Prep/Collision.lean">No common prediction</a> can be within a factor of 1.14 of both.</p>
+<h3>What if new values cost time too?</h3>
+<p>The <a href="source:Accelerando/Results/Prep/Charge.lean">second model</a>, <code>kiln-v1</code>, also charges for reads and for making distinct values. Number the 512 output sectors using a pixel alphabet that can’t occur in the answer. A plain copy can’t supply even one output byte.</p>
+<p>With those extra accounting assumptions the all-paired minimum is <strong>288 ticks</strong>. The fresh sweep measured 303–313 cycles. But adding up the bill for an unseen mix of stores still missed by as much as 1.60×. A bill alone doesn’t tell us when the operations can issue.</p>
+</section>
+</div>
+<div class="spread">
+<section id="reference">
+<h2>Which version would you use?</h2>
+<p>Neither member of the pair. Breaking ties by fewest instructions within this family picks the 140-byte version with <strong>all paired stores</strong>. On two hot inputs it processed 11–17% more blocks per second than dav1d 1.5.3’s hand-written regular assembly.</p>
+<!-- reference times -->
+<p>Moving through two 1080p planes instead, it lost to the regular assembly by less than 1% on all three guests. No full decoder was timed.</p>
+<p>Our <a href="/stores/#prep">10% argument</a> needed at most 270 cycles. No rival in the frozen panel cleared 10% on both clocks on all three guests at pitch 64, but the reference missed the target. No contest is open.</p>
+</section>
+<section>
+<h2>Replacement contract</h2>
+<p>Specialize dav1d’s <a href="https://github.com/videolan/dav1d/blob/b546257f770768b2c88258c533da38b91a06f737/src/recon_tmpl.c#L982-L990">unscaled 8-bit temporary callback</a> only for integer motion, width and height 64. Read 64 bytes per row, positive stride ≥64. Write 4,096 little-endian halfwords to a disjoint, 64-byte-aligned temporary.</p>
+<p>The <a href="source:kernels/prep/prep.h">guard</a> retains the decoder’s fallback. The proof covers the <a href="source:kernels/prep/prep.S">assembly</a> through return under the stated Linux AAPCS64 model. The guard and the rest of the decoder are outside it.</p>
+<h3>Replay</h3>
+<pre>bin/accelerando certify prep
+bin/accelerando validate prep --cohort cross
+./check</pre>
+<p><a href="source:docs/prep.md">Proof and measurement guide</a> · <a href="source:semantics.md">Assumptions</a></p>
+</section>
+</div>
