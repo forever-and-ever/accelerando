@@ -2,7 +2,9 @@
 #include "counters.h"
 #include "prep.h"
 
-#ifdef PREP_CROSS
+#ifdef PREP_CUT
+enum { arms = 42, offsets = 2, rounds = 7, calls = 131072 };
+#elif defined(PREP_CROSS)
 // Table index 2*k or 2*k+1: physical slot, both at byte 4*k mod 64.
 enum { arms = 32, offsets = 2, rounds = 7, calls = 131072 };
 #else
@@ -28,10 +30,21 @@ static void fill(unsigned delta) {
     }
 }
 
-static void check(const byte *src) {
-    for (unsigned i = 0; i < 4096; ++i)
-        if (tmp[i] != 16 * src[i])
-            quit(11);
+static void check(const byte *src, unsigned arm) {
+#ifdef PREP_CUT
+    if (arm >= 5 && arm < 25) {
+        for (unsigned i = 0; i < 8192; ++i)
+            if (((const byte *)tmp)[i] != src[i % 32])
+                quit(13);
+    } else
+#else
+    (void)arm;
+#endif
+    {
+        for (unsigned i = 0; i < 4096; ++i)
+            if (tmp[i] != 16 * src[i])
+                quit(11);
+    }
     for (unsigned i = 0; i < 64; ++i)
         if (canvas[i] != -1 || tmp[4096 + i] != -1)
             quit(12);
@@ -71,9 +84,9 @@ static void sweep(void) {
             const byte *other = plane[1] + delta;
             fill(delta);
             fn(tmp, plane[0], 64, 64, 64, 0, 0);
-            check(plane[0]);
+            check(plane[0], arm);
             fn(tmp, other, 64, 64, 64, 0, 0);
-            check(other);
+            check(other, arm);
             series(fn, other, calls / 2);
             struct counts a = read_group(leader);
             u64 start = now();
@@ -83,7 +96,7 @@ static void sweep(void) {
             samples[r][i] = (struct reading){
                 arm, delta, ns, b.cycles - a.cycles, b.insns - a.insns,
                 b.enabled - a.enabled, b.running - a.running};
-            check(other);
+            check(other, arm);
         }
     }
     if (invoke(57, member, 0, 0, 0, 0) || invoke(57, leader, 0, 0, 0, 0))

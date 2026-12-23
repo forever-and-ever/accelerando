@@ -1,12 +1,12 @@
 // dav1d 8 bpc mct: x0 = tmp, x1 = src, x2 = src_stride.
 // w = h = 64, mx = my = 0. Each row yields four pairs of Q registers.
 .text
-.macro pair off
+.macro pair off, lo=q2, hi=q3
     .if (mask >> site) & 1
-        str q2, [x0, #(\off)]
-        str q3, [x0, #(\off+16)]
+        str \lo, [x0, #(\off)]
+        str \hi, [x0, #(\off+16)]
     .else
-        stp q2, q3, [x0, #(\off)]
+        stp \lo, \hi, [x0, #(\off)]
     .endif
     .set site, site+1
 .endm

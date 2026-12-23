@@ -62,13 +62,14 @@ def stock(src: Path, out: Path) -> list[Path]:
     return [out / name for name in ("mc.o", "mc_dotprod.o", "tables.o")]
 
 
-def assemble(target: Path) -> bytes:
+def assemble(target: Path, *, controls: bool = False) -> bytes:
     run(
         [
             *BULK,
             "clang",
             *PROBE_FLAGS,
             f"-Wl,-e,{SYMBOL}",
+            *(["-DPREP_CONTROLS"] if controls else []),
             KERNEL / "prep.S",
             "-o",
             target,
@@ -123,6 +124,29 @@ def teeth(tmp: Path, cross: bool | None = None) -> tuple[Path, list[bytes]]:
             for i, name in enumerate(names)
         ]
         stem = "reverse" if cross else "cross"
+    return variants(tmp, stem, names, bodies)
+
+
+MASKS = (0, 0x55, 0xC6, 0x7F, 0xFF)
+CUTS = ("original", "detached", "integer", "stores", "fixed", "before", "add", "after")
+
+
+def cut(tmp: Path) -> tuple[Path, list[bytes]]:
+    names = [f"{form}_{m:02x}" for form in CUTS for m in MASKS]
+    bodies = ["#include <cut.S>"]
+    bodies.extend(
+        f"cut {name}, {i // len(MASKS)}, {MASKS[i % len(MASKS)]}"
+        for i, name in enumerate(names)
+    )
+    for m in MASKS[1:3]:
+        names.append(f"anchor_{m:02x}")
+        bodies.append(f"prep {names[-1]}, 2, {m}")
+    return variants(tmp, "cut", names, bodies)
+
+
+def variants(
+    tmp: Path, stem: str, names: list[str], bodies: list[str]
+) -> tuple[Path, list[bytes]]:
     source = tmp / f"{stem}.S"
     source.write_text(
         "\n".join(
@@ -146,7 +170,8 @@ def teeth(tmp: Path, cross: bool | None = None) -> tuple[Path, list[bytes]]:
             "clang",
             *PROBE_FLAGS,
             "-mcpu=neoverse-v3",
-            *(["-DPREP_CROSS"] if cross is not None else []),
+            *(["-DPREP_CROSS"] if stem in {"cross", "reverse"} else []),
+            *(["-DPREP_CUT", "-I", PANEL] if stem == "cut" else []),
             "-I",
             ROOT / "calibration/schedule",
             "-I",
