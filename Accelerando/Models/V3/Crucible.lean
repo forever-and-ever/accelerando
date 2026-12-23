@@ -24,7 +24,7 @@ structure Stamped (K : Type) where
   op : Op K
   paired : Bool
   extra : Nat := 0
-  deriving Repr
+  deriving DecidableEq, Repr
 
 variable {K : Type} (p : Tariff)
 

@@ -27,7 +27,8 @@ can replace a store pair by two STR Q instructions to the same
 two addresses in order, adjusting the backward branch. Each
 becomes the same two priced stores; instruction counts differ.
 NEP and register observations follow the base AAPCS64 model.
-The code is immutable and executable. Normal memory accesses are
+The code is immutable and executable; the entry point does not
+require a BTI landing pad. Normal memory accesses are
 permitted throughout the stated buffers; faults and concurrent
 modification by the environment are out of scope.
 
@@ -65,6 +66,53 @@ is not a law of the processor. A reference averaging at most 270
 cycles leaves no >1.10× cycle win under this hypothesis. Other
 inputs, layouts, wall times and the dispatch adapter require
 separate evidence.
+
+## Neoverse V3 · kiln-v1
+
+A refinement after the cast-v1 miss. Keep the cast-v1 jobs, capacities,
+dependencies and deadlines. Also pay at execution issue from a shared
+budget. No fee at dispatch. Use nonnegative integer prices a (read),
+b (new payload), c (write), e (unpaired premium), with b ≤ c and
+c positive.
+
+* Charge a per normalized read, c per sector written and e extra per
+  unpaired write. STP Q is paired; STR Q is not. For the rival lower
+  bound even the paired rate on every transfer is allowed.
+* Each normalized vector arithmetic operation pays b. All operations,
+  including loads, gathers and in-store assembly, must pay b per
+  additional payload needed to meet the inventory rule below. A plain
+  load need not pay twice. There is no fixed limit on extra payments.
+* Rivals may use a private stack, code, tables and arbitrary private
+  state independent of the input. These lie outside public data. They
+  do not confer free payloads. Public bytes outside the source pixels
+  and old destination are arbitrary, even on the hostile input.
+
+The projection has two obligations on the same returning path:
+
+1. The observations determine the output. Changing unobserved source
+   bytes while keeping the observed bytes fixed cannot change the
+   required output. Each charged read covers at most 16 source bytes.
+2. An untouched sector keeps its initial value. A sector touched just
+   once with all bytes changed requires its final payload in stock or
+   in the list of paid results. A result can be reused without limit.
+   Stock grants all incoming vector registers and even any block
+   containing a byte equal to 00, FF or any source or old destination
+   byte. A partial writer can pay for multiple touches instead.
+
+The witness is charged on every legal call. For exclusion it suffices
+to project returning paths on one adversarial input: FF throughout
+the old destination; in each eight-pixel group use 0x11 plus the low,
+middle and high octal digits of the group index, repeating the high
+digit for the remaining pixels. The caller supplies zeroed vectors.
+No claim is made that every A64 instruction passes this projection.
+
+Set P = a + 2(b+c). For refill r between 1 and P, at most
+r×(v−u) + P−1 points may issue in **every** half-open tick interval
+[u,v), across all calls. Charge the same burst once per interval,
+never per call. No sharing payloads, observations or hidden state
+between calls. Nominal (a,b,c,e) = (1,2,2,1), r = 8. These are model
+parameters, not a silicon bandwidth guarantee. A surcharge gives a
+floor for split forms; a floor alone is not a schedule.
 
 # Replacement contracts
 

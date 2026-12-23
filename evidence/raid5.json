@@ -13,7 +13,7 @@
     "sha256": "f5124d0a0b28ef60722ef9f54b20732de45713db7e05b21c1dacb615a128d752"
   },
   "specification": "Accelerando.Raid5.answer",
-  "contract_sha256": "a4c70d6e52469f3cd4d12cd8eab369b94a75583ae018d71376b3c9d53a7bc43f",
+  "contract_sha256": "ae42a057a00a063d161f174f7cadcf26a9a28fac5713178fb263f47be428e0f4",
   "implementation": "Accelerando.Raid5.Realizes",
   "competitors": "Accelerando.Raid5.Eligible",
   "assumptions": [
@@ -136,7 +136,8 @@
       "propext"
     ],
     "Accelerando.Validation.feasible_iff": [
-      "propext"
+      "propext",
+      "Quot.sound"
     ],
     "Accelerando.Validation.incompatible": [
       "propext"

@@ -23,45 +23,24 @@ theorem Ranked.ofFits {score : Sample → Nat}
     (ok : ∀ a ∈ xs, Fits p q (score a) (time a)) :
     Ranked xs time (p * p) (q * q) (fun a b => score a ≤ score b) := by
   intro a ha b hb le
-  rw [Nat.mul_assoc, Nat.mul_assoc]
-  have upper := Nat.mul_le_mul_left q (Nat.le_trans (ok a ha).1 (Nat.mul_le_mul_left p le))
-  rw [Nat.mul_left_comm q p] at upper
-  exact Nat.le_trans upper (Nat.mul_le_mul_left p (ok b hb).2)
+  apply Nat.le_of_not_gt
+  intro gap
+  have blocked := reversal gap (by decide : 0 < 1) le
+  rw [Nat.one_mul, Nat.one_mul] at blocked
+  exact blocked ⟨ok b hb,ok a ha⟩
 
 variable [DecidableRel r]
 
 /-- Worst observed predecessor, or zero if there is none. -/
-def envelope (r : Sample → Sample → Prop) [DecidableRel r]
-    (time : Sample → Nat) (b : Sample) : List Sample → Nat
-  | [] => 0
-  | a::as => if r a b then max (time a) (envelope r time b as)
-             else envelope r time b as
+abbrev envelope (r : Sample → Sample → Prop) [DecidableRel r] (time : Sample → Nat) :=
+  downset r id time
 
 theorem envelope_le {k limit : Nat} {b : Sample} :
-    k * envelope r time b xs ≤ limit ↔ ∀ a ∈ xs, r a b → k * time a ≤ limit := by
-  induction xs with
-  | nil => simp [envelope]
-  | cons a as ih =>
-    by_cases h : r a b
-    · rw [envelope, if_pos h, ← Nat.mul_max_mul_left, Nat.max_le, ih]
-      simp [h]
-    · simp [envelope, h, ih]
-
-private theorem contributes {a b : Sample} (mem : a ∈ xs) (le : r a b) :
-    time a ≤ envelope r time b xs := by
-  have h := (envelope_le (k := 1) (xs := xs) (time := time) (b := b) (r := r)).mp
-    (Nat.le_refl _) a mem le
-  simpa using h
+    k * envelope r time b xs ≤ limit ↔ ∀ a ∈ xs, r a b → k * time a ≤ limit :=
+  downset_le r
 
 theorem envelope_mono [Trans r r r] :
-    Respects r (fun b => envelope r time b xs) := by
-  intro a b ab
-  have h : 1 * envelope r time a xs ≤ envelope r time b xs := by
-    apply envelope_le.mpr
-    intro c hc ca
-    rw [Nat.one_mul]
-    exact contributes hc (Trans.trans ca ab)
-  simpa using h
+    Respects r (fun b => envelope r time b xs) := downset_mono r id time xs
 
 /-- Exact finite-sample criterion. The reverse implication constructs
     a score from these data, not a forecast for unseen implementations. -/
@@ -74,7 +53,7 @@ theorem rankable_iff [Std.Refl r] [Trans r r r] :
   · intro safe
     refine ⟨fun b => envelope r time b xs, envelope_mono, ?_⟩
     intro a ha b hb le
-    have left : time a ≤ envelope r time a xs := contributes ha (Std.Refl.refl a)
+    have left : time a ≤ envelope r time a xs := covered r id time ha (Std.Refl.refl a)
     exact Nat.le_trans (Nat.mul_le_mul_left q (Nat.le_trans left le))
       (envelope_le.mpr fun c hc cb => safe c hc b hb cb)
 

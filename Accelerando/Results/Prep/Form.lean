@@ -13,8 +13,6 @@ def stamp (code : List Insn) : List (Stamped Reg) :=
 theorem erase (code : List Insn) : (stamp code).map Stamped.op = price code := by
   simp [stamp,price,List.map_flatMap,Function.comp_def]
 
-deriving instance DecidableEq for Stamped
-
 theorem intact : stamp (kernel 2 0).trace = bare := by decide +kernel
 
 /-- The linked bytes run the paired stream on every legal call. -/

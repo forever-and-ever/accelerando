@@ -24,6 +24,7 @@ import Accelerando.Results.Fold.Ordeal
 import Accelerando.Results.Json.Inline
 import Accelerando.Results.Json.Optimal
 import Accelerando.Results.Lathe.Report
+import Accelerando.Results.Prep.Receipt
 import Accelerando.Results.Raid5.Readback
 import Accelerando.Results.Raid5.NeoverseV3
 import Accelerando.Results.Raid5.Spill

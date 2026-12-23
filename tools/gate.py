@@ -245,6 +245,7 @@ def check_laws(tmp: Path) -> None:
         "Validation.Ranked.ofFits",
         "Validation.clean_iff",
         "Validation.rankable_iff",
+        "Validation.monotone_iff",
         "Validation.repair_iff",
         "Validation.worst_spec",
         "Zen2.Pipeline.tariff_price",
