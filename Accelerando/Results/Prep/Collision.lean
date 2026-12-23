@@ -1,4 +1,5 @@
 import Accelerando.Results.Prep.Optimal
+import Accelerando.Results.Prep.Padding
 
 namespace Accelerando.Prep
 open AArch64.Shove
@@ -78,6 +79,16 @@ theorem Comparison.noMonotone {c : Comparison} (hit : c.inversion)
     ¬ (Validation.Fits 107 100 padded (d*c.fastTime) ∧
         Validation.Fits 107 100 old (d*c.slowTime)) :=
   ⟨Validation.reversal hit.1 den order,Validation.reversal hit.2 den order⟩
+
+/-- In particular, no monotone estimator of the ordered instruction
+    trace with the loop branch relocated can fit these cycle totals. -/
+theorem paddedMiss {c : Comparison} (hit : c.inversion)
+    (estimate : List Insn → Nat) (mono : Respects List.Sublist estimate)
+    {form d : Nat} (h : form < 3) (den : 0 < d) :
+    ¬ (Validation.Fits 107 100 (estimate ((Padding.trace form).map Padding.relocate))
+        (d*c.fastCycles) ∧
+      Validation.Fits 107 100 (estimate (Padding.trace 0)) (d*c.slowCycles)) :=
+  (Comparison.noMonotone hit den (mono (Padding.insertion form h))).1
 
 /-- Match the same normalized program and even any symmetric valuation
     of its instruction list. An arbitrary rational estimator cannot

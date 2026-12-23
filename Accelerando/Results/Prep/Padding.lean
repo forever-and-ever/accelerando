@@ -16,7 +16,7 @@ def kernel (form : Nat) : Kernel :=
   ⟨2,quad form 0 ++ quad form 1 ++ [.plus 1 1 2] ++ quad form 2 ++ quad form 3 ++
     [.plus 1 1 2,.add 0 0 256]⟩
 
-/-- The first 32 source bytes, which no form here uses. -/
+/-- All three forms load the first 32 bytes into otherwise unused registers. -/
 def preamble : List Insn := [.ldp 4 5 1 0]
 
 def image (form : Nat) := preamble ++ (kernel form).image
@@ -82,5 +82,16 @@ def relocate : Insn → Insn
 /-- Deleting the unused shifts and relocating the branch leaves the trace of form 0. -/
 theorem deleted : ∀ form < 3, ((trace form).filter (!spare ·)).map relocate = trace 0 := by
   decide +kernel
+
+theorem unused : ∀ form < 3,
+    (trace form).countP spare = (if form = 0 then 0 else 256) ∧
+    (price (trace form)).all (fun op => !(op.sources.contains (AArch64.Stencil.v 6))) := by
+  decide +kernel
+
+theorem insertion (form : Nat) (h : form < 3) :
+    (trace 0).Sublist ((trace form).map relocate) := by
+  have sub : ((trace form).filter (!spare ·)).Sublist (trace form) := List.filter_sublist
+  rw [← deleted form h]
+  exact sub.map relocate
 
 end Accelerando.Prep.Padding

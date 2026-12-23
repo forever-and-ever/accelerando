@@ -40,6 +40,12 @@ PROOFS = (
     "Prep.split_blind",
     "Prep.mismatch",
     "Prep.Comparison.noMonotone",
+    "Prep.Padding.linked",
+    "Prep.Padding.correct",
+    "Prep.Padding.swept",
+    "Prep.Padding.deleted",
+    "Prep.Padding.unused",
+    "Prep.paddedMiss",
 )
 
 
@@ -85,7 +91,12 @@ def inspect(tmp: Path, body: bytes, *, full: bool = False) -> dict[str, list[str
             facts.append(
                 f"example : bytes (kernel 2 {i}).image = {list(code)} := by decide +kernel"
             )
-        check_cut(tmp, arms)
+        cut = check_cut(tmp, arms)
+        for i, form in enumerate(("original", "before", "after")):
+            j = bench.CUTS.index(form) * len(bench.MASKS) + bench.MASKS.index(0xC6)
+            facts.append(
+                f"example : Padding.cut {i} = {list(cut[j])} := by decide +kernel"
+            )
         facts.extend(
             [
                 f"def observed : List Comparison := [{totals(study.replay(), 256)}]",

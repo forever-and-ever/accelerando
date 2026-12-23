@@ -108,7 +108,10 @@ the hot benefit disappeared on moving windows.
    even without collapsing two traces. Across three fresh guests, two
    offsets and two insertion positions, the slower mask c6 improved
    by more than 1.07² on both clocks with eight unused shifts per lap.
-   Check the integer inequalities on raw totals with `./check`.
+   [Padding](../Accelerando/Results/Prep/Padding.lean) proves the three
+   linked functions correct, checks that nothing reads the additional
+   results, and recovers the original trace by deletion and branch
+   relocation. Check the integer inequalities on raw totals with `./check`.
    The 1.07 and 1.14 bounds describe the observations retrospectively.
 
 The assumed links are the adequacy of the A64 semantics and ABI projection,
