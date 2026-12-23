@@ -308,30 +308,55 @@ theorem Holds.transfer (h : Holds t old y c s) {u : State} (x : ∀ j < 3, u.reg
     rw [x 2 (by decide)]
     exact h.pitch
 
+theorem Custody.walk (fits : y + rows ≤ 64) {code : List Insn}
+    (ran : code.foldlM (·.step rows) c = some c') (h : Holds t old y c s) :
+    (cpu t.rights).Safe s code ∧ Holds t old y c' (code.foldl eval s) ∧
+      ∀ j, 3 ≤ j → (code.foldl eval s).reg.x j = s.reg.x j := by
+  induction code generalizing c s with
+  | nil =>
+    obtain rfl : c = c' := Option.some.inj ran
+    exact ⟨trivial,h,fun _ _ => rfl⟩
+  | cons i rest ih =>
+    rw [List.foldlM_cons] at ran
+    obtain ⟨c1,first,later⟩ := Option.bind_eq_some_iff.mp ran
+    obtain ⟨may,h1,keep⟩ := Custody.sound fits first h
+    obtain ⟨safe,h2,kept⟩ := ih later h1
+    exact ⟨⟨may,safe⟩,h2,fun j big => (kept j big).trans (keep j big)⟩
+
 /-- An audited body runs one lap from any row with room below it. -/
 theorem Audited.lap {body : List Insn} (ok : Audited rows body) (fits : y + rows ≤ 64)
     (h : Holds t old y {} s) :
     (cpu t.rights).Safe s body ∧ Holds t old (y+rows) {} (body.foldl eval s) ∧
       ∀ j, 3 ≤ j → (body.foldl eval s).reg.x j = s.reg.x j := by
-  have walk {body : List Insn} {c c' : Custody} {s : State}
-      (ran : body.foldlM (·.step rows) c = some c') (h : Holds t old y c s) :
-      (cpu t.rights).Safe s body ∧ Holds t old y c' (body.foldl eval s) ∧
-        ∀ j, 3 ≤ j → (body.foldl eval s).reg.x j = s.reg.x j := by
-    induction body generalizing c s with
-    | nil =>
-      obtain rfl : c = c' := Option.some.inj ran
-      exact ⟨trivial,h,fun _ _ => rfl⟩
-    | cons i rest ih =>
-      rw [List.foldlM_cons] at ran
-      obtain ⟨c1,first,later⟩ := Option.bind_eq_some_iff.mp ran
-      obtain ⟨may,h1,keep⟩ := Custody.sound fits first h
-      obtain ⟨safe,h2,kept⟩ := ih later h1
-      exact ⟨⟨may,safe⟩,h2,fun j big => (kept j big).trans (keep j big)⟩
   unfold Audited at ok
   split at ok
   · rename_i final ran
-    obtain ⟨safe,done,kept⟩ := walk ran h
+    obtain ⟨safe,done,kept⟩ := Custody.walk fits ran h
     exact ⟨safe,done.finish ok,kept⟩
+  · exact ok.elim
+
+/-- Checked code that leaves both pointers where a lap expects them. -/
+def Inert (rows : Nat) (code : List Insn) : Prop :=
+  match code.foldlM (·.step rows) ({} : Custody) with
+  | some c => c.row = 0 ∧ c.dst = 0
+  | none => False
+
+instance (rows : Nat) (code : List Insn) : Decidable (Inert rows code) := by
+  unfold Inert; split <;> infer_instance
+
+theorem Inert.pass {code : List Insn} (ok : Inert rows code) (fits : y + rows ≤ 64)
+    (h : Holds t old y {} s) :
+    (cpu t.rights).Safe s code ∧ Holds t old y {} (code.foldl eval s) := by
+  unfold Inert at ok
+  split at ok
+  · rename_i final ran
+    obtain ⟨safe,held,-⟩ := Custody.walk fits ran h
+    have src := held.src
+    have dst := held.dst
+    rw [ok.1] at src
+    rw [ok.2] at dst
+    exact ⟨safe,src,dst,held.pitch,fun _ _ no => (by cases no),held.frame,held.past,
+      fun _ no => (by cases no)⟩
   · exact ok.elim
 
 end Accelerando.Prep
