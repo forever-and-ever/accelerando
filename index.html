@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Accelerando · Can we rule out a 10% speedup?</title>
+<title>Accelerando · A proven tie, broken by 33%</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Superoptimization with Lean. Six video decoder kernels, two processors and a proposed test: what physical limit would faster code have to break?">
+<meta name="description" content="Two AV1 functions tie for the minimum under a processor model. On Graviton5, one does 33% more work per second. What did the proof miss?">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Accelerando · Can we rule out a 10% speedup?">
-<meta property="og:description" content="Superoptimization with Lean. Six video decoder kernels, two processors and a proposed test: what physical limit would faster code have to break?">
+<meta property="og:title" content="Accelerando · A proven tie, broken by 33%">
+<meta property="og:description" content="Two AV1 functions tie for the minimum under a processor model. On Graviton5, one does 33% more work per second. What did the proof miss?">
 <meta property="og:url" content="https://accelerando.eternalist.moe/">
 <link rel="canonical" href="https://accelerando.eternalist.moe/">
 <link rel="icon" href="/favicon.svg">
@@ -17,68 +17,63 @@
 <body>
 <header class="bezel">
 <a class="mark" href="/">Accelerando</a>
-<nav><a href="/theory/">Method</a><a href="/stores/">Stores</a><a href="/utf8/">UTF-8</a><a href="https://github.com/forever-and-ever/accelerando">Source</a></nav>
+<nav><a href="/prep/">AV1</a><a href="/theory/">Method</a><a href="/stores/">Stores</a><a href="/utf8/">UTF-8</a><a href="https://github.com/forever-and-ever/accelerando">Source</a></nav>
 </header>
 <main class="stage">
 <div class="opening">
 <section>
-<h1>Can we rule out a 10% speedup?</h1>
-<p class="lead">Take one assembly routine on one processor. Could any correct replacement do over <code>1.10×</code> as much work in the same time?</p>
-<p>Accelerando aims to prove a time minimum in Lean under a processor model, then identify the physical limit a faster rival would have to break. A benchmark can disprove that limit. It can’t establish it.</p>
-<p><a href="/theory/">The proposed test</a> · <a href="/utf8/">Where it failed for UTF-8</a></p>
+<h1>A proven tie, broken by 33%</h1>
+<p class="lead">Two assembly routines prepare the same block of video. Lean proves that both reach the minimum time in our processor model. On the processor, one handles 33% more blocks per second.</p>
+<p>The instruction counts match opcode for opcode. The difference is <em>where</em> they split four paired stores.</p>
+<p><a href="/prep/">See the experiment</a> · <a href="/prep/#extra">Why try adding 256 instructions?</a></p>
 </section>
 
 <article class="card pilot" aria-labelledby="pilot">
 <header>
-<h2 id="pilot">Widen 1,024 integers · u32 → u64</h2>
-<span class="tape">Pilot</span>
+<h2 id="pilot"><a href="/prep/">AV1 · Prepare a predictor</a></h2>
+<span class="tape">Model miss</span>
 </header>
-<p class="cpu">Graviton5 · c9g.medium · AArch64 · SVE</p>
+<p class="cpu">Graviton5 · c9g.medium · AArch64 · NEON</p>
 <div class="metrics">
-<div><span class="lbl">Cycles per call</span>259.1–265.5</div>
-<div><span class="lbl">Best rival</span>1.0362×</div>
-<div><span class="lbl">Proposed win</span>&gt;1.10×</div>
+<div><span class="lbl">Code</span>156 bytes</div>
+<div><span class="lbl">Executed</span>1,186 insns</div>
+<div><span class="lbl">Minimum</span>256 ticks</div>
 </div>
 <figure>
-<table class="race" aria-label="Best rival throughput relative to the reference on each VM">
-<thead><tr><th scope="col">VM</th><th scope="col">Best</th><th scope="col">Throughput →</th></tr></thead>
-<tbody>
-<tr><th scope="row">A</th><td>1.0362×</td><td><span class="meter track" aria-hidden="true"><span class="run"></span><i style="left:8.739%"></i><i style="left:18.054%"></i><i style="left:19.548%"></i><i style="left:23.483%"></i><i style="left:24.392%"></i><i style="left:31.310%"></i><i style="left:32.397%"></i><i style="left:35.744%"></i><i style="left:35.943%"></i><i style="left:36.136%"></i><i style="left:36.494%"></i><i style="left:38.017%"></i><i style="left:39.607%"></i><i style="left:42.235%"></i><i style="left:42.799%"></i><i style="left:44.021%"></i><i style="left:44.202%"></i><i style="left:44.548%"></i><i style="left:44.714%"></i><i style="left:45.126%"></i><i style="left:47.164%"></i><i style="left:47.705%"></i><i style="left:47.756%"></i><i style="left:48.826%"></i><i style="left:48.978%"></i><i style="left:49.951%"></i><i style="left:50.884%"></i><i style="left:52.178%"></i><i style="left:52.875%"></i><i style="left:54.459%"></i><i style="left:54.842%"></i><i style="left:59.053%"></i></span></td></tr>
-<tr><th scope="row">B</th><td>1.0297×</td><td><span class="meter track" aria-hidden="true"><span class="run"></span><i style="left:9.278%"></i><i style="left:22.259%"></i><i style="left:25.205%"></i><i style="left:28.891%"></i><i style="left:29.228%"></i><i style="left:29.645%"></i><i style="left:32.241%"></i><i style="left:33.236%"></i><i style="left:33.644%"></i><i style="left:36.472%"></i><i style="left:36.926%"></i><i style="left:38.299%"></i><i style="left:38.395%"></i><i style="left:38.817%"></i><i style="left:40.942%"></i><i style="left:41.454%"></i><i style="left:42.367%"></i><i style="left:42.725%"></i><i style="left:43.126%"></i><i style="left:45.406%"></i><i style="left:45.553%"></i><i style="left:46.162%"></i><i style="left:46.713%"></i><i style="left:48.582%"></i><i style="left:51.048%"></i><i style="left:51.128%"></i><i style="left:51.568%"></i><i style="left:52.258%"></i><i style="left:54.294%"></i><i style="left:56.110%"></i><i style="left:56.553%"></i><i style="left:57.422%"></i></span></td></tr>
-<tr><th scope="row">C</th><td>1.0085×</td><td><span class="meter track" aria-hidden="true"><span class="run"></span><i style="left:10.564%"></i><i style="left:19.137%"></i><i style="left:21.167%"></i><i style="left:23.000%"></i><i style="left:24.636%"></i><i style="left:26.797%"></i><i style="left:28.767%"></i><i style="left:30.495%"></i><i style="left:31.276%"></i><i style="left:32.382%"></i><i style="left:34.754%"></i><i style="left:35.371%"></i><i style="left:35.373%"></i><i style="left:36.531%"></i><i style="left:39.117%"></i><i style="left:39.286%"></i><i style="left:39.813%"></i><i style="left:40.813%"></i><i style="left:41.698%"></i><i style="left:43.339%"></i><i style="left:43.608%"></i><i style="left:44.094%"></i><i style="left:44.309%"></i><i style="left:45.790%"></i><i style="left:45.858%"></i><i style="left:47.834%"></i><i style="left:47.848%"></i><i style="left:48.044%"></i><i style="left:48.940%"></i><i style="left:50.115%"></i><i style="left:51.179%"></i><i style="left:52.131%"></i></span></td></tr>
-</tbody>
-<tfoot aria-hidden="true"><tr><td colspan="2"></td><td><div class="scale"><span>0.8</span><span>0.9</span><span>1.0</span><span>1.1</span><span>1.2</span></div></td></tr></tfoot>
-</table>
-<figcaption>32 rivals per VM · hot buffers · calls per user cycle</figcaption>
+<table class="pairs" aria-label="Matched AV1 store patterns, pooled over four guests">
+<thead><tr><th scope="col">Mask</th><th scope="col">Stores →</th>
+<th scope="col">Cycles</th><th scope="col">ns</th></tr></thead><tbody>
+<tr><th scope="row">55</th><td><span class="order" aria-hidden="true"><i class="single"></i><i></i><i class="single"></i><i></i><i class="single"></i><i></i><i class="single"></i><i></i></span></td><td>384.8</td><td>117.3</td></tr><tr><th scope="row">c6</th><td><span class="order" aria-hidden="true"><i></i><i class="single"></i><i class="single"></i><i></i><i></i><i></i><i class="single"></i><i class="single"></i></span></td><td>511.7</td><td>155.7</td></tr>
+</tbody></table>
+<figcaption>One box per 32 bytes. A divided box means two stores. Times per block, including the call loop.</figcaption>
 </figure>
-<p><a href="/stores/#pilot">What would it take to cross the line?</a></p>
+<p><a href="/prep/#rematch">128 comparisons on four fresh VMs →</a></p>
 </article>
 </div>
-
 <div class="heading" id="video">
 <h2>Video decoding</h2>
-<span class="lbl">Proposals · no open challenges</span>
+<span class="lbl">Research · no open challenges</span>
 </div>
-<p class="intro">Each card targets one 8-bit decoder path, including call and return. The first two test write limits. The last two need a way to prove that arithmetic is unavoidable. <a href="/theory/#rules">Proposed rules</a></p>
+<p class="intro">The goal: one function on one processor, fast enough that no correct replacement beats it by 10%. <a href="/theory/#rules">Proposed rules</a></p>
 
 <div class="cards">
 <article class="card" id="prep">
 <header>
-<h3><a href="#prep">AV1 · Prepare a predictor</a></h3>
-<span class="tape managed">First pick</span>
+<h3><a href="/prep/#reference">AV1 · Predictor reference</a></h3>
+<span class="tape managed">Measured</span>
 </header>
-<p class="cpu">Graviton5 · c9g.medium · AArch64 · SVE2</p>
+<p class="cpu">Graviton5 · c9g.medium · AArch64 · NEON</p>
 <div class="metrics">
 <div><span class="lbl">Block</span>64×64</div>
-<div><span class="lbl">Output</span>8 KiB</div>
-<div><span class="lbl">To beat</span>&gt;1.10×</div>
+<div><span class="lbl">Target</span>≤270 cyc</div>
+<div><span class="lbl">Measured</span>317–331</div>
 </div>
 <p>With no fractional motion, multiply each pixel by 16 and pack the results as signed 16-bit samples.</p>
 <dl>
-<dt>Limit</dt><dd>Force a change every 16 bytes across the output.</dd>
-<dt>Attack</dt><dd>Mix scalar and vector stores to exceed the proposed rate.</dd>
+<dt>Code</dt><dd>All stores paired. Faster than both routines above.</dd>
+<dt>Limit</dt><dd>The gain over dav1d disappears on moving windows.</dd>
 </dl>
-<p><a href="/stores/#prep">Why aim for 270 cycles?</a> · <a href="https://github.com/videolan/dav1d/blob/b546257f770768b2c88258c533da38b91a06f737/src/mc_tmpl.c#L63-L75">dav1d · prep_c</a></p>
+<p><a href="/prep/#reference">Caller results</a> · <a href="/stores/#prep">Why 270?</a></p>
 </article>
 
 <article class="card" id="vertical">
@@ -177,6 +172,6 @@
 </article>
 </div>
 </main>
-<footer><a href="https://github.com/forever-and-ever/accelerando/commit/436d98932c0eb8313a9bd81b3420dc5cd56b861e">436d989</a> · MIT-0</footer>
+<footer><a href="https://github.com/forever-and-ever/accelerando/commit/ab9818a64afdc3f2b4b19e29bbc14eadb4567a67">ab9818a</a> · MIT-0</footer>
 </body>
 </html>

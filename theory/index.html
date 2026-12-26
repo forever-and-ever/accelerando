@@ -17,7 +17,7 @@
 <body>
 <header class="bezel">
 <a class="mark" href="/">Accelerando</a>
-<nav><a href="/theory/" aria-current="page">Method</a><a href="/stores/">Stores</a><a href="/utf8/">UTF-8</a><a href="https://github.com/forever-and-ever/accelerando">Source</a></nav>
+<nav><a href="/prep/">AV1</a><a href="/theory/" aria-current="page">Method</a><a href="/stores/">Stores</a><a href="/utf8/">UTF-8</a><a href="https://github.com/forever-and-ever/accelerando">Source</a></nav>
 </header>
 <main class="stage">
 <h1>What would a 10% win mean?</h1>
@@ -45,16 +45,16 @@
 <p>First test the proposed reference against the decoder’s existing assembly, including <a href="https://github.com/videolan/dav1d/blob/b546257f770768b2c88258c533da38b91a06f737/tests/checkasm/mc.c#L773-L785">dav1d’s checkasm tests</a> where applicable. A slow baseline makes a poor challenge.</p>
 <p>Freeze the reference binary, input mix, CPU features and scoring rule in advance. Keep real decoder traces separate from synthetic stress tests. Run both functions on identical changing blocks, one core, stock clocks. Include setup, calls and returns. No precomputed answers. Each output must be available before the next block.</p>
 <p>We’d require over <code>1.10×</code> throughput in both blocks per second and blocks per user cycle, reproduced in paired runs on fresh launches. Compare ratios of totals for the fixed mix; report the worst cases too. A decoder-wide speedup needs its own measurement, including dispatch.</p>
-<p>No contest is open. Each <a href="/#video">candidate</a> still needs a fixed workload, a certified implementation and an independent attempt to beat it.</p>
+<p>No contest is open. Our first <a href="/prep/">decoder experiment</a> found a pair of provably tied functions separated by more than the proposed margin.</p>
 </section>
 </div>
 <div class="spread">
 <section>
 <h2 id="joint">Level 6 · Joint scheduling</h2>
 <p>A clock answers one question: can this execution finish by cycle <code>D</code>? Each operation needs a start time and a choice of execution units. Producer results must be ready before use. All reservations must fit, including those for setup and return.</p>
-<p>For a <a href="https://github.com/forever-and-ever/accelerando/blob/436d98932c0eb8313a9bd81b3420dc5cd56b861e/Accelerando/Core/Deadline.lean">worst-case minimum</a>, the two sides of the proof differ:</p>
+<p>For a <a href="https://github.com/forever-and-ever/accelerando/blob/ab9818a64afdc3f2b4b19e29bbc14eadb4567a67/Accelerando/Core/Deadline.lean">worst-case minimum</a>, the two sides of the proof differ:</p>
 <h3>One implementation, every input</h3>
-<p>Check the linked code against the <a href="https://github.com/forever-and-ever/accelerando/blob/436d98932c0eb8313a9bd81b3420dc5cd56b861e/Accelerando/Core/Contract.lean">caller’s contract</a>. It must return the right answer safely and preserve the required state. Show that every legal run admits a <a href="https://github.com/forever-and-ever/accelerando/blob/436d98932c0eb8313a9bd81b3420dc5cd56b861e/Accelerando/Schedule/Plan.lean">schedule</a> finishing by <code>D</code>.</p>
+<p>Check the linked code against the <a href="https://github.com/forever-and-ever/accelerando/blob/ab9818a64afdc3f2b4b19e29bbc14eadb4567a67/Accelerando/Core/Contract.lean">caller’s contract</a>. It must return the right answer safely and preserve the required state. Show that every legal run admits a <a href="https://github.com/forever-and-ever/accelerando/blob/ab9818a64afdc3f2b4b19e29bbc14eadb4567a67/Accelerando/Schedule/Plan.lean">schedule</a> finishing by <code>D</code>.</p>
 <h3>Every competitor, one hard input</h3>
 <p>For each correct rival, find a legal run that needs at least <code>D</code> cycles under every schedule. The input can differ by rival. Several implementations can tie.</p>
 <p>Rivals can branch, use different instructions or spill and restore registers. Checking one binary may require only a small instruction decoder. The lower bound must still cover other instructions. For example, let competitors compute for free and prove a minimum from memory effects alone. Applying it to real hardware requires accounting for every way to cause those effects.</p>
@@ -77,7 +77,7 @@
 </figure>
 <p>Every dependency chain fits in three cycles. Each unit has enough capacity over those three cycles. The problem is <em>when</em> that capacity is available.</p>
 <p>Lean checks that the schedule above works and no shorter schedule exists for these four operations. Excluding faster programs that use different operations takes a separate proof.</p>
-<p><a href="https://github.com/forever-and-ever/accelerando/blob/436d98932c0eb8313a9bd81b3420dc5cd56b861e/Accelerando/Schedule/Examples.lean">Read the proof</a> · <a href="/theory/#replay">Replay it</a></p>
+<p><a href="https://github.com/forever-and-ever/accelerando/blob/ab9818a64afdc3f2b4b19e29bbc14eadb4567a67/Accelerando/Schedule/Examples.lean">Read the proof</a> · <a href="/theory/#replay">Replay it</a></p>
 </section>
 </div>
 <div class="spread">
@@ -85,14 +85,14 @@
 <h2>Level 7 · Decisions without foresight</h2>
 <p>In cycle one, a job needs either unit A or unit B for two cycles. In cycle two, another job arrives that needs a particular unit for one cycle. Which unit it needs is a surprise.</p>
 <p>A scheduler that knows the whole trace can leave the right unit free. Two cycles suffice. A controller choosing in real time can guess wrong and need a third cycle.</p>
-<p>Lean proves that <a href="https://github.com/forever-and-ever/accelerando/blob/436d98932c0eb8313a9bd81b3420dc5cd56b861e/Accelerando/Schedule/Prophecy.lean">no causal controller can guarantee two</a>. One that always takes A first and schedules the second job in cycle three works for both inputs.</p>
+<p>Lean proves that <a href="https://github.com/forever-and-ever/accelerando/blob/ab9818a64afdc3f2b4b19e29bbc14eadb4567a67/Accelerando/Schedule/Prophecy.lean">no causal controller can guarantee two</a>. One that always takes A first and schedules the second job in cycle three works for both inputs.</p>
 </section>
 <section>
 <h2>What the solver proves</h2>
-<p>A solver can propose a schedule. Lean checks the assignments and capacities. To reject a deadline for a fixed graph, the <a href="https://github.com/forever-and-ever/accelerando/blob/436d98932c0eb8313a9bd81b3420dc5cd56b861e/Accelerando/Schedule/Exclude.lean">checker</a> can rule out placements, split the alternatives and count the remaining slots. A timeout proves nothing.</p>
+<p>A solver can propose a schedule. Lean checks the assignments and capacities. To reject a deadline for a fixed graph, the <a href="https://github.com/forever-and-ever/accelerando/blob/ab9818a64afdc3f2b4b19e29bbc14eadb4567a67/Accelerando/Schedule/Exclude.lean">checker</a> can rule out placements, split the alternatives and count the remaining slots. A timeout proves nothing.</p>
 <p>For a <a href="/utf8/">vector validator</a> a solver can also check the arithmetic on all possible byte values. Lean must first show that the question sent to the solver implies the property we need.</p>
 <h2 id="replay">Replay the examples</h2>
-<p>With the <a href="https://github.com/forever-and-ever/accelerando/blob/436d98932c0eb8313a9bd81b3420dc5cd56b861e/lean-toolchain">pinned Lean version</a>, run these commands in the <a href="https://github.com/forever-and-ever/accelerando">repository</a>:</p>
+<p>With the <a href="https://github.com/forever-and-ever/accelerando/blob/ab9818a64afdc3f2b4b19e29bbc14eadb4567a67/lean-toolchain">pinned Lean version</a>, run these commands in the <a href="https://github.com/forever-and-ever/accelerando">repository</a>:</p>
 <pre>lake build Accelerando.Schedule.Examples
 lake build Accelerando.Schedule.Prophecy</pre>
 </section>
@@ -117,14 +117,15 @@ lake build Accelerando.Schedule.Prophecy</pre>
 </section>
 <section>
 <h2>What survives a change of clock?</h2>
-<p>Suppose a <a href="https://github.com/forever-and-ever/accelerando/blob/436d98932c0eb8313a9bd81b3420dc5cd56b861e/Accelerando/Schedule/Policy.lean">controller</a> must obey the level 6 scheduling rules. It can lose options by having to decide early, but it cannot gain any. The lower bound survives. The implementation still has to meet it under the controller.</p>
+<p>Suppose a <a href="https://github.com/forever-and-ever/accelerando/blob/ab9818a64afdc3f2b4b19e29bbc14eadb4567a67/Accelerando/Schedule/Policy.lean">controller</a> must obey the level 6 scheduling rules. It can lose options by having to decide early, but it cannot gain any. The lower bound survives. The implementation still has to meet it under the controller.</p>
 <p>The levels describe what a clock models, not how accurately it predicts a processor.</p>
 <h3>Testing the model</h3>
+<p>For <a href="/prep/">AV1 prediction</a>, changing how stores are grouped leaves our level 6 graph exactly the same. A more sophisticated scheduler on that graph would still see a tie.</p>
 <p>Freeze the clock, predict unseen implementations and report the misses. A faster run on silicon can expose an overly strict constraint even if the theorem still holds.</p>
 <p>Check the workload too. A hot buffer, a new buffer on each call and a sequence of calls that depend on one another are three different experiments.</p>
 </section>
 </div>
 </main>
-<footer><a href="https://github.com/forever-and-ever/accelerando/commit/436d98932c0eb8313a9bd81b3420dc5cd56b861e">436d989</a> · MIT-0</footer>
+<footer><a href="https://github.com/forever-and-ever/accelerando/commit/ab9818a64afdc3f2b4b19e29bbc14eadb4567a67">ab9818a</a> · MIT-0</footer>
 </body>
 </html>

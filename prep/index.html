@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AV1 · A proven tie, broken by 33% · Accelerando</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A 256-way experiment on AWS Graviton5. Two AV1 kernels tie for the modeled minimum, down to the instruction counts. Swapping their addresses leaves the hardware gap intact.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="AV1 · A proven tie, broken by 33% · Accelerando">
+<meta property="og:description" content="A 256-way experiment on AWS Graviton5. Two AV1 kernels tie for the modeled minimum, down to the instruction counts. Swapping their addresses leaves the hardware gap intact.">
+<meta property="og:url" content="https://accelerando.eternalist.moe/prep/">
+<link rel="canonical" href="https://accelerando.eternalist.moe/prep/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/draught/draught.css">
+<link rel="stylesheet" href="/press.css">
+</head>
+<body>
+<header class="bezel">
+<a class="mark" href="/">Accelerando</a>
+<nav><a href="/prep/" aria-current="page">AV1</a><a href="/theory/">Method</a><a href="/stores/">Stores</a><a href="/utf8/">UTF-8</a><a href="https://github.com/forever-and-ever/accelerando">Source</a></nav>
+</header>
+<main class="stage">
+<div class="opening">
+<section>
+<h1>Eight places to split a store</h1>
+<p class="lead">In a video decoder, take a 64×64 block from a reference frame and prepare it for blending. Each 8-bit pixel becomes a 16-bit number, multiplied by 16.</p>
+<p>One Arm instruction can write two registers. Or two instructions can write one each. Our model charges the same two transfers either way. What if we change which stores use which form?</p>
+</section>
+<article class="card pilot">
+<header>
+<h2>Same function · same counts</h2>
+<span class="tape">Graviton5</span>
+</header>
+<p class="cpu">Two rows per lap · 32 laps · 1,186 instructions</p>
+<figure>
+<table class="pairs" aria-label="Matched AV1 store patterns, pooled over four guests">
+<thead><tr><th scope="col">Mask</th><th scope="col">Stores →</th>
+<th scope="col">Cycles</th><th scope="col">ns</th></tr></thead><tbody>
+<tr><th scope="row">55</th><td><span class="order" aria-hidden="true"><i class="single"></i><i></i><i class="single"></i><i></i><i class="single"></i><i></i><i class="single"></i><i></i></span></td><td>384.8</td><td>117.3</td></tr><tr><th scope="row">c6</th><td><span class="order" aria-hidden="true"><i></i><i class="single"></i><i class="single"></i><i></i><i></i><i></i><i class="single"></i><i class="single"></i></span></td><td>511.7</td><td>155.7</td></tr>
+</tbody></table>
+<figcaption>One box per 32 bytes. A divided box means two stores. Times per block, including the call loop.</figcaption>
+</figure>
+<p><code>55</code> and <code>c6</code> are hexadecimal masks. Read the low bit first. A set bit splits one <code>STP</code> into two <code>STR</code>s.</p>
+</article>
+</div>
+
+<div class="spread">
+<section>
+<h2>All 256 combinations</h2>
+<p>We built every version of this loop. Lean checks the bytes, the result for every legal input, and the same <a href="/theory/">level 6</a> minimum for all of them: <strong>256 model ticks</strong> per independent block in a long batch.</p>
+<figure class="sweep">
+<table class="race" aria-label="User cycles per block by number of split stores">
+<thead><tr><th scope="col">Splits</th><th scope="col">Variants</th><th scope="col">Cycles per block →</th></tr></thead>
+<tbody><tr><th scope="row">0</th><td>1</td><td><span class="track"><i style="left:19.418%" title="00 · 305.7"></i></span></td></tr><tr><th scope="row">1</th><td>8</td><td><span class="track"><i style="left:28.992%" title="01 · 330.2"></i><i style="left:24.411%" title="02 · 318.5"></i><i style="left:25.928%" title="04 · 322.4"></i><i style="left:25.192%" title="08 · 320.5"></i><i style="left:27.894%" title="10 · 327.4"></i><i style="left:25.562%" title="20 · 321.4"></i><i style="left:27.063%" title="40 · 325.3"></i><i style="left:25.550%" title="80 · 321.4"></i></span></td></tr><tr><th scope="row">2</th><td>28</td><td><span class="track"><i style="left:35.074%" title="03 · 345.8"></i><i style="left:33.995%" title="05 · 343.0"></i><i style="left:32.533%" title="06 · 339.3"></i><i style="left:33.527%" title="09 · 341.8"></i><i style="left:32.483%" title="0a · 339.2"></i><i style="left:33.518%" title="0c · 341.8"></i><i style="left:33.830%" title="11 · 342.6"></i><i style="left:32.203%" title="12 · 338.4"></i><i style="left:33.875%" title="14 · 342.7"></i><i style="left:32.285%" title="18 · 338.7"></i><i style="left:33.997%" title="21 · 343.0"></i><i style="left:33.129%" title="22 · 340.8"></i><i style="left:33.649%" title="24 · 342.1"></i><i style="left:33.156%" title="28 · 340.9"></i><i style="left:33.617%" title="30 · 342.1"></i><i style="left:34.346%" title="41 · 343.9"></i><i style="left:32.761%" title="42 · 339.9"></i><i style="left:35.072%" title="44 · 345.8"></i><i style="left:32.889%" title="48 · 340.2"></i><i style="left:35.988%" title="50 · 348.1"></i><i style="left:32.200%" title="60 · 338.4"></i><i style="left:36.587%" title="81 · 349.7"></i><i style="left:32.550%" title="82 · 339.3"></i><i style="left:34.992%" title="84 · 345.6"></i><i style="left:33.292%" title="88 · 341.2"></i><i style="left:36.318%" title="90 · 349.0"></i><i style="left:33.107%" title="a0 · 340.8"></i><i style="left:35.416%" title="c0 · 346.7"></i></span></td></tr><tr><th scope="row">3</th><td>56</td><td><span class="track"><i style="left:44.070%" title="07 · 368.8"></i><i style="left:45.909%" title="0b · 373.5"></i><i style="left:42.209%" title="0d · 364.1"></i><i style="left:41.617%" title="0e · 362.5"></i><i style="left:43.438%" title="13 · 367.2"></i><i style="left:40.327%" title="15 · 359.2"></i><i style="left:40.979%" title="16 · 360.9"></i><i style="left:41.914%" title="19 · 363.3"></i><i style="left:41.640%" title="1a · 362.6"></i><i style="left:41.764%" title="1c · 362.9"></i><i style="left:48.522%" title="23 · 380.2"></i><i style="left:46.525%" title="25 · 375.1"></i><i style="left:40.701%" title="26 · 360.2"></i><i style="left:42.815%" title="29 · 365.6"></i><i style="left:40.921%" title="2a · 360.8"></i><i style="left:41.692%" title="2c · 362.7"></i><i style="left:43.348%" title="31 · 367.0"></i><i style="left:40.577%" title="32 · 359.9"></i><i style="left:41.547%" title="34 · 362.4"></i><i style="left:41.633%" title="38 · 362.6"></i><i style="left:44.781%" title="43 · 370.6"></i><i style="left:40.786%" title="45 · 360.4"></i><i style="left:39.942%" title="46 · 358.3"></i><i style="left:41.406%" title="49 · 362.0"></i><i style="left:40.721%" title="4a · 360.2"></i><i style="left:43.103%" title="4c · 366.3"></i><i style="left:41.102%" title="51 · 361.2"></i><i style="left:40.736%" title="52 · 360.3"></i><i style="left:40.603%" title="54 · 359.9"></i><i style="left:40.872%" title="58 · 360.6"></i><i style="left:40.919%" title="61 · 360.8"></i><i style="left:41.713%" title="62 · 362.8"></i><i style="left:42.188%" title="64 · 364.0"></i><i style="left:43.008%" title="68 · 366.1"></i><i style="left:42.371%" title="70 · 364.5"></i><i style="left:44.586%" title="83 · 370.1"></i><i style="left:45.060%" title="85 · 371.4"></i><i style="left:41.852%" title="86 · 363.1"></i><i style="left:42.722%" title="89 · 365.4"></i><i style="left:39.773%" title="8a · 357.8"></i><i style="left:39.544%" title="8c · 357.2"></i><i style="left:42.948%" title="91 · 365.9"></i><i style="left:40.051%" title="92 · 358.5"></i><i style="left:40.346%" title="94 · 359.3"></i><i style="left:40.890%" title="98 · 360.7"></i><i style="left:40.768%" title="a1 · 360.4"></i><i style="left:41.426%" title="a2 · 362.0"></i><i style="left:41.399%" title="a4 · 362.0"></i><i style="left:40.499%" title="a8 · 359.7"></i><i style="left:41.154%" title="b0 · 361.4"></i><i style="left:46.700%" title="c1 · 375.6"></i><i style="left:41.836%" title="c2 · 363.1"></i><i style="left:42.217%" title="c4 · 364.1"></i><i style="left:39.940%" title="c8 · 358.2"></i><i style="left:41.187%" title="d0 · 361.4"></i><i style="left:42.254%" title="e0 · 364.2"></i></span></td></tr><tr><th scope="row">4</th><td>70</td><td><span class="track"><i style="left:50.011%" title="0f · 384.0"></i><i style="left:67.032%" title="17 · 427.6"></i><i style="left:99.658%" title="1b · 511.1"></i><i style="left:66.834%" title="1d · 427.1"></i><i style="left:50.009%" title="1e · 384.0"></i><i style="left:97.598%" title="27 · 505.9"></i><i style="left:74.989%" title="2b · 448.0"></i><i style="left:87.497%" title="2d · 480.0"></i><i style="left:72.636%" title="2e · 441.9"></i><i style="left:50.010%" title="33 · 384.0"></i><i style="left:74.920%" title="35 · 447.8"></i><i style="left:99.985%" title="36 · 512.0"></i><i style="left:77.459%" title="39 · 454.3"></i><i style="left:63.518%" title="3a · 418.6"></i><i style="left:50.015%" title="3c · 384.0"></i><i style="left:70.832%" title="47 · 437.3"></i><i style="left:87.185%" title="4b · 479.2"></i><i style="left:74.416%" title="4d · 446.5"></i><i style="left:65.254%" title="4e · 423.0"></i><i style="left:74.620%" title="53 · 447.0"></i><i style="left:50.009%" title="55 · 384.0"></i><i style="left:74.938%" title="56 · 447.8"></i><i style="left:74.991%" title="59 · 448.0"></i><i style="left:87.493%" title="5a · 480.0"></i><i style="left:64.357%" title="5c · 420.8"></i><i style="left:99.942%" title="63 · 511.9"></i><i style="left:74.988%" title="65 · 448.0"></i><i style="left:50.029%" title="66 · 384.1"></i><i style="left:87.479%" title="69 · 479.9"></i><i style="left:74.996%" title="6a · 448.0"></i><i style="left:99.974%" title="6c · 511.9"></i><i style="left:62.639%" title="71 · 416.4"></i><i style="left:97.441%" title="72 · 505.4"></i><i style="left:71.785%" title="74 · 439.8"></i><i style="left:50.010%" title="78 · 384.0"></i><i style="left:50.009%" title="87 · 384.0"></i><i style="left:62.719%" title="8b · 416.6"></i><i style="left:99.539%" title="8d · 510.8"></i><i style="left:72.490%" title="8e · 441.6"></i><i style="left:99.956%" title="93 · 511.9"></i><i style="left:74.985%" title="95 · 448.0"></i><i style="left:57.342%" title="96 · 402.8"></i><i style="left:52.787%" title="99 · 391.1"></i><i style="left:74.788%" title="9a · 447.5"></i><i style="left:99.964%" title="9c · 511.9"></i><i style="left:64.198%" title="a3 · 420.3"></i><i style="left:87.494%" title="a5 · 480.0"></i><i style="left:74.950%" title="a6 · 447.9"></i><i style="left:74.874%" title="a9 · 447.7"></i><i style="left:50.057%" title="aa · 384.1"></i><i style="left:74.644%" title="ac · 447.1"></i><i style="left:99.957%" title="b1 · 511.9"></i><i style="left:75.004%" title="b2 · 448.0"></i><i style="left:78.955%" title="b4 · 458.1"></i><i style="left:70.216%" title="b8 · 435.8"></i><i style="left:50.013%" title="c3 · 384.0"></i><i style="left:62.541%" title="c5 · 416.1"></i><i style="left:99.982%" title="c6 · 512.0"></i><i style="left:99.971%" title="c9 · 511.9"></i><i style="left:74.987%" title="ca · 448.0"></i><i style="left:50.563%" title="cc · 385.4"></i><i style="left:66.606%" title="d1 · 426.5"></i><i style="left:87.438%" title="d2 · 479.8"></i><i style="left:74.974%" title="d4 · 447.9"></i><i style="left:99.975%" title="d8 · 511.9"></i><i style="left:50.009%" title="e1 · 384.0"></i><i style="left:62.517%" title="e2 · 416.0"></i><i style="left:99.961%" title="e4 · 511.9"></i><i style="left:64.999%" title="e8 · 422.4"></i><i style="left:50.009%" title="f0 · 384.0"></i></span></td></tr><tr><th scope="row">5</th><td>56</td><td><span class="track"><i style="left:72.809%" title="1f · 442.4"></i><i style="left:74.620%" title="2f · 447.0"></i><i style="left:75.580%" title="37 · 449.5"></i><i style="left:68.906%" title="3b · 432.4"></i><i style="left:67.416%" title="3d · 428.6"></i><i style="left:63.430%" title="3e · 418.4"></i><i style="left:64.407%" title="4f · 420.9"></i><i style="left:67.034%" title="57 · 427.6"></i><i style="left:65.947%" title="5b · 424.8"></i><i style="left:65.423%" title="5d · 423.5"></i><i style="left:64.234%" title="5e · 420.4"></i><i style="left:64.269%" title="67 · 420.5"></i><i style="left:67.047%" title="6b · 427.6"></i><i style="left:62.970%" title="6d · 417.2"></i><i style="left:63.380%" title="6e · 418.3"></i><i style="left:63.567%" title="73 · 418.7"></i><i style="left:63.729%" title="75 · 419.1"></i><i style="left:64.525%" title="76 · 421.2"></i><i style="left:65.220%" title="79 · 423.0"></i><i style="left:62.622%" title="7a · 416.3"></i><i style="left:69.304%" title="7c · 433.4"></i><i style="left:74.842%" title="8f · 447.6"></i><i style="left:67.269%" title="97 · 428.2"></i><i style="left:66.793%" title="9b · 427.0"></i><i style="left:68.199%" title="9d · 430.6"></i><i style="left:69.600%" title="9e · 434.2"></i><i style="left:73.681%" title="a7 · 444.6"></i><i style="left:66.008%" title="ab · 425.0"></i><i style="left:67.752%" title="ad · 429.4"></i><i style="left:69.740%" title="ae · 434.5"></i><i style="left:71.565%" title="b3 · 439.2"></i><i style="left:64.000%" title="b5 · 419.8"></i><i style="left:64.393%" title="b6 · 420.8"></i><i style="left:69.434%" title="b9 · 433.7"></i><i style="left:69.272%" title="ba · 433.3"></i><i style="left:72.355%" title="bc · 441.2"></i><i style="left:64.607%" title="c7 · 421.4"></i><i style="left:64.374%" title="cb · 420.8"></i><i style="left:64.492%" title="cd · 421.1"></i><i style="left:63.869%" title="ce · 419.5"></i><i style="left:63.586%" title="d3 · 418.8"></i><i style="left:63.764%" title="d5 · 419.2"></i><i style="left:63.181%" title="d6 · 417.7"></i><i style="left:68.300%" title="d9 · 430.8"></i><i style="left:63.092%" title="da · 417.5"></i><i style="left:75.588%" title="dc · 449.5"></i><i style="left:70.718%" title="e3 · 437.0"></i><i style="left:64.400%" title="e5 · 420.9"></i><i style="left:62.706%" title="e6 · 416.5"></i><i style="left:63.928%" title="e9 · 419.7"></i><i style="left:73.488%" title="ea · 444.1"></i><i style="left:63.135%" title="ec · 417.6"></i><i style="left:69.936%" title="f1 · 435.0"></i><i style="left:64.932%" title="f2 · 422.2"></i><i style="left:67.137%" title="f4 · 427.9"></i><i style="left:63.598%" title="f8 · 418.8"></i></span></td></tr><tr><th scope="row">6</th><td>28</td><td><span class="track"><i style="left:75.025%" title="3f · 448.1"></i><i style="left:75.017%" title="5f · 448.0"></i><i style="left:75.019%" title="6f · 448.0"></i><i style="left:76.054%" title="77 · 450.7"></i><i style="left:75.058%" title="7b · 448.1"></i><i style="left:75.008%" title="7d · 448.0"></i><i style="left:75.011%" title="7e · 448.0"></i><i style="left:75.018%" title="9f · 448.0"></i><i style="left:75.015%" title="af · 448.0"></i><i style="left:75.006%" title="b7 · 448.0"></i><i style="left:75.011%" title="bb · 448.0"></i><i style="left:75.013%" title="bd · 448.0"></i><i style="left:75.009%" title="be · 448.0"></i><i style="left:75.006%" title="cf · 448.0"></i><i style="left:75.015%" title="d7 · 448.0"></i><i style="left:75.009%" title="db · 448.0"></i><i style="left:75.012%" title="dd · 448.0"></i><i style="left:75.008%" title="de · 448.0"></i><i style="left:75.011%" title="e7 · 448.0"></i><i style="left:75.010%" title="eb · 448.0"></i><i style="left:75.017%" title="ed · 448.0"></i><i style="left:75.008%" title="ee · 448.0"></i><i style="left:75.021%" title="f3 · 448.1"></i><i style="left:75.042%" title="f5 · 448.1"></i><i style="left:75.018%" title="f6 · 448.0"></i><i style="left:75.008%" title="f9 · 448.0"></i><i style="left:75.103%" title="fa · 448.3"></i><i style="left:75.017%" title="fc · 448.0"></i></span></td></tr><tr><th scope="row">7</th><td>8</td><td><span class="track"><i style="left:87.519%" title="7f · 480.0"></i><i style="left:87.510%" title="bf · 480.0"></i><i style="left:87.518%" title="df · 480.0"></i><i style="left:87.520%" title="ef · 480.1"></i><i style="left:87.516%" title="f7 · 480.0"></i><i style="left:87.519%" title="fb · 480.0"></i><i style="left:87.564%" title="fd · 480.2"></i><i style="left:87.511%" title="fe · 480.0"></i></span></td></tr><tr><th scope="row">8</th><td>1</td><td><span class="track"><i style="left:36.698%" title="ff · 349.9"></i></span></td></tr></tbody>
+<tfoot><tr><td colspan="2"></td><td><div class="scale"><span>256</span><span>320</span><span>384</span><span>448</span><span>512</span></div></td></tr></tfoot>
+</table>
+<figcaption>One mark per mask, pooled over three guests with page-aligned inputs. Marks overlap. All variants tie at 256 ticks in cast-v1.</figcaption>
+</figure>
+<p>Look at the row with four splits. Counting paired and single stores can move the whole row. It can’t put some versions at 384 cycles and others at 512.</p>
+</section>
+<section id="rematch">
+<h2>Does the gap follow the code?</h2>
+<p>We picked <code>55</code> and <code>c6</code> from the sweep, then <a href="https://github.com/forever-and-ever/accelerando/blob/ab9818a64afdc3f2b4b19e29bbc14eadb4567a67/evidence/prep/cross.md">fixed the test</a> before launching four fresh single-core <code>c9g.medium</code> guests. Both functions occupy 156 bytes. They execute the same multiset of instructions after ignoring store displacements.</p>
+<table class="ledger figures">
+<caption>Pooled user cycles per block · smallest speedup across placements and both clocks</caption>
+<thead><tr><th scope="col">Guest</th><th scope="col">55</th><th scope="col">c6</th><th scope="col">Minimum</th></tr></thead>
+<tbody><tr><th scope="row">A</th><td>384.5</td><td>511.8</td><td>1.309×</td></tr><tr><th scope="row">B</th><td>384.6</td><td>511.8</td><td>1.270×</td></tr><tr><th scope="row">C</th><td>385.5</td><td>511.6</td><td>1.294×</td></tr><tr><th scope="row">D</th><td>384.4</td><td>511.8</td><td>1.261×</td></tr></tbody>
+</table>
+<p>We tried all 16 instruction alignments in a 64-byte line and two offsets for the second input. In <strong>128 of 128</strong> matched comparisons, <code>55</code> delivered over 26% more blocks per second <em>and</em> per user cycle.</p>
+<p>We also swapped the code at the same virtual addresses across guests. The minimum advantage was again over 26%. We haven’t isolated the circuit responsible.</p>
+<p><a href="/data/prep.csv" download>Download all pooled timings</a> · <a href="https://github.com/forever-and-ever/accelerando/blob/ab9818a64afdc3f2b4b19e29bbc14eadb4567a67/calibration/prep/teeth.c">Harness</a></p>
+</section>
+</div>
+<div class="spread">
+<section id="extra">
+<h2>Adding work makes it faster</h2>
+<p>Insert eight shifts per lap into <code>c6</code>. Throw away their results. That’s <strong>256 more instructions</strong> per block. On three new guests the loop got faster, whether the extra shifts came before the useful ones or after their stores.</p>
+<table class="ledger figures">
+<caption>User cycles per block · three fresh guests · two input offsets</caption>
+<thead><tr><th scope="col">Per lap</th><th scope="col">55</th><th scope="col">c6</th></tr></thead>
+<tbody><tr><th scope="row">Original loop</th><td>384.8</td><td>511.9</td></tr><tr><th scope="row">Shifts detached</th><td>385.2</td><td>511.5</td></tr><tr><th scope="row">No loop loads</th><td>384.0</td><td>509.2</td></tr><tr><th scope="row">Adds instead</th><td>384.0</td><td>384.0</td></tr><tr><th scope="row">Stores only</th><td>384.0</td><td>384.0</td></tr><tr><th scope="row">+8 shifts before</th><td>401.4</td><td>444.3</td></tr><tr><th scope="row">+8 shifts after</th><td>400.7</td><td>445.8</td></tr><tr><th scope="row">+8 adds</th><td>401.1</td><td>511.9</td></tr></tbody>
+</table>
+<p>Putting eight integer adds before the shifts didn’t help. Even with the extra shifts, <code>c6</code> still lost to <code>55</code>.</p>
+</section>
+<section>
+<h2>What causes the gap?</h2>
+<p>We <a href="https://github.com/forever-and-ever/accelerando/blob/ab9818a64afdc3f2b4b19e29bbc14eadb4567a67/evidence/prep/cut.md">changed the loop</a> to store two preloaded registers instead of the shift results. The gap survived. It even survived removing the loads inside the loop. These controls write a repeated pattern instead of preparing a predictor.</p>
+<p>Replace the shifts with integer adds, keeping the instruction count and stores fixed, and the gap disappears. It also disappears with stores and loop control alone. The arrangement of shifts and stores matters here, even without a dependence between them.</p>
+<p>We don’t know which part of the chip causes this. We do know what it rules out: <a href="https://github.com/forever-and-ever/accelerando/blob/ab9818a64afdc3f2b4b19e29bbc14eadb4567a67/Accelerando/Validation/Collision.lean">any clock</a> that says adding the unused shifts can only cost time must miss at least one of the two timings by a factor greater than 1.07.</p>
+</section>
+</div>
+<div class="spread">
+<section id="proof">
+<h2>Why the tie is provable</h2>
+<p><strong>Lower bound.</strong> Fill the old destination with <code>FF</code>. No output byte can stay that way: the high byte is at most 15 and the low byte is a multiple of 16. Any correct implementation must change 8,192 bytes.</p>
+<p>Grant the rival arbitrary computation. If each paid write covers at most 16 bytes and at most two writes fit per tick, the <a href="https://github.com/forever-and-ever/accelerando/blob/ab9818a64afdc3f2b4b19e29bbc14eadb4567a67/Accelerando/Results/Prep/Limit.lean">floor</a> is 256 ticks. Applying this accounting to every Arm instruction is an assumption.</p>
+<p><strong>Attainment.</strong> In the <a href="https://github.com/forever-and-ever/accelerando/blob/ab9818a64afdc3f2b4b19e29bbc14eadb4567a67/Accelerando/Results/Prep/Calendar.lean">joint schedule</a>, load 16 bytes each tick. Six ticks later, widen and shift both halves. Two ticks after that, store both results. The stages overlap.</p>
+<p>Lean checks dependencies, dispatch, port capacity, loop control and return. For <code>n</code> independent calls, the <a href="https://github.com/forever-and-ever/accelerando/blob/ab9818a64afdc3f2b4b19e29bbc14eadb4567a67/Accelerando/Results/Prep/Optimal.lean">bounds</a> are <code>256n</code> and <code>256n + 9</code>. The minimum is a sustained rate, not single-call latency.</p>
+</section>
+<section>
+<h2>Where the model loses information</h2>
+<p>The <code>cast-v1</code> clock splits every paired store into two operations before scheduling. Exactly the same list reaches the scheduler for all 256 programs. No search over that list can recover which stores were paired.</p>
+<p>Even adding instruction counts won’t suffice. The slow and fast versions differ by more than <code>1.14²</code> in cycles in every matched comparison. <a href="https://github.com/forever-and-ever/accelerando/blob/ab9818a64afdc3f2b4b19e29bbc14eadb4567a67/Accelerando/Results/Prep/Collision.lean">No common prediction</a> can be within a factor of 1.14 of both.</p>
+<h3>What if new values cost time too?</h3>
+<p>The <a href="https://github.com/forever-and-ever/accelerando/blob/ab9818a64afdc3f2b4b19e29bbc14eadb4567a67/Accelerando/Results/Prep/Charge.lean">second model</a>, <code>kiln-v1</code>, also charges for reads and for making distinct values. Number the 512 output sectors using a pixel alphabet that can’t occur in the answer. A plain copy can’t supply even one output byte.</p>
+<p>With those extra accounting assumptions the all-paired minimum is <strong>288 ticks</strong>. The fresh sweep measured 303–313 cycles. But adding up the bill for an unseen mix of stores still missed by as much as 1.60×. A bill alone doesn’t tell us when the operations can issue.</p>
+</section>
+</div>
+<div class="spread">
+<section id="reference">
+<h2>Which version would you use?</h2>
+<p>Neither member of the pair. Breaking ties by fewest instructions within this family picks the 140-byte version with <strong>all paired stores</strong>. On two hot inputs it processed 11–17% more blocks per second than dav1d 1.5.3’s hand-written regular assembly.</p>
+<table class="ledger figures">
+<caption>Hot inputs · 64-byte stride · user cycles per block on three other guests</caption>
+<thead><tr><th scope="col">VM</th><th scope="col">Regular</th><th scope="col">Bilinear</th><th scope="col">Paired</th><th scope="col">Guarded</th></tr></thead>
+<tbody><tr><th scope="row">A</th><td>372.1</td><td>372.7</td><td>327.2</td><td>333.6</td></tr><tr><th scope="row">B</th><td>367.0</td><td>366.8</td><td>331.1</td><td>329.8</td></tr><tr><th scope="row">C</th><td>365.5</td><td>367.2</td><td>316.8</td><td>319.6</td></tr></tbody>
+</table>
+<p>Moving through two 1080p planes instead, it lost to the regular assembly by less than 1% on all three guests. No full decoder was timed.</p>
+<p>Our <a href="/stores/#prep">10% argument</a> needed at most 270 cycles. No rival in the frozen panel cleared 10% on both clocks on all three guests at pitch 64, but the reference missed the target. No contest is open.</p>
+</section>
+<section>
+<h2>Replacement contract</h2>
+<p>Specialize dav1d’s <a href="https://github.com/videolan/dav1d/blob/b546257f770768b2c88258c533da38b91a06f737/src/recon_tmpl.c#L982-L990">unscaled 8-bit temporary callback</a> only for integer motion, width and height 64. Read 64 bytes per row, positive stride ≥64. Write 4,096 little-endian halfwords to a disjoint, 64-byte-aligned temporary.</p>
+<p>The <a href="https://github.com/forever-and-ever/accelerando/blob/ab9818a64afdc3f2b4b19e29bbc14eadb4567a67/kernels/prep/prep.h">guard</a> retains the decoder’s fallback. The proof covers the <a href="https://github.com/forever-and-ever/accelerando/blob/ab9818a64afdc3f2b4b19e29bbc14eadb4567a67/kernels/prep/prep.S">assembly</a> through return under the stated Linux AAPCS64 model. The guard and the rest of the decoder are outside it.</p>
+<h3>Replay</h3>
+<pre>bin/accelerando certify prep
+bin/accelerando validate prep --cohort cross
+./check</pre>
+<p><a href="https://github.com/forever-and-ever/accelerando/blob/ab9818a64afdc3f2b4b19e29bbc14eadb4567a67/docs/prep.md">Proof and measurement guide</a> · <a href="https://github.com/forever-and-ever/accelerando/blob/ab9818a64afdc3f2b4b19e29bbc14eadb4567a67/semantics.md">Assumptions</a></p>
+</section>
+</div>
+</main>
+<footer><a href="https://github.com/forever-and-ever/accelerando/commit/ab9818a64afdc3f2b4b19e29bbc14eadb4567a67">ab9818a</a> · MIT-0</footer>
+</body>
+</html>

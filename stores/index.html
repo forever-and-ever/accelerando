@@ -17,14 +17,14 @@
 <body>
 <header class="bezel">
 <a class="mark" href="/">Accelerando</a>
-<nav><a href="/theory/">Method</a><a href="/stores/" aria-current="page">Stores</a><a href="/utf8/">UTF-8</a><a href="https://github.com/forever-and-ever/accelerando">Source</a></nav>
+<nav><a href="/prep/">AV1</a><a href="/theory/">Method</a><a href="/stores/" aria-current="page">Stores</a><a href="/utf8/">UTF-8</a><a href="https://github.com/forever-and-ever/accelerando">Source</a></nav>
 </header>
 <main class="stage">
 <h1>How fast can one core write 8 KiB?</h1>
 <p class="lead">An AV1 decoder and an integer conversion have something in common: the caller needs a new 8 KiB array on return. Can that obligation alone rule out a 10% speedup?</p>
 <div class="spread">
 <section id="prep">
-<h2>Proposed · AV1 predictor preparation</h2>
+<h2>AV1 · The 270-cycle target</h2>
 <p><a href="/#prep">Graviton5 · 64×64 · 8-bit luma</a></p>
 <p>To combine predictions from two reference frames, dav1d can first prepare a temporary plane for each. With <a href="https://github.com/videolan/dav1d/blob/b546257f770768b2c88258c533da38b91a06f737/src/mc_tmpl.c#L533-L586">integer motion and no scaling</a>, each input byte <code>x</code> becomes the 16-bit value <code>16x</code>. The extra four bits let later stages retain fractions.</p>
 <h3>Force 512 changes</h3>
@@ -44,9 +44,9 @@
 <p>Suppose every rival can cover at most <code>2.08</code> patches per user cycle plus <code>256</code> extra per window. In a window of <code>131,072</code> calls, ignore the first output. A rival taking <code>k</code> cycles needs</p>
 <p class="equation"><code>512 × 131,071 ≤ 2.08k + 256</code></p>
 <p>That’s at least <code>246.15</code> cycles per block. If the reference averages at most <code>270</code>, a win requires less than <code>245.46</code>. The two intervals don’t meet.</p>
-<p><a href="https://github.com/forever-and-ever/accelerando/blob/436d98932c0eb8313a9bd81b3420dc5cd56b861e/site/Prep.lean">Lean proof of the conditional margin</a></p>
+<p><a href="https://github.com/forever-and-ever/accelerando/blob/ab9818a64afdc3f2b4b19e29bbc14eadb4567a67/site/Prep.lean">Lean proof of the conditional margin</a></p>
 <pre>lean site/Prep.lean</pre>
-<p>The proof checks the byte count and the inequality. The store limit is a hypothesis. There’s no decoder timing yet, and ordinary video need not change all 512 marks.</p>
+<p>The proof checks the byte count and the inequality. The store limit is a hypothesis. The <a href="/prep/#reference">reference took 317–331 cycles</a>, so even granting the limit leaves room for a 10% win.</p>
 </section>
 
 <section id="pilot">
@@ -63,6 +63,20 @@
 </tbody>
 </table>
 <p>Two aligned inputs with complementary bytes alternated into one hot destination. Each number pools six windows of 131,072 calls, including the call loop. No allocation or dispatch. The fastest rival is selected separately on each VM.</p>
+<div class="pilot">
+<figure>
+<table class="race" aria-label="Best rival throughput relative to the reference on each VM">
+<thead><tr><th scope="col">VM</th><th scope="col">Best</th><th scope="col">Throughput →</th></tr></thead>
+<tbody>
+<tr><th scope="row">A</th><td>1.0362×</td><td><span class="meter track" aria-hidden="true"><span class="run"></span><i style="left:8.739%"></i><i style="left:18.054%"></i><i style="left:19.548%"></i><i style="left:23.483%"></i><i style="left:24.392%"></i><i style="left:31.310%"></i><i style="left:32.397%"></i><i style="left:35.744%"></i><i style="left:35.943%"></i><i style="left:36.136%"></i><i style="left:36.494%"></i><i style="left:38.017%"></i><i style="left:39.607%"></i><i style="left:42.235%"></i><i style="left:42.799%"></i><i style="left:44.021%"></i><i style="left:44.202%"></i><i style="left:44.548%"></i><i style="left:44.714%"></i><i style="left:45.126%"></i><i style="left:47.164%"></i><i style="left:47.705%"></i><i style="left:47.756%"></i><i style="left:48.826%"></i><i style="left:48.978%"></i><i style="left:49.951%"></i><i style="left:50.884%"></i><i style="left:52.178%"></i><i style="left:52.875%"></i><i style="left:54.459%"></i><i style="left:54.842%"></i><i style="left:59.053%"></i></span></td></tr>
+<tr><th scope="row">B</th><td>1.0297×</td><td><span class="meter track" aria-hidden="true"><span class="run"></span><i style="left:9.278%"></i><i style="left:22.259%"></i><i style="left:25.205%"></i><i style="left:28.891%"></i><i style="left:29.228%"></i><i style="left:29.645%"></i><i style="left:32.241%"></i><i style="left:33.236%"></i><i style="left:33.644%"></i><i style="left:36.472%"></i><i style="left:36.926%"></i><i style="left:38.299%"></i><i style="left:38.395%"></i><i style="left:38.817%"></i><i style="left:40.942%"></i><i style="left:41.454%"></i><i style="left:42.367%"></i><i style="left:42.725%"></i><i style="left:43.126%"></i><i style="left:45.406%"></i><i style="left:45.553%"></i><i style="left:46.162%"></i><i style="left:46.713%"></i><i style="left:48.582%"></i><i style="left:51.048%"></i><i style="left:51.128%"></i><i style="left:51.568%"></i><i style="left:52.258%"></i><i style="left:54.294%"></i><i style="left:56.110%"></i><i style="left:56.553%"></i><i style="left:57.422%"></i></span></td></tr>
+<tr><th scope="row">C</th><td>1.0085×</td><td><span class="meter track" aria-hidden="true"><span class="run"></span><i style="left:10.564%"></i><i style="left:19.137%"></i><i style="left:21.167%"></i><i style="left:23.000%"></i><i style="left:24.636%"></i><i style="left:26.797%"></i><i style="left:28.767%"></i><i style="left:30.495%"></i><i style="left:31.276%"></i><i style="left:32.382%"></i><i style="left:34.754%"></i><i style="left:35.371%"></i><i style="left:35.373%"></i><i style="left:36.531%"></i><i style="left:39.117%"></i><i style="left:39.286%"></i><i style="left:39.813%"></i><i style="left:40.813%"></i><i style="left:41.698%"></i><i style="left:43.339%"></i><i style="left:43.608%"></i><i style="left:44.094%"></i><i style="left:44.309%"></i><i style="left:45.790%"></i><i style="left:45.858%"></i><i style="left:47.834%"></i><i style="left:47.848%"></i><i style="left:48.044%"></i><i style="left:48.940%"></i><i style="left:50.115%"></i><i style="left:51.179%"></i><i style="left:52.131%"></i></span></td></tr>
+</tbody>
+<tfoot aria-hidden="true"><tr><td colspan="2"></td><td><div class="scale"><span>0.8</span><span>0.9</span><span>1.0</span><span>1.1</span><span>1.2</span></div></td></tr></tfoot>
+</table>
+<figcaption>32 rivals per VM · hot buffers · calls per user cycle</figcaption>
+</figure>
+</div>
 <h3>How much headroom?</h3>
 <p>At mark <code>j</code> the byte was <code>(j + 1) mod 256</code> or its complement. All 512 marks changed; two ended at zero. With 510 paid patches and the same allowance, the conditional floor is <code>245.18</code> cycles per call, rounded down. The largest possible speedup on these recorded reference times would be under <code>1.083×</code>.</p>
 <h3>What could break it?</h3>
@@ -73,6 +87,6 @@
 </section>
 </div>
 </main>
-<footer><a href="https://github.com/forever-and-ever/accelerando/commit/436d98932c0eb8313a9bd81b3420dc5cd56b861e">436d989</a> · MIT-0</footer>
+<footer><a href="https://github.com/forever-and-ever/accelerando/commit/ab9818a64afdc3f2b4b19e29bbc14eadb4567a67">ab9818a</a> · MIT-0</footer>
 </body>
 </html>
