@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   replay:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 180
     env:
       # Keep independent kernel reductions within the runner's memory.

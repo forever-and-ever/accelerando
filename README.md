@@ -19,7 +19,9 @@ bin/accelerando list   # kernels and targets
 
 Use [Elan](https://github.com/leanprover/elan) for the pinned Lean version.
 Full replay uses Linux x86-64 with AVX2, uv, stable Rust, GCC, GNU binutils,
-LLD and Clang with the AArch64 backend. It requires no cloud access.
+LLD and Clang with AArch64 support for `-mcpu=neoverse-v3`. No cloud
+access is required. On a 16 GiB machine, set `LEAN_NUM_THREADS=2`
+before building or replaying.
 
 `check` verifies that the published evidence reproduces, including
 counterexamples. `validate` asks whether a model met its accuracy target.
