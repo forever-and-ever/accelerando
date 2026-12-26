@@ -11,7 +11,8 @@ def count (swap : Bool) (o : Order) :=
 set_option maxRecDepth 65536
 set_option maxHeartbeats 60000000
 
-private theorem receipts : ∀ swap o, count swap o := by decide +kernel
+private theorem receipts (swap : Bool) (o : Order) : count swap o := by
+  cases swap <;> cases o <;> decide +kernel
 
 theorem capacity (swap : Bool) (o : Order) : fits swap o := Radix.checked (receipts swap o)
 

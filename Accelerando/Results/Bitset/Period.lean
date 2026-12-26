@@ -117,7 +117,8 @@ theorem control (p : Phase) (b : Body) :
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 16000000 in
 theorem slots : ∀ a b : Fin 8, reserve (a,b) .scalar ∧ reserve (a,b) .paired := by
-  decide +kernel
+  repeat refine Fin.forall_fin_succ.mpr ⟨by decide +kernel, ?_⟩
+  exact fun i => Fin.elim0 i
 
 theorem head (p : Phase) (b : Body) : reserve p b := by
   cases b

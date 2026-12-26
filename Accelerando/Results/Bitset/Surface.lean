@@ -66,7 +66,9 @@ instance {p : Phase} : Decidable (Fast p) := by unfold Fast; infer_instance
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 30000000 in
 theorem certified : ∀ a b : Fin 8, First (a,b) ∧ Fast (a,b) := by
-  decide +kernel
+  -- One kernel reduction per row bounds the live decision cache.
+  repeat refine Fin.forall_fin_succ.mpr ⟨by decide +kernel, ?_⟩
+  exact fun i => Fin.elim0 i
 
 theorem relax (p : Phase) (i : V3.Issue) : (machine .ports p).Refines (machine i p) := by
   apply Model.relax

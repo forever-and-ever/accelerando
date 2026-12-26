@@ -126,7 +126,7 @@ private theorem witnesses :
     Valid .ports .mixed (schedule .ports .mixed) ∧
     Valid .ports .neon (schedule .ports .neon) ∧
     Valid .ports .stock (schedule .ports .stock) := by
-  decide +kernel
+  and_intros <;> decide +kernel
 
 theorem checked (p : Issue) (k : Kernel) :
     Valid (representative p k) k (schedule p k) := by

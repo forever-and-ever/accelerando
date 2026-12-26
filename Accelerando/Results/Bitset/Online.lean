@@ -15,7 +15,9 @@ theorem small_blocks : ∀ k : Kernel, V3.Queue.visible (track k) := by
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 40000000 in
-theorem issued : ∀ a b : Fin 8, reaches (a,b) .scalar 7 := by decide +kernel
+theorem issued : ∀ a b : Fin 8, reaches (a,b) .scalar 7 := by
+  repeat refine Fin.forall_fin_succ.mpr ⟨by decide +kernel, ?_⟩
+  exact fun i => Fin.elim0 i
 
 /-- With empty scoreboard and no input advice, simple oldest-ready
     arbitration reaches the lower bound against clairvoyant schedules. -/
